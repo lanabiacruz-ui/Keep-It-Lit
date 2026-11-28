@@ -457,7 +457,7 @@ class NewGame:
 
         self.arena = Arena((self.width, self.height), RIGHT_ARENA)
         self.arena_left = Arena((self.width, self.height), LEFT_ARENA)
-        self.arenas = [self.arena, self.arena_left]
+        self._arenas_list = [self.arena, self.arena_left]
 
         self.crushers = CrusherBlocks(self.collision_map)
 
@@ -2778,7 +2778,7 @@ class NewGame:
             )
             return
 
-        if self.placeables.try_use(self, slot):
+        if self._m1_here() and self.placeables.try_use(self, slot):
             self.held_item.kick()
             return
 
@@ -3076,7 +3076,7 @@ class NewGame:
             chest = self.chests.nearest_ready(
                 self.player.rect.center,
                 GANZUA_DISTANCE
-            )
+            ) if self._m1_here() else None
 
             if chest is None:
 
@@ -3786,7 +3786,7 @@ class NewGame:
         targets = [t for a in self.arenas for t in a.targets()]
         targets += list(self.doors.doors)
 
-        targets += [d for d in self.dummies if not d.dead]
+        targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
 
@@ -4270,7 +4270,7 @@ class NewGame:
 
         targets = [t for a in self.arenas for t in a.targets()]
         targets += list(self.doors.doors)
-        targets += [d for d in self.dummies if not d.dead]
+        targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
 
@@ -4883,6 +4883,20 @@ class NewGame:
         self._close_shop()
 
         self._save()
+
+    # ---- lo del mapa 1 (tienda del escupin, cofres, muñecos, objetos y
+    # arenas de combate) no existe en el mapa 2: se oculta y no interactua
+    def _m1_here(self):
+
+        return getattr(self, "current_map", "mapa1") == "mapa1"
+
+    @property
+    def arenas(self):
+
+        if not self._m1_here():
+            return []
+
+        return self._arenas_list
 
     def _inventory_for_save(self):
 
@@ -5946,7 +5960,7 @@ class NewGame:
             return None
 
 
-        if self.placeables.handle_event(self, event):
+        if self._m1_here() and self.placeables.handle_event(self, event):
 
             return None
 
@@ -6358,7 +6372,7 @@ class NewGame:
 
                     return None
 
-                if self.shopkeeper.can_talk(
+                if self._m1_here() and self.shopkeeper.can_talk(
                     self.player
                 ):
 
@@ -6715,7 +6729,7 @@ class NewGame:
         self._tick_objectives(dt)
 
 
-        in_shop = self.shopkeeper.zone_inset(
+        in_shop = self._m1_here() and self.shopkeeper.zone_inset(
             self.player
         ) > 0
 
@@ -6935,9 +6949,10 @@ class NewGame:
         self._update_flash(dt)
 
 
-        self._update_dummies(
-            dt
-        )
+        if self._m1_here():
+            self._update_dummies(
+                dt
+            )
 
         self.slimes.update(dt, self)
 
@@ -6955,7 +6970,8 @@ class NewGame:
         # yunque "Manos agiles": cofres con menos espera
         self.chests.wait_reduction = yunque.chest_reduction(self)
 
-        self.chests.update(
+        if self._m1_here():
+          self.chests.update(
             dt
         )
 
@@ -6992,11 +7008,13 @@ class NewGame:
             self._burn_out()
 
 
-        self.shopkeeper.update(dt, self.player)
+        if self._m1_here():
+            self.shopkeeper.update(dt, self.player)
 
         self._update_drop_hold(dt)
 
-        self.placeables.update(self, dt)
+        if self._m1_here():
+            self.placeables.update(self, dt)
 
         for drop in self.light_drops:
 
@@ -7083,7 +7101,7 @@ class NewGame:
             )
 
 
-        in_shop_now = self.shopkeeper.zone_inset(
+        in_shop_now = self._m1_here() and self.shopkeeper.zone_inset(
             self.player
         ) > 0
 
@@ -7163,7 +7181,8 @@ class NewGame:
             info["subs"]["cofres"] = text
 
         for zone_id, arena in (
-            ("combate", self.arena), ("combate_izq", self.arena_left)
+            (("combate", self.arena), ("combate_izq", self.arena_left))
+            if self._m1_here() else ()
         ):
 
             cfg = arena.cfg
@@ -7632,7 +7651,8 @@ class NewGame:
 
             self.shop_decor.draw(self.screen, self.camera)
 
-        self.shopkeeper.draw_body(self.screen, self.camera)
+        if self._m1_here():
+            self.shopkeeper.draw_body(self.screen, self.camera)
 
         for drop in self.light_drops:
             drop.draw(self.screen, self.camera)
@@ -7642,13 +7662,16 @@ class NewGame:
 
         self.doors.draw(self.screen, self.camera)
 
-        self.chests.draw(self.screen, self.camera)
+        if self._m1_here():
+            self.chests.draw(self.screen, self.camera)
 
-        self.placeables.draw(self.screen, self.camera)
+        if self._m1_here():
+            self.placeables.draw(self.screen, self.camera)
 
-        self.shopkeeper.draw(self.screen, self.camera)
+        if self._m1_here():
+            self.shopkeeper.draw(self.screen, self.camera)
 
-        for dummy in self.dummies:
+        for dummy in (self.dummies if self._m1_here() else []):
             dummy.draw(self.screen, self.camera)
 
         self.slimes.draw(self.screen, self.camera)
@@ -7703,13 +7726,14 @@ class NewGame:
                 drop.light_radius
             ))
 
-        sources.extend(self.placeables.light_sources())
+        if self._m1_here():
+            sources.extend(self.placeables.light_sources())
 
         if self.has_match:
 
             radius = self._light_radius()
 
-            inset = self.shopkeeper.zone_inset(self.player)
+            inset = self.shopkeeper.zone_inset(self.player) if self._m1_here() else 0
 
             if inset > 0:
                 radius *= max(0.0, 1.0 - inset / SHOP_LIGHT_FADE)
@@ -7914,6 +7938,7 @@ class NewGame:
         if (
             self.state == "playing"
             and self.shop is None
+            and self._m1_here()
             and self.shopkeeper.can_talk(self.player)
         ):
             self.shopkeeper.draw_prompt(self.screen, self.camera)

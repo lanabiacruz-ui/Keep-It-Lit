@@ -49,6 +49,7 @@ SPAWN_TRIES = 40
 ZONE_CHANCE = {
     "central": 0.55,
     "cofres": 0.75,
+    "mapa2": 0.55,   # lo verde del mapa 2: misma chance que la sala central
 }
 
 MAX_PER_ZONE = 3
@@ -56,11 +57,10 @@ MAX_PER_ZONE = 3
 # Mapa 2: no hay zonas, los slimes aparecen en cualquier piso caminable
 # EXCEPTO donde la mascara los prohibe (las zonas marcadas en rojo).
 MAP2_NAME = "mapa2"
-MAP2_MAX = 4
-MAP2_CHECK_CHANCE = 0.6
+# dentro de la luz del jugador (fosforo 100, vela 200, antorcha 250): asi se ven
+MAP2_NEAR_MIN = 95
+MAP2_NEAR_MAX = 190
 # primero prueba spawnear cerca del jugador (para que se vean), despues en cualquier lado
-MAP2_NEAR_MIN = 200
-MAP2_NEAR_MAX = 700
 NO_SPAWN_MASK = (
     Path(__file__).resolve().parent.parent
     / "assets"
@@ -102,18 +102,18 @@ VARIANTS = {
     "rebote": dict(
         art="resorte", sprite=None, weight=18, maps=(MAP2_NAME,),
         hp=8, low_hp=3, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
-        chops=2, coins=14, size=1.35,
+        chops=2, coins=14, size=2.1,
         elastic=(1, 4), crystals=(1, 2),
-        counter=True, windup=0.55, lunge_speed=150.0,
-        lunge_time=0.45, recover=1.0, attack=0.08,
+        counter=True, windup=0.4, lunge_speed=200.0,
+        lunge_time=0.5, recover=0.6, attack=0.25,
     ),
     "enojado": dict(
         art="pimenton", sprite=None, weight=7, maps=(MAP2_NAME,),
         hp=14, low_hp=4, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
-        chops=6, coins=36, size=1.7,
+        chops=6, coins=36, size=3.0,
         elastic=(1, 4), crystals=(1, 2),
-        counter=True, windup=0.4, lunge_speed=210.0,
-        lunge_time=0.5, recover=0.8, attack=0.15,
+        counter=True, windup=0.3, lunge_speed=280.0,
+        lunge_time=0.55, recover=0.4, attack=0.45,
     ),
 }
 
@@ -765,11 +765,11 @@ class Slime:
 
             pulse = 0.5 + 0.5 * math.sin(self.anim_t * 4.0)
 
-            gw = max(8, int(dest.width * 3.2))
-            gh = max(8, int(dest.height * 3.2))
+            gw = max(8, int(dest.width * 2.2))
+            gh = max(8, int(dest.height * 2.2))
 
             halo = _glow((gw, gh)).copy()
-            halo.set_alpha(int(120 + 110 * pulse))
+            halo.set_alpha(int(80 + 70 * pulse))
 
             screen.blit(
                 halo,
@@ -856,12 +856,14 @@ class SlimeManager:
 
     def _try_spawn_map2(self, game):
 
+        # misma logica que las zonas del mapa 1: tope por zona, chance y
+        # un punto libre al azar (lo verde es la zona)
         alive = sum(1 for s in self.slimes if s.zone == MAP2_NAME)
 
-        if alive >= MAP2_MAX:
+        if alive >= MAX_PER_ZONE:
             return
 
-        if random.random() > MAP2_CHECK_CHANCE:
+        if random.random() > ZONE_CHANCE[MAP2_NAME]:
             return
 
         px, py = game.player.rect.center
@@ -869,13 +871,14 @@ class SlimeManager:
         w = game.collision_map.world_width
         h = game.collision_map.world_height
 
-        # la mascara (dentro del codigo) es del tamaño del mapa 2
         if (w, h) != (slime_mask.MASK_W, slime_mask.MASK_H):
             return
 
-        for attempt in range(SPAWN_TRIES):
+        for attempt in range(SPAWN_TRIES * 3):
 
-            if attempt < SPAWN_TRIES // 2:
+            # primero cerca del jugador (donde se ve la luz); despues en
+            # cualquier parte de la zona verde
+            if attempt < SPAWN_TRIES * 2:
 
                 ang = random.uniform(0, math.tau)
                 dist = random.uniform(MAP2_NEAR_MIN, MAP2_NEAR_MAX)
@@ -891,7 +894,6 @@ class SlimeManager:
                 x = random.randint(0, w - 1)
                 y = random.randint(0, h - 1)
 
-            # solo en la zona verde (la que dibujaste para los slimes)
             if not slime_mask.is_allowed(x, y):
                 continue
 
@@ -1076,8 +1078,10 @@ class SlimeManager:
                 slime.attack_done = True
 
                 if game.player.hurt(slime.pos):
+                    # los slimes rojos no son comunes: no les aplica la
+                    # reduccion de Resistencia del yunque
                     game.take_damage(
-                        slime.cfg["attack"], common=True, source=slime
+                        slime.cfg["attack"], common=False, source=slime
                     )
 
                 slime.bounce_back()
