@@ -49,14 +49,26 @@ SPAWN_TRIES = 40
 ZONE_CHANCE = {
     "central": 0.55,
     "cofres": 0.75,
-    "mapa2": 0.55,   # lo verde del mapa 2: misma chance que la sala central
+    "mapa2": 0.9,
 }
 
 MAX_PER_ZONE = 3
 
-# Mapa 2: no hay zonas, los slimes aparecen en cualquier piso caminable
-# EXCEPTO donde la mascara los prohibe (las zonas marcadas en rojo).
+# Mapa 2: no hay zonas, los slimes aparecen solo en el piso gris oscuro
+# del mapa (ver world/slime_mask.py).
 MAP2_NAME = "mapa2"
+# en el mapa 2 la camara tiene menos zoom (3 contra 4 del mapa 1): los 3
+# slimes principales se agrandan en esa proporcion para verse IGUAL de
+# grandes en pantalla que en el mapa 1.
+# Los rojos tienen su propio "size" en VARIANTS: el rojo claro (enojado) es
+# mas grande que el rojo oscuro (rebote), y ninguno es mas chico que los 3
+# principales (que en el mapa 2 miden 1 * 4/3 = 1.33).
+MAP2_MAIN_VARIANTS = ("normal", "dorado", "brillante")
+MAP2_SIZE_MULT = 4 / 3
+# mapa 2: aparecen mas rapido y puede haber mas a la vez
+MAP2_CHECK_INTERVAL = 2.0
+MAP2_FIRST_CHECK = (0.8, 1.6)
+MAP2_MAX = 8
 # dentro de la luz del jugador (fosforo 100, vela 200, antorcha 250): asi se ven
 MAP2_NEAR_MIN = 95
 MAP2_NEAR_MAX = 190
@@ -85,35 +97,40 @@ VARIANTS = {
     "normal": dict(
         art=None, sprite=None, weight=55,
         hp=4, flee_mult=1.35, walk_mult=1.15, flee_time=4.0,
-        chops=2, coins=10,
+        chops=2, coins=10, herd=True,
     ),
     "dorado": dict(
         art="slime2", sprite="slime2.png", weight=30,
         hp=4, flee_mult=1.7, walk_mult=1.3, flee_time=4.5,
-        chops=3, coins=18,
+        chops=3, coins=18, herd=True,
     ),
     "brillante": dict(
         art="slime3", sprite="slime3.png", weight=5,
         hp=5, flee_mult=2.1, walk_mult=1.5, flee_time=5.0,
-        chops=9, coins=30, glow=True,
+        chops=9, coins=30, glow=True, herd=True, solo=True,
     ),
-    # Contraatacan: si los golpeas no huyen, se preparan (windup, parpadean)
-    # y se lanzan contra el jugador. Con poca vida (low_hp) sí huyen.
+    # Contraatacan: son tranquilos hasta que los golpeas. Ahi se enojan, te
+    # persiguen (chase_mult) y te embisten una y otra vez (cada "aggro_cd"
+    # segundos) hasta que te quedas sin luz o te alejas mucho (aggro * 2).
+    # Con poca vida (low_hp) sí huyen.
+    # attack = cuanta vida le sacan al jugador de golpe (1.0 = toda).
     "rebote": dict(
         art="resorte", sprite=None, weight=18, maps=(MAP2_NAME,),
-        hp=8, low_hp=3, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
-        chops=2, coins=14, size=2.1,
+        hp=8, low_hp=2, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
+        chops=2, coins=14, size=1.6,
         elastic=(1, 4), crystals=(1, 2),
-        counter=True, windup=0.4, lunge_speed=200.0,
-        lunge_time=0.5, recover=0.6, attack=0.25,
+        counter=True, windup=0.3, lunge_speed=230.0,
+        lunge_time=0.5, recover=0.4, attack=0.35,
+        aggro=150, aggro_cd=1.6, chase_mult=2.2,
     ),
     "enojado": dict(
         art="pimenton", sprite=None, weight=7, maps=(MAP2_NAME,),
-        hp=14, low_hp=4, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
-        chops=6, coins=36, size=3.0,
+        hp=14, low_hp=2, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
+        chops=6, coins=36, size=2.0,
         elastic=(1, 4), crystals=(1, 2),
-        counter=True, windup=0.3, lunge_speed=280.0,
-        lunge_time=0.55, recover=0.4, attack=0.45,
+        counter=True, windup=0.22, lunge_speed=320.0,
+        lunge_time=0.55, recover=0.25, attack=0.6,
+        aggro=210, aggro_cd=1.0, chase_mult=2.8,
     ),
 }
 
@@ -125,6 +142,24 @@ CODEX_KEYS = {
     "rebote": "slime4",
     "enojado": "slime5",
 }
+
+# ---- manada (solo los 3 slimes principales) ----------------------------
+# Viven en grupos: pastan juntos, viajan juntos a un lugar y se quedan ahi
+# un rato. Te miran cuando pasas cerca y, si les pegas a uno, todos huyen.
+HERD_SIZES = (2, 3, 3, 4)       # integrantes por manada (el brillante va solo)
+HERD_SPREAD = (14, 34)          # distancia al lider al nacer
+HERD_RADIUS = 55                # cuanto se alejan del centro mientras pastan
+HERD_GRAZE_TIME = (6.0, 12.0)   # tiempo de pastar antes de viajar
+HERD_TRAVEL_MAX = 18.0          # tope de un viaje
+HERD_ARRIVE = 45                # llega cuando el centro esta a esta distancia
+HERD_TRAVEL_DIST = (110, 300)   # que tan lejos queda el proximo lugar (mapa 2)
+HERD_HURRY = 1.5                # velocidad extra para no quedarse atras
+HERD_PANIC_TIME = 2.5
+
+LOOK_RANGE = 150                # a esta distancia te mira (se da vuelta)
+WATCH_TIME = (1.5, 3.5)         # cuanto te queda mirando
+WATCH_COOLDOWN = (5.0, 11.0)
+SHY_DISTANCE = 42               # si te acercas tanto, da un paso atras
 
 # Distancia (en pixeles del mundo) a la que el jugador "ve" al slime.
 DISCOVER_DISTANCE = 120
@@ -357,11 +392,16 @@ class SlimeArt:
         if own_hit is not None:
             self.hit = own_hit
 
-    def get(self, zoom):
+    def get(self, zoom, size=None):
 
-        if self._zoom != zoom:
+        if size is None:
+            size = self.size
 
-            px = max(1, int(DRAW_SIZE * zoom * self.size))
+        key = (zoom, size)
+
+        if self._zoom != key:
+
+            px = max(1, int(DRAW_SIZE * zoom * size))
 
             def scale(frames):
                 return [pygame.transform.scale(f, (px, px)) for f in frames]
@@ -373,9 +413,25 @@ class SlimeArt:
                 "hit": scale([self.hit])[0],
             }
 
-            self._zoom = zoom
+            self._zoom = key
+            self._flips = {}
 
         return self._scaled
+
+    def flip(self, sprite):
+
+        cache = getattr(self, "_flips", None)
+
+        if cache is None:
+            cache = self._flips = {}
+
+        hit = cache.get(id(sprite))
+
+        if hit is None or hit[0] is not sprite:
+            hit = (sprite, pygame.transform.flip(sprite, True, False))
+            cache[id(sprite)] = hit
+
+        return hit[1]
 
 
 def _frame(frames, t, cycle):
@@ -389,7 +445,7 @@ def _frame(frames, t, cycle):
 
 class Slime:
 
-    def __init__(self, x, y, zone_id=None, variant="normal"):
+    def __init__(self, x, y, zone_id=None, variant="normal", scale=1.0):
 
         cfg = VARIANTS.get(variant, VARIANTS["normal"])
 
@@ -400,7 +456,7 @@ class Slime:
         self.flee_speed = FLEE_SPEED * cfg["flee_mult"]
         self.flee_time = cfg["flee_time"]
 
-        self.size = cfg.get("size", 1.0)
+        self.size = cfg.get("size", 1.0) * scale
 
         self.rect = pygame.Rect(
             0, 0, round(HITBOX[0] * self.size), round(HITBOX[1] * self.size)
@@ -416,6 +472,24 @@ class Slime:
 
         self.counter = cfg.get("counter", False)
         self.low_hp = cfg.get("low_hp", 0)
+
+        self.chasing = False
+        self.provoked = False
+        self.lose_t = 0.0
+        self.aggro_cd = random.uniform(0.0, 0.6)
+        self.player_pos = None
+        self.player_lit = True
+
+        self.herd = None
+        self.hit_alert = False
+        self.facing = random.choice((1, -1))
+        self.offset = pygame.Vector2(1, 0).rotate(random.uniform(0, 360)) * (
+            random.uniform(8, 28)
+        )
+        self.hurry = False
+        self.keep_heading = False
+        self.watch_t = 0.0
+        self.watch_cd = random.uniform(2.0, 6.0)
 
         self.windup_t = 0.0
         self.lunge_t = 0.0
@@ -461,6 +535,12 @@ class Slime:
         self.hp -= amount
         self.flash = 0.15
 
+        if self.counter:
+            self.provoked = True
+            self.lose_t = 0.0
+        else:
+            self.hit_alert = True
+
         # los que contraatacan no huyen mientras tengan vida: se preparan
         # para embestir. Solo huyen cuando les queda poca vida.
         if self.counter and self.hp > self.low_hp:
@@ -492,6 +572,9 @@ class Slime:
                 self.pos.x += dx
                 self.rect = probe
                 moved = True
+
+                if abs(dx) > 0.01:
+                    self.facing = 1 if dx > 0 else -1
 
         if dy:
 
@@ -605,6 +688,159 @@ class Slime:
         if self.recover_t <= 0:
             self._to_rest()
 
+    def _aggro(self, dt, player_center):
+        """Los rojos son tranquilos hasta que los golpeas. Enojados te
+        persiguen y te embisten; si te quedas sin luz, o te alejas mucho,
+        te dejan en paz."""
+
+        rng = self.cfg.get("aggro")
+
+        if not rng:
+            return
+
+        if not self.player_lit:
+
+            self.provoked = False
+            self.chasing = False
+
+            if self.mode in ("windup", "lunge", "recover"):
+                self._to_rest()
+
+            return
+
+        if not self.provoked:
+            self.chasing = False
+            return
+
+        if self.flee_t > 0:
+            self.chasing = False
+            return
+
+        self.aggro_cd = max(0.0, self.aggro_cd - dt)
+
+        if self.mode not in ("rest", "walk"):
+            return
+
+        to = pygame.Vector2(player_center) - self.pos
+        dist = to.length()
+
+        # si te alejas demasiado un buen rato, se le pasa el enojo
+        if dist > rng * 2:
+
+            self.lose_t += dt
+            self.chasing = False
+
+            if self.lose_t >= 5.0:
+                self.provoked = False
+
+            return
+
+        self.lose_t = 0.0
+        self.chasing = True
+
+        reach = self.cfg["lunge_speed"] * self.cfg["lunge_time"] * 0.85
+
+        if dist <= reach and self.aggro_cd <= 0:
+            self.aggro_cd = self.cfg["aggro_cd"]
+            self._to_windup()
+            return
+
+        # sin descanso largo: sigue acercandose
+        if self.mode == "rest":
+            self.phase_t = min(self.phase_t, 0.15)
+
+    def _herd_goal(self):
+        """Hacia donde tiene que ir este integrante de la manada (o None si
+        esta bien donde esta)."""
+
+        herd = self.herd
+
+        if herd is None:
+            return None
+
+        if herd.state == "travel" and herd.dest is not None:
+
+            goal = herd.dest + self.offset
+
+            if (goal - self.pos).length() > 10:
+                return goal
+
+            return None
+
+        if (herd.center - self.pos).length() > HERD_RADIUS:
+            return herd.center + self.offset * 0.5
+
+        return None
+
+    def _think(self, dt, player_center):
+        """Cosas de manada: mirar al jugador, curiosear y no alejarse del
+        grupo."""
+
+        self.watch_cd = max(0.0, self.watch_cd - dt)
+
+        if self.flee_t > 0 or self.mode not in ("rest", "walk"):
+            return
+
+        herd = self.herd
+
+        grazing = herd is None or herd.state == "graze"
+
+        to = pygame.Vector2(player_center) - self.pos
+
+        dist = to.length()
+
+        if self.mode == "rest":
+
+            # te mira mientras esta quieto
+            if dist <= LOOK_RANGE and abs(to.x) > 1:
+                self.facing = 1 if to.x > 0 else -1
+
+            if (
+                grazing
+                and dist <= LOOK_RANGE
+                and self.watch_cd <= 0
+            ):
+                self._to_watch()
+                return
+
+            # que no se quede atras de la manada
+            if self._herd_goal() is not None:
+                self.phase_t = min(self.phase_t, 0.2)
+
+    def _to_watch(self):
+
+        self.mode = "watch"
+        self.anim_t = 0.0
+        self.watch_t = random.uniform(*WATCH_TIME)
+
+    def _update_watch(self, dt, player_center):
+
+        self.anim_t += dt
+        self.watch_t -= dt
+
+        to = pygame.Vector2(player_center) - self.pos
+
+        if abs(to.x) > 1:
+            self.facing = 1 if to.x > 0 else -1
+
+        # si te acercas demasiado, retrocede un par de saltitos
+        if to.length() < SHY_DISTANCE:
+
+            away = -to if to.length_squared() > 0.01 else pygame.Vector2(1, 0)
+
+            self.watch_cd = random.uniform(*WATCH_COOLDOWN)
+            self._to_walk()
+            self.heading = away.normalize().rotate(random.uniform(-25, 25))
+            self.hops_left = 2
+            self.keep_heading = True
+
+            return
+
+        if self.watch_t <= 0 or to.length() > LOOK_RANGE * 1.4:
+
+            self.watch_cd = random.uniform(*WATCH_COOLDOWN)
+            self._to_rest()
+
     def _update_rest(self, dt):
 
         self.anim_t += dt
@@ -621,15 +857,53 @@ class Slime:
 
             self.hop_new = False
 
-            self.heading = self.heading.rotate(
-                random.uniform(-HOP_TURN, HOP_TURN)
+            to_player = (
+                pygame.Vector2(self.player_pos) - self.pos
+                if self.chasing and self.player_pos is not None
+                else None
             )
+
+            self.hurry = False
+
+            if self.keep_heading:
+
+                self.keep_heading = False
+
+            elif to_player is not None and to_player.length_squared() > 0.01:
+
+                # persigue al jugador con un poco de desvio
+                self.heading = to_player.normalize().rotate(
+                    random.uniform(-20, 20)
+                )
+
+            else:
+
+                goal = self._herd_goal()
+
+                if goal is not None and (goal - self.pos).length_squared() > 1:
+
+                    self.heading = (goal - self.pos).normalize().rotate(
+                        random.uniform(-25, 25)
+                    )
+
+                    self.hurry = (goal - self.pos).length() > 40
+
+                else:
+
+                    self.heading = self.heading.rotate(
+                        random.uniform(-HOP_TURN, HOP_TURN)
+                    )
 
         phase = self.anim_t / WALK_CYCLE
 
         if WALK_AIR[0] <= phase < WALK_AIR[1]:
 
             speed = self.walk_speed / (WALK_AIR[1] - WALK_AIR[0])
+
+            if self.chasing:
+                speed *= self.cfg.get("chase_mult", 1.0)
+            elif self.hurry:
+                speed *= HERD_HURRY
 
             step = self.heading * speed * dt
 
@@ -715,8 +989,18 @@ class Slime:
             if self.mode != "flee":
                 self._to_flee()
 
+        self.player_pos = player_center
+
+        self._aggro(dt, player_center)
+
+        if self.cfg.get("herd"):
+            self._think(dt, player_center)
+
         if self.mode == "flee":
             self._update_flee(dt, player_center, collision_map)
+
+        elif self.mode == "watch":
+            self._update_watch(dt, player_center)
 
         elif self.mode == "windup":
             self._update_windup(dt, player_center)
@@ -735,7 +1019,7 @@ class Slime:
 
     def draw(self, screen, camera, art):
 
-        frames = art.get(camera.zoom)
+        frames = art.get(camera.zoom, self.size)
 
         if self.flash > 0:
             sprite = frames["hit"]
@@ -758,6 +1042,12 @@ class Slime:
 
         else:
             sprite = _frame(frames["idle"], self.anim_t, IDLE_CYCLE)
+
+        # los 3 principales miran hacia donde van o hacia ti (sus ojos estan
+        # corridos a la derecha en el dibujo, asi que mirar a la izquierda
+        # es darlos vuelta)
+        if self.cfg.get("herd") and self.facing < 0:
+            sprite = art.flip(sprite)
 
         dest = camera.apply(self.rect)
 
@@ -796,11 +1086,115 @@ class Slime:
         )
 
 
+class Herd:
+    """Una manada de slimes: pastan juntos, eligen un lugar, viajan juntos y
+    se quedan ahi un rato. Si le pegas a uno, todos huyen."""
+
+    def __init__(self, zone_id, members):
+
+        self.zone = zone_id
+        self.members = list(members)
+
+        self.state = "graze"
+        self.timer = random.uniform(2.0, 6.0)
+        self.travel_t = 0.0
+        self.dest = None
+
+        self.center = pygame.Vector2(self.members[0].pos)
+
+        for m in self.members:
+            m.herd = self
+
+    def update(self, dt, manager, game):
+
+        # si le pegan a uno (aunque muera de ese golpe), los demas se asustan
+        alert = any(m.hit_alert for m in self.members)
+
+        self.members = [m for m in self.members if not m.dead and not m.gone]
+
+        if not self.members:
+            return False
+
+        cx = sum(m.pos.x for m in self.members) / len(self.members)
+        cy = sum(m.pos.y for m in self.members) / len(self.members)
+
+        self.center = pygame.Vector2(cx, cy)
+
+        if alert:
+
+            for m in self.members:
+
+                if not m.hit_alert and m.flee_t <= 0:
+                    m.flee_t = HERD_PANIC_TIME
+
+                m.hit_alert = False
+
+            self.state = "graze"
+            self.dest = None
+            self.timer = random.uniform(*HERD_GRAZE_TIME)
+
+        self._separate(dt, game.collision_map)
+
+        if self.state == "graze":
+
+            self.timer -= dt
+
+            if self.timer <= 0:
+
+                dest = manager.pick_destination(game, self)
+
+                if dest is None:
+                    self.timer = random.uniform(3.0, 6.0)
+                else:
+                    self.dest = dest
+                    self.state = "travel"
+                    self.travel_t = HERD_TRAVEL_MAX
+
+        else:
+
+            self.travel_t -= dt
+
+            if (
+                self.dest is None
+                or self.center.distance_to(self.dest) <= HERD_ARRIVE
+                or self.travel_t <= 0
+            ):
+                self.state = "graze"
+                self.dest = None
+                self.timer = random.uniform(*HERD_GRAZE_TIME)
+
+        return True
+
+    def _separate(self, dt, collision_map):
+        """Que no se amontonen unos arriba de otros."""
+
+        for i, a in enumerate(self.members):
+
+            for b in self.members[i + 1:]:
+
+                d = a.pos - b.pos
+
+                gap = (a.rect.width + b.rect.width) * 0.5
+
+                if d.length_squared() >= gap * gap:
+                    continue
+
+                if d.length_squared() < 0.01:
+                    d = pygame.Vector2(1, 0).rotate(random.uniform(0, 360))
+
+                push = d.normalize() * 30 * dt
+
+                a._try_move(push.x, push.y, collision_map)
+                b._try_move(-push.x, -push.y, collision_map)
+
+
 class SlimeManager:
 
     def __init__(self):
 
         self.slimes = []
+
+        self.herds = []
 
         self.arts = {name: SlimeArt(name) for name in VARIANTS}
 
@@ -817,6 +1211,7 @@ class SlimeManager:
     def clear(self):
 
         self.slimes = []
+        self.herds = []
 
     def _spawn_point(self, game, zone_rect, px, py):
 
@@ -841,6 +1236,163 @@ class SlimeManager:
 
         return None
 
+    def _group_variants(self, leader):
+        """Variantes de una manada nueva. El brillante es raro y va solo."""
+
+        if VARIANTS[leader].get("solo") or not VARIANTS[leader].get("herd"):
+            return [leader]
+
+        names = [
+            n for n in VARIANTS
+            if VARIANTS[n].get("herd") and not VARIANTS[n].get("solo")
+        ]
+
+        weights = [VARIANTS[n]["weight"] for n in names]
+
+        size = random.choice(HERD_SIZES)
+
+        return [leader] + random.choices(names, weights=weights, k=size - 1)
+
+    @staticmethod
+    def _probe_size(variant, scale):
+
+        size = VARIANTS[variant].get("size", 1.0) * scale
+
+        return round(HITBOX[0] * size), round(HITBOX[1] * size)
+
+    def _place_near(self, game, x, y, variant, scale, taken, allowed=None):
+        """Un lugar libre cerca de (x, y) para otro integrante de la manada."""
+
+        pw, ph = self._probe_size(variant, scale)
+
+        for _ in range(16):
+
+            ang = random.uniform(0, math.tau)
+            dist = random.uniform(*HERD_SPREAD)
+
+            nx = x + math.cos(ang) * dist
+            ny = y + math.sin(ang) * dist
+
+            if allowed is not None and not allowed(nx, ny):
+                continue
+
+            probe = pygame.Rect(0, 0, pw, ph)
+            probe.center = (int(nx), int(ny))
+
+            if any(probe.colliderect(r) for r in taken):
+                continue
+
+            if game.collision_map.can_move(probe):
+                return (nx, ny)
+
+        return None
+
+    def _spawn_group(self, game, zone_id, x, y, leader, scale, room, allowed=None):
+        """Crea la manada (o el slime solo) en (x, y); `room` = cuantos mas
+        caben en la zona."""
+
+        variants = self._group_variants(leader)[:max(1, room)]
+
+        members = []
+        taken = []
+
+        for n, variant in enumerate(variants):
+
+            v_scale = scale if variant in MAP2_MAIN_VARIANTS else 1.0
+
+            if n == 0:
+                pos = (x, y)
+            else:
+                pos = self._place_near(
+                    game, x, y, variant, v_scale, taken, allowed
+                )
+
+            if pos is None:
+                continue
+
+            slime = Slime(
+                pos[0], pos[1], zone_id, variant,
+                v_scale if zone_id == MAP2_NAME else 1.0,
+            )
+
+            taken.append(slime.rect)
+            members.append(slime)
+
+        self.slimes.extend(members)
+
+        if len(members) > 1 or (members and members[0].cfg.get("herd")):
+            self.herds.append(Herd(zone_id, members))
+
+    def _line_clear(self, collision_map, x0, y0, x1, y1):
+
+        dist = math.hypot(x1 - x0, y1 - y0)
+
+        steps = max(1, int(dist / 5))
+
+        for i in range(1, steps + 1):
+
+            t = i / steps
+
+            if not collision_map.point_is_walkable(
+                x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            ):
+                return False
+
+        return True
+
+    def pick_destination(self, game, herd):
+        """Elige a donde viaja la manada: un lugar de su zona al que se pueda
+        llegar caminando derecho."""
+
+        cm = game.collision_map
+
+        c = herd.center
+
+        zone = None
+
+        if herd.zone != MAP2_NAME:
+
+            zone = next((z for z in self.zones if z.id == herd.zone), None)
+
+            if zone is None:
+                return None
+
+        for _ in range(14):
+
+            if zone is None:
+
+                ang = random.uniform(0, math.tau)
+                dist = random.uniform(*HERD_TRAVEL_DIST)
+
+                x = c.x + math.cos(ang) * dist
+                y = c.y + math.sin(ang) * dist
+
+                if not slime_mask.is_allowed(x, y):
+                    continue
+
+            else:
+
+                area = zone.rect.inflate(-40, -40)
+
+                if area.width <= 0 or area.height <= 0:
+                    return None
+
+                x = random.randint(area.left, area.right)
+                y = random.randint(area.top, area.bottom)
+
+                if math.hypot(x - c.x, y - c.y) < 70:
+                    continue
+
+            if not cm.point_is_walkable(x, y):
+                continue
+
+            if not self._line_clear(cm, c.x, c.y, x, y):
+                continue
+
+            return pygame.Vector2(x, y)
+
+        return None
+
     def _pick_variant(self, map_name):
 
         # cada variante puede limitarse a ciertos mapas ("maps"); las que no
@@ -857,10 +1409,10 @@ class SlimeManager:
     def _try_spawn_map2(self, game):
 
         # misma logica que las zonas del mapa 1: tope por zona, chance y
-        # un punto libre al azar (lo verde es la zona)
+        # un punto libre al azar (el piso gris oscuro es la zona)
         alive = sum(1 for s in self.slimes if s.zone == MAP2_NAME)
 
-        if alive >= MAX_PER_ZONE:
+        if alive >= MAP2_MAX:
             return
 
         if random.random() > ZONE_CHANCE[MAP2_NAME]:
@@ -873,6 +1425,12 @@ class SlimeManager:
 
         if (w, h) != (slime_mask.MASK_W, slime_mask.MASK_H):
             return
+
+        variant = self._pick_variant(MAP2_NAME)
+
+        scale = MAP2_SIZE_MULT if variant in MAP2_MAIN_VARIANTS else 1.0
+
+        probe_w, probe_h = self._probe_size(variant, scale)
 
         for attempt in range(SPAWN_TRIES * 3):
 
@@ -900,14 +1458,15 @@ class SlimeManager:
             if math.hypot(x - px, y - py) < MIN_SPAWN_DIST:
                 continue
 
-            probe = pygame.Rect(0, 0, *HITBOX)
+            probe = pygame.Rect(0, 0, probe_w, probe_h)
             probe.center = (int(x), int(y))
 
             if not game.collision_map.can_move(probe):
                 continue
 
-            self.slimes.append(
-                Slime(x, y, MAP2_NAME, self._pick_variant(MAP2_NAME))
+            self._spawn_group(
+                game, MAP2_NAME, x, y, variant, MAP2_SIZE_MULT,
+                MAP2_MAX - alive, slime_mask.is_allowed,
             )
 
             return
@@ -935,8 +1494,11 @@ class SlimeManager:
             pos = self._spawn_point(game, zone.rect, px, py)
 
             if pos is not None:
-                self.slimes.append(
-                    Slime(pos[0], pos[1], zone.id, self._pick_variant("mapa1"))
+
+                self._spawn_group(
+                    game, zone.id, pos[0], pos[1],
+                    self._pick_variant("mapa1"), 1.0,
+                    MAX_PER_ZONE - alive,
                 )
 
     def _scatter_target(self, game, cx, cy):
@@ -1025,6 +1587,7 @@ class SlimeManager:
         if map_name not in ("mapa1", MAP2_NAME):
 
             self.slimes = []
+            self.herds = []
             self._map_name = map_name
 
             return
@@ -1033,8 +1596,13 @@ class SlimeManager:
         if map_name != self._map_name:
 
             self.slimes = []
+            self.herds = []
             self._map_name = map_name
-            self.check_t = random.uniform(*FIRST_CHECK)
+
+            if map_name == MAP2_NAME:
+                self.check_t = random.uniform(*MAP2_FIRST_CHECK)
+            else:
+                self.check_t = random.uniform(*FIRST_CHECK)
 
         center = game.player.rect.center
 
@@ -1042,11 +1610,23 @@ class SlimeManager:
 
         if self.check_t <= 0:
 
-            self.check_t = CHECK_INTERVAL
+            if map_name == MAP2_NAME:
+                self.check_t = MAP2_CHECK_INTERVAL
+            else:
+                self.check_t = CHECK_INTERVAL
 
             self._try_spawn(game)
 
+        lit = bool(getattr(game, "has_match", True))
+
+        self.herds = [
+            h for h in self.herds
+            if h.update(dt, self, game)
+        ]
+
         for slime in self.slimes:
+
+            slime.player_lit = lit
 
             if slime.dead:
 

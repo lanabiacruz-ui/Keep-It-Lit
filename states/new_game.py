@@ -4360,13 +4360,18 @@ class NewGame:
 
     def best_wave(self):
 
-        return max(a.wave for a in self.arenas)
+        # se usa la lista real: en el mapa 2 `self.arenas` esta vacia y la
+        # tienda igual necesita saber hasta que oleada llegaste
+        return max(
+            (a.wave for a in self._arenas_list),
+            default=1,
+        )
 
     def zone_wave(self, zone_tag):
 
         """Mejor oleada de la sala de esa zona (ej. "ZONA 2")."""
 
-        for arena in self.arenas:
+        for arena in self._arenas_list:
             if arena.cfg.zone_tag == zone_tag:
                 return arena.wave
 
@@ -4380,7 +4385,7 @@ class NewGame:
         if tag == CENTER_TAG:
             return "central" in self.zones_seen
 
-        for arena in self.arenas:
+        for arena in self._arenas_list:
 
             if arena.cfg.zone_tag == tag:
 
@@ -4477,7 +4482,7 @@ class NewGame:
                 out[item_id] = ("el Centro", 0, "Centro")
                 continue
 
-            for arena in self.arenas:
+            for arena in self._arenas_list:
                 if arena.cfg.zone_tag == tag:
                     out[item_id] = (
                         f"{tag} ({arena.cfg.zone_name})",

@@ -14,6 +14,13 @@ HUD_DIR = (
     / "hud"
 )
 
+COMBAT_DIR = (
+    Path(__file__).resolve().parent.parent
+    / "assets"
+    / "maps"
+    / "combate"
+)
+
 
 # ---- vencimiento de lo que queda en el piso ----------------------------
 # TODO item suelto en el piso vence: lo que soltas con Q / Ctrl+Q, las luces,
@@ -203,11 +210,21 @@ def load_icon(item_id):
 
     if item_id not in _icon_cache:
 
-        path = HUD_DIR / f"icon_{item_id}.png"
+        # primero en hud; si no esta ahi, en combate (ahi estan la gelea
+        # elastica y el cristal rojo que sueltan los slimes rojos)
+        path = None
+
+        for folder in (HUD_DIR, COMBAT_DIR):
+
+            candidate = folder / f"icon_{item_id}.png"
+
+            if candidate.exists():
+                path = candidate
+                break
 
         _icon_cache[item_id] = (
             pygame.image.load(str(path)).convert_alpha()
-            if path.exists()
+            if path is not None
             else None
         )
 
