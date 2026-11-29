@@ -626,7 +626,13 @@ class Map2Rescue:
         ):
             return None
 
-        w, h = cfg.FAROLERO_HITBOX
+        # de pie (y mientras llega) la caja es la de los pies; ya sentado se
+        # dibuja el cuerpo de la hoja de sentarse (~62 x 62 px), asi que en las
+        # etapas sit / leave la caja tiene que ser la de sentado
+        if self.stage in ("sit", "leave") and self.seat is not None:
+            w, h = getattr(cfg, "FAROLERO_SEAT_HITBOX", cfg.FAROLERO_HITBOX)
+        else:
+            w, h = cfg.FAROLERO_HITBOX
 
         r = pygame.Rect(0, 0, int(w), int(h))
         r.midbottom = (int(self.pos.x), int(self.pos.y))
