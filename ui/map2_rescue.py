@@ -1778,7 +1778,7 @@ class FaroleroNPC:
 
         self._talk = pygame.Rect(dx, dy, w, h)
 
-        hw, hh = cfg.FAROLERO_HITBOX
+        hw, hh = getattr(cfg, "FAROLERO_SEAT_HITBOX", cfg.FAROLERO_HITBOX)
 
         self._hit = pygame.Rect(0, 0, hw, hh)
 

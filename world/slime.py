@@ -9,6 +9,7 @@ from core.audio_manager import audio
 from world.items import WorldItem, coin_id_for, split_coins
 from world.zones import ZONES
 from world import slime_mask
+from world import map2_intro
 
 COMBAT_DIR = (
     Path(__file__).resolve().parent.parent
@@ -41,18 +42,25 @@ REST_TIME = (0.9, 2.4)
 LIFE_TIME = (120.0, 200.0)
 KEEP_DISTANCE = 160
 
-CHECK_INTERVAL = 8.0
-FIRST_CHECK = (3.0, 6.0)
+# mas slimes: revisa para spawnear mas seguido y caben mas por zona
+CHECK_INTERVAL = 5.0
+FIRST_CHECK = (2.0, 4.0)
 MIN_SPAWN_DIST = 90
 SPAWN_TRIES = 40
 
 ZONE_CHANCE = {
-    "central": 0.55,
-    "cofres": 0.75,
+    "central": 0.8,
+    "cofres": 0.9,
     "mapa2": 0.9,
 }
 
-MAX_PER_ZONE = 3
+# tope por zona (cuenta cada slime, no cada manada: una manada tiene hasta 4)
+MAX_PER_ZONE = 6
+
+# Zonas donde NUNCA hay slimes (mapa 1): la tienda y su entrada. No nacen
+# ahi, no entran caminando y las manadas no la eligen de destino.
+NO_SLIME_ZONES = ("tienda",)
+NO_SLIME_MARGIN = 30   # cuanto se agranda la zona para cubrir la entrada
 
 # Mapa 2: no hay zonas, los slimes aparecen solo en el piso gris oscuro
 # del mapa (ver world/slime_mask.py).
@@ -66,9 +74,9 @@ MAP2_NAME = "mapa2"
 MAP2_MAIN_VARIANTS = ("normal", "dorado", "brillante")
 MAP2_SIZE_MULT = 4 / 3
 # mapa 2: aparecen mas rapido y puede haber mas a la vez
-MAP2_CHECK_INTERVAL = 2.0
+MAP2_CHECK_INTERVAL = 1.5
 MAP2_FIRST_CHECK = (0.8, 1.6)
-MAP2_MAX = 8
+MAP2_MAX = 12
 # dentro de la luz del jugador (fosforo 100, vela 200, antorcha 250): asi se ven
 MAP2_NEAR_MIN = 95
 MAP2_NEAR_MAX = 190
@@ -80,6 +88,42 @@ NO_SPAWN_MASK = (
     / "region_01"
     / "mapa2_sin_slimes.png"
 )
+
+NO_SLIME_RECTS = [
+    z.rect.inflate(NO_SLIME_MARGIN * 2, NO_SLIME_MARGIN * 2)
+    for z in ZONES
+    if z.id in NO_SLIME_ZONES
+]
+
+
+# Mapa 2: el cuarto de la tienda del Farolero (con su puerta) tampoco
+# tiene slimes.
+NO_SLIME_RECTS_MAP2 = [
+    pygame.Rect(*map2_intro.RESCUE_ROOM).inflate(
+        NO_SLIME_MARGIN * 2, NO_SLIME_MARGIN * 2
+    )
+]
+
+
+def hits_no_slime_zone(rect, map2=False):
+    """True si `rect` toca una zona sin slimes (la tienda de cada mapa)."""
+
+    rects = NO_SLIME_RECTS_MAP2 if map2 else NO_SLIME_RECTS
+
+    return any(r.colliderect(rect) for r in rects)
+
+
+def _map2_allowed(x, y):
+    """Piso donde pueden aparecer slimes en el mapa 2 (sin el cuarto de la
+    tienda)."""
+
+    if not slime_mask.is_allowed(x, y):
+        return False
+
+    return not hits_no_slime_zone(
+        pygame.Rect(int(x) - 8, int(y) - 8, 16, 16), map2=True
+    )
+
 
 HUD_DIR = (
     Path(__file__).resolve().parent.parent
@@ -115,7 +159,8 @@ VARIANTS = {
     # Con poca vida (low_hp) sí huyen.
     # attack = cuanta vida le sacan al jugador de golpe (1.0 = toda).
     "rebote": dict(
-        art="resorte", sprite=None, weight=18, maps=(MAP2_NAME,),
+        art="resorte", sprite=None, weight=28, maps=(MAP2_NAME,),
+        herd=True,
         hp=8, low_hp=2, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
         chops=2, coins=14, size=1.6,
         elastic=(1, 4), crystals=(1, 2),
@@ -124,7 +169,8 @@ VARIANTS = {
         aggro=150, aggro_cd=1.6, chase_mult=2.2,
     ),
     "enojado": dict(
-        art="pimenton", sprite=None, weight=7, maps=(MAP2_NAME,),
+        art="pimenton", sprite=None, weight=12, maps=(MAP2_NAME,),
+        herd=True,
         hp=14, low_hp=2, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
         chops=6, coins=36, size=2.0,
         elastic=(1, 4), crystals=(1, 2),
@@ -535,11 +581,13 @@ class Slime:
         self.hp -= amount
         self.flash = 0.15
 
+        # al pegarle a cualquiera de la manada, los demas se asustan (los
+        # rojos no: ellos contraatacan, ver Herd.update)
+        self.hit_alert = True
+
         if self.counter:
             self.provoked = True
             self.lose_t = 0.0
-        else:
-            self.hit_alert = True
 
         # los que contraatacan no huyen mientras tengan vida: se preparan
         # para embestir. Solo huyen cuando les queda poca vida.
@@ -559,6 +607,17 @@ class Slime:
         if self.mode == "lunge":
             self._to_recover()
 
+    def _zone_blocked(self, probe):
+        """No deja entrar a las zonas sin slimes (la tienda). Si ya esta
+        adentro (no deberia), si lo deja moverse para poder salir."""
+
+        map2 = self.zone == MAP2_NAME
+
+        return (
+            hits_no_slime_zone(probe, map2)
+            and not hits_no_slime_zone(self.rect, map2)
+        )
+
     def _try_move(self, dx, dy, collision_map):
 
         moved = False
@@ -568,7 +627,7 @@ class Slime:
             probe = self.rect.copy()
             probe.centerx = round(self.pos.x + dx)
 
-            if collision_map.can_move(probe):
+            if collision_map.can_move(probe) and not self._zone_blocked(probe):
                 self.pos.x += dx
                 self.rect = probe
                 moved = True
@@ -581,7 +640,7 @@ class Slime:
             probe = self.rect.copy()
             probe.centery = round(self.pos.y + dy)
 
-            if collision_map.can_move(probe):
+            if collision_map.can_move(probe) and not self._zone_blocked(probe):
                 self.pos.y += dy
                 self.rect = probe
                 moved = True
@@ -779,6 +838,10 @@ class Slime:
         self.watch_cd = max(0.0, self.watch_cd - dt)
 
         if self.flee_t > 0 or self.mode not in ("rest", "walk"):
+            return
+
+        # un rojo provocado esta en lo suyo (perseguir y embestir)
+        if self.provoked or self.chasing:
             return
 
         herd = self.herd
@@ -1124,7 +1187,7 @@ class Herd:
 
             for m in self.members:
 
-                if not m.hit_alert and m.flee_t <= 0:
+                if not m.hit_alert and m.flee_t <= 0 and not m.counter:
                     m.flee_t = HERD_PANIC_TIME
 
                 m.hit_alert = False
@@ -1231,20 +1294,30 @@ class SlimeManager:
             probe = pygame.Rect(0, 0, *HITBOX)
             probe.center = (x, y)
 
+            if hits_no_slime_zone(probe):
+                continue
+
             if game.collision_map.can_move(probe):
                 return (x, y)
 
         return None
 
-    def _group_variants(self, leader):
-        """Variantes de una manada nueva. El brillante es raro y va solo."""
+    def _group_variants(self, leader, map_name="mapa1"):
+        """Variantes de una manada nueva. El brillante es raro y va solo.
+        Solo entran variantes que existen en ese mapa (los rojos, solo en
+        el mapa 2)."""
 
         if VARIANTS[leader].get("solo") or not VARIANTS[leader].get("herd"):
             return [leader]
 
         names = [
             n for n in VARIANTS
-            if VARIANTS[n].get("herd") and not VARIANTS[n].get("solo")
+            if VARIANTS[n].get("herd")
+            and not VARIANTS[n].get("solo")
+            and (
+                VARIANTS[n].get("maps") is None
+                or map_name in VARIANTS[n]["maps"]
+            )
         ]
 
         weights = [VARIANTS[n]["weight"] for n in names]
@@ -1260,7 +1333,9 @@ class SlimeManager:
 
         return round(HITBOX[0] * size), round(HITBOX[1] * size)
 
-    def _place_near(self, game, x, y, variant, scale, taken, allowed=None):
+    def _place_near(
+        self, game, x, y, variant, scale, taken, allowed=None, map1=False
+    ):
         """Un lugar libre cerca de (x, y) para otro integrante de la manada."""
 
         pw, ph = self._probe_size(variant, scale)
@@ -1282,6 +1357,9 @@ class SlimeManager:
             if any(probe.colliderect(r) for r in taken):
                 continue
 
+            if map1 and hits_no_slime_zone(probe):
+                continue
+
             if game.collision_map.can_move(probe):
                 return (nx, ny)
 
@@ -1291,7 +1369,9 @@ class SlimeManager:
         """Crea la manada (o el slime solo) en (x, y); `room` = cuantos mas
         caben en la zona."""
 
-        variants = self._group_variants(leader)[:max(1, room)]
+        variants = self._group_variants(
+            leader, MAP2_NAME if zone_id == MAP2_NAME else "mapa1"
+        )[:max(1, room)]
 
         members = []
         taken = []
@@ -1304,7 +1384,8 @@ class SlimeManager:
                 pos = (x, y)
             else:
                 pos = self._place_near(
-                    game, x, y, variant, v_scale, taken, allowed
+                    game, x, y, variant, v_scale, taken, allowed,
+                    map1=zone_id != MAP2_NAME,
                 )
 
             if pos is None:
@@ -1367,7 +1448,7 @@ class SlimeManager:
                 x = c.x + math.cos(ang) * dist
                 y = c.y + math.sin(ang) * dist
 
-                if not slime_mask.is_allowed(x, y):
+                if not _map2_allowed(x, y):
                     continue
 
             else:
@@ -1384,6 +1465,11 @@ class SlimeManager:
                     continue
 
             if not cm.point_is_walkable(x, y):
+                continue
+
+            if zone is not None and hits_no_slime_zone(
+                pygame.Rect(int(x) - 8, int(y) - 8, 16, 16)
+            ):
                 continue
 
             if not self._line_clear(cm, c.x, c.y, x, y):
@@ -1452,7 +1538,7 @@ class SlimeManager:
                 x = random.randint(0, w - 1)
                 y = random.randint(0, h - 1)
 
-            if not slime_mask.is_allowed(x, y):
+            if not _map2_allowed(x, y):
                 continue
 
             if math.hypot(x - px, y - py) < MIN_SPAWN_DIST:
@@ -1466,7 +1552,7 @@ class SlimeManager:
 
             self._spawn_group(
                 game, MAP2_NAME, x, y, variant, MAP2_SIZE_MULT,
-                MAP2_MAX - alive, slime_mask.is_allowed,
+                MAP2_MAX - alive, _map2_allowed,
             )
 
             return

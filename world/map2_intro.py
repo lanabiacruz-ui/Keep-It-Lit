@@ -297,8 +297,13 @@ RESCUE_CURE_POISON = True    # al final le saca el veneno al jugador (si tiene)
 FAROLERO_SPOT = (245, 1224)        # donde se queda: DETRAS de la mesita (camina hasta ahi pasando por FAROLERO_PATH)
 FAROLERO_GLOW_RADIUS = 0           # luz propia fija (mundo): 0 = no ilumina; solo alumbra cuando abre la cabeza (el ritual)
 FAROLERO_TALK_RECT = (-44, -4, 88, 62)    # (dx, dy, ancho, alto) respecto a el: la mesita y el frente (desde donde se le puede hablar)
-FAROLERO_HITBOX = (22, 12)         # (ancho, alto) de su caja en los pies: es solido
+FAROLERO_HITBOX = (22, 12)         # (ancho, alto) de su caja en los pies durante la escena del rescate: es solido
+# Sentado detras de la mesita (despues del rescate) ocupa unos 62 px de ancho y
+# su cuerpo se dibuja hasta ~60 px arriba de sus pies, asi que la caja solida
+# cubre todo el ancho y llega hasta la pared de atras (no se puede pasar por
+# detras ni por el costado). Se mide desde los pies (FAROLERO_SPOT).
 FAROLERO_LAND_RECT = (-44, 32, 88, 26)    # (dx, dy, ancho, alto): donde caen las cosas que compras (sobre la alfombra, delante de la mesa)
+FAROLERO_SEAT_HITBOX = (62, 36)    # (ancho, alto) de la caja solida del Farolero sentado
 FAROLERO_SHOP_UNLOCKED = True      # True: vende TODO el catalogo sin bloqueos (mas cosas que Escupin)
 
 # ------------------------------------------------------------ LA PUERTA

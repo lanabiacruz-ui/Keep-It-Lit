@@ -307,7 +307,7 @@
   },
   "gelea_elastica": {
     "nombre": "Gelea elástica",
-    "descripcion": "Tirala hacia donde mirás: rebota en las paredes hasta 3 veces y pega a los enemigos que toca. No necesita luz.",
+    "descripcion": "Lánzala hacia donde apuntes con el mouse: rebota en las paredes hasta 3 veces y pega a los enemigos que toca. No necesita luz.",
     "efectos": [
       {
         "tipo": "lanzar_elastica"

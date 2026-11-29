@@ -1,7 +1,56 @@
-"""Gelea elastica: se tira hacia donde mira el jugador, rebota en las
+"""Gelea elastica: se lanza hacia donde apunta el mouse, rebota en las
 paredes y pega a los enemigos que toca."""
 
+import math
+from pathlib import Path
+
 import pygame
+
+# Se dibuja con la imagen de la gelea roja (girando); si falta, la bolita
+# de antes.
+SPRITE = (
+    Path(__file__).resolve().parent.parent
+    / "assets"
+    / "maps"
+    / "combate"
+    / "icon_gelea_elastica.png"
+)
+SPRITE_SIZE = 2.2          # tamaño dibujado = SIZE * esto
+SPIN_STEP = 15             # el giro se redondea a pasos de 15 grados (cache)
+
+_sprite = None
+_sprite_failed = False
+_cache = {}
+
+
+def _load_sprite():
+
+    global _sprite, _sprite_failed
+
+    if _sprite is None and not _sprite_failed:
+
+        try:
+            _sprite = pygame.image.load(str(SPRITE)).convert_alpha()
+        except (pygame.error, FileNotFoundError, OSError):
+            _sprite_failed = True
+
+    return _sprite
+
+
+def _spun(px, spin):
+
+    deg = round(spin / SPIN_STEP) * SPIN_STEP % 360
+
+    key = (px, deg)
+
+    if key not in _cache:
+
+        base = pygame.transform.smoothscale(_load_sprite(), (px, px))
+
+        _cache[key] = pygame.transform.rotate(base, deg)
+
+    return _cache[key]
+
 
 SPEED = 240.0             # px del mundo por segundo
 LIFE = 3.0                # se esfuma despues de estos segundos
@@ -83,6 +132,16 @@ class ElasticShot:
         r.center = (round(self.pos.x), round(self.pos.y))
 
         dest = camera.apply(r)
+
+        if _load_sprite() is not None:
+
+            px = max(8, int(dest.width * SPRITE_SIZE))
+
+            sprite = _spun(px, self.spin)
+
+            screen.blit(sprite, sprite.get_rect(center=dest.center))
+
+            return
 
         radius = max(3, int(dest.width * 0.8))
         center = dest.center

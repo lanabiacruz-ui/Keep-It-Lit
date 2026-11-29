@@ -3305,9 +3305,16 @@ class NewGame:
 
         p = self.player
 
-        vx, vy = p.FACING_VEC[p.direction]
-
         x, y = p.rect.center
+
+        # se apunta con el mouse (como las bolas de fuego); si el mouse esta
+        # justo encima del jugador, sale hacia donde mira
+        mx, my = self._mouse_world()
+
+        vx, vy = mx - x, my - y
+
+        if vx * vx + vy * vy < 1.0:
+            vx, vy = p.FACING_VEC[p.direction]
 
         self.elastic_shots.append(ElasticShot(x, y, (vx, vy)))
 
