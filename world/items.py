@@ -30,12 +30,19 @@ COMBAT_DIR = (
 # nacen fijos en el mapa (spawn_id: si se esfumaran no volverian) y las
 # recompensas de jefe (gemas y llave dorada: sin ellas no se puede avanzar).
 GROUND_LIFETIME = 300.0   # 5 minutos
+# Las LUCES tiradas (con Q) o escupidas por la tienda duran menos: 1,5 min.
+# Las luces que se sueltan al morir (death_drop) NO entran aca: siguen con
+# GROUND_LIFETIME para poder recuperar la antorcha despues de perder.
+LIGHT_LIFETIME = 90.0     # 1,5 minutos
 GROUND_BLINK = 30.0       # parpadea los ultimos 30 s
 GROUND_FADE = 0.7         # duracion del efecto al esfumarse
 
 
 def set_expiry(item, seconds=GROUND_LIFETIME):
     """Marca un item del piso para que se esfume pasado `seconds`."""
+
+    if isinstance(item, LightItem) and not getattr(item, "death_drop", False):
+        seconds = min(seconds, LIGHT_LIFETIME)
 
     item.expire_left = max(0.0, float(seconds))
 
