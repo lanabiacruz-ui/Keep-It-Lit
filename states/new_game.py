@@ -560,6 +560,14 @@ class NewGame:
 
         # punto de control de la pelea (si se murio o se salio en medio)
         self.map2_fight_cp = self.save_data.get("map2_fight_cp") or None
+
+        # un punto de control viejo que quedo en el archivo no vale si ya
+        # pasaste el rescate o si la partida esta fuera del mapa 2
+        if self.map2_fight_cp and (
+            self.map2_rescue_done
+            or self.save_data.get("current_map") != "mapa2"
+        ):
+            self.map2_fight_cp = None
         self._fight_restart_pending = bool(
             self.map2_fight_cp
             and not self.map2_rescue_done
@@ -3321,28 +3329,52 @@ class NewGame:
         audio.play("shot")
 
     def _elastic_hit(self, shot):
+        """Se llama en CADA cuadro: le pega a todo enemigo que la gelea toca
+        (slimes, arañas y enemigos de las salas). Cada enemigo tiene su
+        propio cooldown, asi no se lo golpea 60 veces por segundo pero
+        tampoco se le escapa ninguno entre un chequeo y otro."""
 
-        center = (round(shot.pos.x), round(shot.pos.y))
+        cx, cy = round(shot.pos.x), round(shot.pos.y)
+
+        cd = shot.hit_cd
+
+        def touching(e):
+
+            size = max(e.rect.width, e.rect.height) / 2
+
+            return math.hypot(
+                e.rect.centerx - cx, e.rect.centery - cy
+            ) <= ELASTIC_RADIUS + size
 
         for arena in self.arenas:
 
-            arena.hurt_in_radius(center, ELASTIC_RADIUS, ELASTIC_ARENA_DAMAGE)
+            for enemy in arena.targets():
 
-        cx, cy = center
+                if id(enemy) in cd or not touching(enemy):
+                    continue
+
+                enemy.hp -= ELASTIC_ARENA_DAMAGE
+                enemy.flash = max(enemy.flash, 0.15)
+
+                cd[id(enemy)] = ELASTIC_COOLDOWN
 
         for slime in self.slimes.targets():
 
-            size = max(slime.rect.width, slime.rect.height) / 2
+            if id(slime) in cd or not touching(slime):
+                continue
 
-            if math.hypot(slime.rect.centerx - cx, slime.rect.centery - cy) <= ELASTIC_RADIUS + size:
-                slime.take_damage(ELASTIC_ENEMY_DAMAGE)
+            slime.take_damage(ELASTIC_ENEMY_DAMAGE)
+
+            cd[id(slime)] = ELASTIC_COOLDOWN
 
         for spider in self.spiders.targets():
 
-            size = max(spider.rect.width, spider.rect.height) / 2
+            if id(spider) in cd or not touching(spider):
+                continue
 
-            if math.hypot(spider.rect.centerx - cx, spider.rect.centery - cy) <= ELASTIC_RADIUS + size:
-                spider.take_damage(ELASTIC_ENEMY_DAMAGE)
+            spider.take_damage(ELASTIC_ENEMY_DAMAGE)
+
+            cd[id(spider)] = ELASTIC_COOLDOWN
 
     def _update_elastic(self, dt):
 
@@ -3355,11 +3387,7 @@ class NewGame:
             if shot.done:
                 continue
 
-            if shot.hit_t <= 0:
-
-                self._elastic_hit(shot)
-
-                shot.hit_t = ELASTIC_COOLDOWN
+            self._elastic_hit(shot)
 
             alive.append(shot)
 
@@ -4605,6 +4633,7 @@ class NewGame:
 
             if self.map2_scene.done:
                 self.map2_scene = None
+                self._ensure_fight_checkpoint()
 
         if self.map2_finale is not None:
 
@@ -4938,11 +4967,17 @@ class NewGame:
 
     # ---- punto de control de la pelea contra las arañas (mapa 2) ----------
 
-    def start_map2_checkpoint(self):
-        """Empieza la pelea: si el jugador muere, reaparece aca (donde
-        termino la ultima charla) con los items que tenia antes de pelear."""
+    def start_map2_checkpoint(self, phase="horde"):
+        """Empieza una pelea del mapa 2: si el jugador muere, reaparece aca
+        (donde termino la ultima charla) con los items y la vida que tenia
+        en este momento. Nada se cae al piso: es como un reset.
+
+        phase = "intro": la pelea de entrada contra las arañas (despues de
+                         los dialogos y el rayo del ojo).
+        phase = "horde": la horda que sale despues de la charla del final."""
 
         self.map2_fight_cp = {
+            "phase": phase,
             "x": self.player.rect.centerx,
             "y": self.player.rect.centery,
             "inventory": self._inventory_for_save(),
@@ -4960,29 +4995,65 @@ class NewGame:
         }
 
         print(
-            f"[pelea] punto de control: x={self.map2_fight_cp['x']} "
+            f"[pelea] punto de control ({phase}): x={self.map2_fight_cp['x']} "
             f"y={self.map2_fight_cp['y']} items={len(self.map2_fight_cp['inventory'])} "
             f"guardar={'si' if self.save_path else 'NO (sin archivo de partida)'}"
         )
 
         self._save()
 
+    def _ensure_fight_checkpoint(self):
+        """Termino la cinematica de entrada (dialogos y rayo) y empieza la
+        pelea: si todavia no hay punto de control, se crea ahora, asi no
+        depende de que otro archivo lo haga."""
+
+        if (
+            getattr(self, "map2_fight_cp", None) is None
+            and not self.map2_rescue_done
+            and getattr(self, "current_map", "mapa1") == "mapa2"
+        ):
+            self.start_map2_checkpoint("intro")
+
     def begin_map2_fight(self):
         """Vuelve a armar la pelea de arañas (al reaparecer tras morir)."""
 
         from world import map2_intro
 
-        print("[pelea] reaparece: se vuelve a armar la pelea de arañas")
+        cp = getattr(self, "map2_fight_cp", None) or {}
+        phase = cp.get("phase", "horde")
 
-        self.spiders.spawn_intro(
-            self, map2_intro.SPIDER_POS, map2_intro.AURA_POS
-        )
+        print(f"[pelea] reaparece ({phase}): se vuelve a armar la pelea de arañas")
 
-        self.spiders.start_horde(
-            self,
-            map2_intro.HORDE_COUNT,
-            getattr(map2_intro, "HORDE_SPIDER_COUNT", 0),
-        )
+        if phase == "intro":
+
+            # pelea de entrada: las arañas quietas y a pelear de nuevo; la
+            # charla del final (Map2Finale) viene cuando las limpies
+            self.spiders.spawn_intro(
+                self, map2_intro.SPIDER_POS, map2_intro.AURA_POS
+            )
+
+            self.map2_finale = None
+            self.map2_finale_done = False
+            self._finale_wait = 0.0
+
+        else:
+
+            # la charla del ojo ya paso: no se repite. Las arañas de la
+            # entrada ya estan muertas (si no, no habria llegado la horda):
+            # NO se vuelven a poner, solo sale la horda
+            self.spiders.clear()
+            self.spiders._active = True
+
+            self.map2_finale = None
+            self.map2_finale_done = True
+
+            self.spiders.start_horde(
+                self,
+                map2_intro.HORDE_COUNT,
+                getattr(map2_intro, "HORDE_SPIDER_COUNT", 0),
+            )
+
+        self.show_message("Volviste al punto de control")
 
     def _save(self):
 
@@ -5081,8 +5152,13 @@ class NewGame:
         cp = getattr(self, "map2_fight_cp", None)
 
         if cp:
-            data.update(cp)
+            data.update({k: v for k, v in cp.items() if k != "phase"})
             data["map2_fight_cp"] = cp
+
+        else:
+            # save_progress mezcla con lo que ya habia en el archivo: hay que
+            # pisarlo a mano o el punto de control viejo queda para siempre
+            data["map2_fight_cp"] = None
 
         save_progress(
             self.save_path,
@@ -6235,6 +6311,11 @@ class NewGame:
                 # (mapa 2) sin jugar todo el juego ni ver el comic
                 enter_map(self, "mapa2")
 
+                # sin punto de control viejo: se crea de nuevo cuando termina
+                # el dialogo y empieza la pelea (ver Map2Scene._finish)
+                self.map2_fight_cp = None
+                self._fight_restart_pending = False
+
                 # volver a empezar la escena: sin esto, si ya habias pasado el
                 # final (o no habias terminado el juego) el monstruo no se ve
                 self.finished = True
@@ -6434,12 +6515,35 @@ class NewGame:
             self._fight_restart_pending = False
 
             self.begin_map2_fight()
+
+        # llegaste a la salita del mapa 2 y la escena de entrada nunca
+        # arranco (o quedo a medias): se pasa de nuevo en vez de hacer nacer
+        # arañas sueltas
+        if getattr(self, "_intro_restart_pending", False):
+
+            self._intro_restart_pending = False
+
+            if (
+                getattr(self, "finished", False)
+                and self.state == "playing"
+                and self.map2_scene is None
+                and self.map2_finale is None
+                and self.map2_rescue is None
+                and not self.map2_finale_done
+                and not self.map2_rescue_done
+                and getattr(self, "current_map", "mapa1") == "mapa2"
+            ):
+
+                self.begin_map2_intro()
         if getattr(self, "map2_fight_cp", None) and not getattr(self, "_fight_logged", False):
             self._fight_logged = True
             print(f"[pelea] punto de control activo en {self.map2_fight_cp['x']},{self.map2_fight_cp['y']}")
 
         # la pelea termino (el rescate espanto a las arañas): se borra el punto
-        if getattr(self, "map2_fight_cp", None) and self.spiders.peace:
+        if getattr(self, "map2_fight_cp", None) and (
+            self.spiders.peace
+            or getattr(self, "current_map", "mapa1") != "mapa2"
+        ):
 
             self.map2_fight_cp = None
 
@@ -6492,6 +6596,7 @@ class NewGame:
 
             if self.map2_scene is not None and self.map2_scene.done:
                 self.map2_scene = None
+                self._ensure_fight_checkpoint()
 
             return None
 

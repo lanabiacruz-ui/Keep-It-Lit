@@ -1188,6 +1188,10 @@ class Map2Scene:
         if old is not None:
             self.game.camera.smoothing = old
 
+        # aca empieza la pelea contra las arañas: si perdes, volves a este
+        # lugar con los items y la vida que tenes ahora (no vas a la cabaña)
+        self.game.start_map2_checkpoint("intro")
+
         self.done = True
 
     # ---- el rayo
@@ -1462,7 +1466,7 @@ class Map2Finale:
         # daño) y se acercan: ver world/spider.py (start_horde)
         # la charla termino: aca empieza la pelea. Si el jugador muere, vuelve
         # a este lugar con los items que tenia ahora
-        g.start_map2_checkpoint()
+        g.start_map2_checkpoint("horde")
 
         g.spiders.start_horde(
             g, cfg.HORDE_COUNT, getattr(cfg, "HORDE_SPIDER_COUNT", 0)

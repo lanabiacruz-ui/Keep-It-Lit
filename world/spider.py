@@ -2233,9 +2233,16 @@ class SpiderManager:
                 and not getattr(game, "map2_finale_done", False)
             ):
 
-                self._active = True
+                # ANTES aca nacian 6 arañas sueltas, sin escena ni sentido.
+                # Ahora la pelea solo empieza desde la escena de entrada
+                # (ver Map2Scene): si se llega a la salita sin que haya
+                # arrancado (partida vieja, o saliste en medio de los
+                # dialogos), new_game vuelve a pasar la escena.
+                game._intro_restart_pending = True
 
-                self._spawn_all(game)
+                self._set_slow(game, 1.0)
+
+                return
 
             elif not self._big_active:
 

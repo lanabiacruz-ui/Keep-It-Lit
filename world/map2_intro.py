@@ -270,26 +270,16 @@ RESCUER_1 = [
 
 # Lo que dice DESPUES, cuando ya no hay peligro (una pagina por linea)
 RESCUER_2 = [
-    "Uf... Yo llegar justo. Cenizo hablar tanto que yo tardar en entender el mensaje. Perdón.",
+    "Uf... Yo llegar justo. Arañas odiar luz: yo prender, ellas correr. Yo ser el Farolero.",
 
-    "Arañas odiar luz. ¡Mucho! Yo prender, ellas correr. Fácil. Yo ser el Farolero.",
+    "Esta sala quedar con luz para siempre. Quien entrar aquí, sanar. Y yo vender cosas.",
 
-    "Antes yo prender todas las lámparas del mundo. Cada noche, una por una. Ahora quedar solo esta llama.",
-
-    "La guardar aquí, en la cabeza. Sí, la cabeza abrir. No preguntar.",
-
-    "Una noche el Oscuro soplar y todo apagarse. Yo estar lejos. Llegar tarde otra vez... Hoy no.",
-
-    "Esta sala quedar con luz para siempre. Quien entrar aquí, sanar. Yo ayudarte a ti porque yo quererte mucho.",
-
-    "Yo vender cosas. Escupín escupir, yo dar con la mano. Más educado. Más limpio.",
-
-    "Lo que venir ser peor que arañas. Pero tú ya no ir solo. Yo estar aquí, con mi farol.",
+    "Lo que venir ser peor que arañas. Pero tú ya no ir solo.",
 ]
 
 RESCUE_BURST_TIME = 2.2      # la onda de luz se expande y llena el cuarto (las arañas huyen)
 RESCUE_LEAVE_TIME = 2.0      # la onda se calma y queda un resplandor fijo (el tipo YA NO se desvanece: se queda)
-RESCUE_HEIGHT = 1.25         # alto del tipo (multiplo del alto del jugador)
+RESCUE_HEIGHT = 0.85         # alto del tipo (multiplo del alto de la CELDA del jugador, no del dibujo: con 1.25 se veia ~4 veces mas alto que el personaje; con 0.85 ~2,5 veces. Subilo/bajalo a gusto)
 RESCUE_AURA_RADIUS = 170     # radio (mundo) maximo de la onda de luz (chico: que no se cuele afuera de las paredes)
 RESCUE_CURE_POISON = True    # al final le saca el veneno al jugador (si tiene)
 
@@ -306,7 +296,7 @@ FAROLERO_HITBOX = (22, 12)         # (ancho, alto) de su caja en los pies durant
 # cubre todo el ancho y llega hasta la pared de atras (no se puede pasar por
 # detras ni por el costado). Se mide desde los pies (FAROLERO_SPOT).
 FAROLERO_LAND_RECT = (-44, 32, 88, 26)    # (dx, dy, ancho, alto): donde caen las cosas que compras (sobre la alfombra, delante de la mesa)
-FAROLERO_SEAT_HITBOX = (62, 36)    # (ancho, alto) de la caja solida del Farolero sentado
+FAROLERO_SEAT_HITBOX = (44, 24)    # (ancho, alto) de la caja solida del Farolero sentado (ajustada al tamaño de RESCUE_HEIGHT: si lo cambias, escalala igual)
 FAROLERO_SHOP_UNLOCKED = True      # True: vende TODO el catalogo sin bloqueos (mas cosas que Escupin)
 
 # ------------------------------------------------------------ LA PUERTA

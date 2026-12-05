@@ -81,6 +81,10 @@ class ElasticShot:
         self.bounces = BOUNCES
         self.life = LIFE
         self.hit_t = 0.0
+        # cooldown POR ENEMIGO (id del enemigo -> segundos que faltan): asi
+        # la gelea chequea el golpe en cada cuadro y le pega a todos los que
+        # toca, en vez de un solo chequeo cada HIT_COOLDOWN para toda la gelea
+        self.hit_cd = {}
         self.spin = 0.0
         self.done = False
 
@@ -95,6 +99,13 @@ class ElasticShot:
 
         self.life -= dt
         self.hit_t -= dt
+
+        for key in list(self.hit_cd):
+
+            self.hit_cd[key] -= dt
+
+            if self.hit_cd[key] <= 0:
+                del self.hit_cd[key]
         self.spin = (self.spin + 540.0 * dt) % 360.0
 
         if self.life <= 0:
