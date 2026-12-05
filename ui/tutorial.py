@@ -37,17 +37,12 @@ FRAME_CROP = None
 # Marcado de los textos: lo que va entre [[ ]] se resalta como una tecla.
 #   "Apretá [[E]] para agarrar"  ->  la E se dibuja como un botoncito.
 TUTORIAL_PAGES = [
-    "¡Hola! Soy [[Cenizo]], tu ayudante. Tu luz es tu vida: la barra naranja de abajo. Se gasta con el tiempo y, si se apaga, pierdes.",
-    "Moverte: [[W]] [[A]] [[S]] [[D]]. Saltar: [[ESPACIO]] (sirve para esquivar a los jefes). Atacar: [[CLICK IZQ.]] (cada golpe gasta un poquito de luz).",
-    "Agarrar: acércate a algo del piso y presiona [[E]]. Soltar: [[Q]]. Soltar toda la casilla: [[SHIFT + Q]]. Soltar todo: [[CTRL + Q]] (la luz equipada se queda).",
-    "Lo que tiras al piso se esfuma a los [[5 MINUTOS]]. Si lo sueltas junto a una bolsa o un cofre, queda adentro para siempre.",
-    "Inventario: [[1]] al [[4]] son tus casilleros, [[5]] y [[6]] las pociones y [[7]] tu luz. También sirve la [[RUEDA]] del mouse.",
-    "Usar un objeto: elígelo y presiona [[F]] o [[CLICK DER.]]. Mantén click izquierdo sobre un casillero para ver qué hace ese objeto.",
-    "Los objetos te ayudan: la madera recupera luz y el aceite te da velocidad. ¡Úsalos ANTES de quedarte a oscuras!",
-    "Monedas: se juntan solas al acercarte. Dorada = 1, azul = 5, roja = 10. Las consigues en el piso, en cofres, matando slimes, ganando oleadas y cobrando la enciclopedia de criaturas. Con ellas compras cosas en la tienda: [[F]] cerca del vendedor.",
-    "En la pausa ([[ESC]]) está la enciclopedia de criaturas. Toca COBRAR en cada criatura descubierta y te llevas monedas de regalo.",
-    "Salas de combate: empieza por la Zona 1 (Orkun, a la derecha). Su jefe suelta una llave dorada para la Zona 2.",
-    "Eso es todo. Si te pierdes, abre la pausa con [[ESC]]. ¡Que tu luz nunca se apague!",
+    "¡Hola! Soy [[Cenizo]], tu ayudante. Tu luz es tu vida: la barra naranja de abajo. Si se apaga, pierdes.",
+    "Moverte: [[W]] [[A]] [[S]] [[D]]. Saltar: [[ESPACIO]]. Atacar: [[CLICK IZQ.]] (cada golpe gasta luz).",
+    "Agarrar: [[E]]. Soltar: [[Q]]. Usar un objeto: [[F]] o [[CLICK DER.]].",
+    "¿No sabes qué hace un objeto? Mantén [[CLICK IZQ.]] sobre su casillero y lo verás.",
+    "Las monedas se juntan solas. Con ellas compras cosas en la tienda: [[F]] cerca del vendedor.",
+    "Si te pierdes, abre la pausa con [[ESC]]. ¡Que tu luz nunca se apague!",
 ]
 
 # Colores de Cenizo: azul fantasma, con azul transparente

@@ -52,24 +52,26 @@ from world import map2_intro as cfg
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
+# Colores del Farolero: brasa de farol. Panel carbon calido con borde naranja
+# y letra crema (Cenizo es azul fantasma, Escupin rojo, los jefes verde/marron).
 RESCUER_THEME = dict(
     DEFAULT_THEME,
     name=getattr(cfg, "RESCUER_NAME", "El Farolero"),
-    text=(255, 248, 224),
-    shadow=(40, 28, 6),
-    hint=(240, 214, 140),
-    name_bg=(150, 112, 30),
-    name_edge=(255, 222, 120),
-    name_text=(255, 252, 232),
-    dot_on=(255, 226, 130),
-    dot_on_edge=(110, 78, 10),
-    dot_done=(200, 164, 80),
-    dot_next=(120, 100, 60),
-    arrow=(255, 226, 130),
-    spark=(255, 244, 190),
-    glow=(255, 214, 110),
-    frame_border=(255, 222, 120),
-    frame_fill=(52, 38, 12),
+    text=(255, 238, 200),
+    shadow=(34, 18, 8),
+    hint=(240, 192, 124),
+    name_bg=(196, 96, 22),
+    name_edge=(255, 202, 100),
+    name_text=(255, 247, 224),
+    dot_on=(255, 178, 60),
+    dot_on_edge=(120, 54, 8),
+    dot_done=(214, 140, 60),
+    dot_next=(112, 84, 62),
+    arrow=(255, 178, 60),
+    spark=(255, 214, 120),
+    glow=(255, 148, 40),
+    frame_border=(255, 168, 56),
+    frame_fill=(40, 26, 20),
     frame_fill_alpha=238,
 )
 
@@ -565,10 +567,13 @@ class RescuerDialog(BossDialog):
     CHAR_FRACTION = 0.58
     FRAME_WIDTH = 450
 
-    TYPE_SPEED = 38.0
+    # habla lento y con gruñidos graves (voz propia: farolero_a/b/c)
+    TYPE_SPEED = 34.0
+    BLIP_EVERY = 2
     PAUSE_END = 0.40
-    PAUSE_COMMA = 0.16
+    PAUSE_COMMA = 0.18
     PAUSE_DOTS = 0.30
+    BLIPS = ("farolero_a", "farolero_b", "farolero_c")
 
     def _source_character(self):
 

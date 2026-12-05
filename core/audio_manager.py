@@ -169,6 +169,11 @@ SOUNDS = {
     "ojo_rugido":   (0.95, 0.40),
     "ojo_carga":    (0.85, 0.30),
     "ojo_rayo":     (1.00, 0.30),
+
+    # --- el Farolero (mapa 2): voz grave de cavernicola ---
+    "farolero_a":   (0.60, 0.0),
+    "farolero_b":   (0.60, 0.0),
+    "farolero_c":   (0.60, 0.0),
 }
 
 

@@ -123,20 +123,15 @@ EYE_LOOK_SMOOTH = 5.0    # que tan rapido la pupila te sigue (mas alto = mas rap
 # pero no sabe como se llama el monstruo ni que son las doradas.
 # Cada linea es una pagina: mantenerlas cortas para que no se achique la letra.
 CENIZO_1 = [
-    "¡Buuu! ¡{nombre}! ¿Te asusté? ¡Te asusté! Perdón, perdón, es que \
-llegué volando y no me pude aguantar.",
+    "¡Buuu! ¡{nombre}! ¿Te asusté? ¡Te asusté! Perdón, no me pude aguantar.",
 
-    "Oye, oye, ¿viste dónde estamos? Qué oscuro, qué húmedo, qué FEO. \
-Y encima está lleno de patitas. ¡Muchas patitas!",
+    "Qué oscuro, qué húmedo, qué FEO. Y está lleno de patitas. ¡Muchas patitas!",
 
-    "Esas son [[arañas]], eso sí lo sé. Lanzan telarañas que te ralentizan y, \
-si te atrapan, vienen a morderte. ¡Y muerden feo!",
+    "Son [[arañas]]: sus telarañas te ralentizan y, si te atrapan, vienen a morderte. ¡Y muerden feo!",
 
-    "Tú atácalas con tu luz y no te quedes quieto, ¿sí? Yo te animo desde \
-aquí atrás... con mucho respeto a la distancia. Espera...",
+    "Atácalas con tu luz y no te quedes quieto. Yo te animo desde lejos... con mucho respeto. Espera...",
 
-    "¿Sientes eso? Es como si algo nos estuviera mirando. Algo GRANDE. \
-Ay, no me gusta nada esto, {nombre}...",
+    "¿Sientes eso? Algo GRANDE nos mira... Ay, no me gusta nada esto, {nombre}.",
 ]
 
 MONSTER_1 = [
@@ -147,10 +142,9 @@ MONSTER_1 = [
 MONSTER_1_FACES = ["burla"]
 
 CENIZO_2 = [
-    "¿¡ESO HABLÓ!? ¿¡Dijo 'ayudante'!! Oh... parece que él puede verme. \
-Emmh...",
+    "¿¡ESO HABLÓ!? ¿¡Dijo 'ayudante'!? Oh... creo que puede verme. Emmh...",
 
-    "Nunca he entrado por esta cueva porque hablaban de que era muy peligroso.. Creo que debemos de irnos.. ¿Podemos hablarlo? ¿Un té? ¿Algo?",
+    "Nunca entré a esta cueva: dicen que es muy peligrosa. Creo que debemos irnos... ¿Un té? ¿Algo?",
 ]
 
 MONSTER_2 = [
@@ -159,10 +153,9 @@ MONSTER_2 = [
 MONSTER_2_FACES = ["ira"]
 
 CENIZO_HURT = [
-    "¡AAAH! Eso... eso dolió un montón. ¡Estoy bien! ¡Estoy bien! Es solo \
-un rasguñito... Estoy... Bien..",
+    "¡AAAH! Eso dolió un montón. ¡Estoy bien! Es solo un rasguñito... Estoy... bien...",
 
-    "Solo salgamos de esta... {nombre}.... Tu puedes... Yo resisto..",
+    "Salgamos de esta, {nombre}... Tú puedes... Yo resisto...",
 ]
 
 
@@ -222,9 +215,9 @@ HORDE_SPAWN_MIN_DIST = 110     # no nacen encima del jugador
 
 # Cenizo, al ver la horda (por el panel de dialogo, herido como despues del rayo)
 CENIZO_FIN = [
-    "¡¡AAAAH!! ¡Mira cuántas! ¡Vienen TODAS hacia acá! ¡Y siguen saliendo!",
+    "¡¡AAAH!! ¡Mira cuántas! ¡Vienen TODAS y siguen saliendo!",
 
-    "Oh no... ¡Este es nuestro fin! ¡Y yo que ni te conté de mi amigo, el Farolero! Él sabría qué hacer...",
+    "¡Este es nuestro fin! Y ni te conté de mi amigo el Farolero... Él sabría qué hacer.",
 ]
 HORDE_CENIZO_DELAY = 3.2       # segundos de horda antes de que Cenizo hable
 
@@ -268,20 +261,30 @@ RESCUE_HOLD_MIN = 2.6    # se queda quieto cargando la luz, como minimo (deja qu
 RESCUE_HOLD_MAX = 5.0    # y como maximo (aunque las Aurantulas no lleguen)
 RESCUE_TRIGGER_DIST = 95 # explota cuando la primera Aurantula esta a esta distancia del jugador
 
+# El Farolero habla como cavernicola: pocas palabras, verbos en infinitivo,
+# pero se entiende todo. Es bonachon, un poco torpe y le sobra cariño.
 # Lo que dice ANTES de la luz (vacio = no dice nada, tira la onda directo)
-RESCUER_1 = []
+RESCUER_1 = [
+    "¡Tú no moverte! Yo ya llegar. Arañas, ustedes mirar aquí...",
+]
 
-# Lo que dice DESPUES, cuando ya no hay peligro
+# Lo que dice DESPUES, cuando ya no hay peligro (una pagina por linea)
 RESCUER_2 = [
-    "Perdón por la demora, Cenizo me dijo que vendrías por aquí. Ya pasó: no volverán por un buen rato... la luz les duele más a ellas que a ti.",
+    "Uf... Yo llegar justo. Cenizo hablar tanto que yo tardar en entender el mensaje. Perdón.",
 
-    "Respira. Tu luz sigue encendida, y eso no es poca cosa aquí abajo.",
+    "Arañas odiar luz. ¡Mucho! Yo prender, ellas correr. Fácil. Yo ser el Farolero.",
 
-    "Esta sala va a quedar iluminada para siempre, y quien se quede en ella se va a curar. Es lo mínimo.",
+    "Antes yo prender todas las lámparas del mundo. Cada noche, una por una. Ahora quedar solo esta llama.",
 
-    "Yo me quedo aquí. Hace tiempo le ayudé a Escupín a vender sus cosas... y ahora también vendo yo. Y tengo muchas más.",
+    "La guardar aquí, en la cabeza. Sí, la cabeza abrir. No preguntar.",
 
-    "Ve con calma. Lo que viene es peor que unas arañas... pero ya no vas solo.",
+    "Una noche el Oscuro soplar y todo apagarse. Yo estar lejos. Llegar tarde otra vez... Hoy no.",
+
+    "Esta sala quedar con luz para siempre. Quien entrar aquí, sanar. Yo ayudarte a ti porque yo quererte mucho.",
+
+    "Yo vender cosas. Escupín escupir, yo dar con la mano. Más educado. Más limpio.",
+
+    "Lo que venir ser peor que arañas. Pero tú ya no ir solo. Yo estar aquí, con mi farol.",
 ]
 
 RESCUE_BURST_TIME = 2.2      # la onda de luz se expande y llena el cuarto (las arañas huyen)

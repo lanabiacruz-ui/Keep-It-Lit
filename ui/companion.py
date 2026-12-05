@@ -35,13 +35,12 @@ CHEERS = [
 ]
 
 FAREWELL = (
-    "¡Terminaste el entrenamiento, {nombre}! Ya sabes lo básico. "
-    "Yo me quedo por aquí, flotando sin hacer nada, que es mi especialidad. ¡Que tu luz nunca se apague!"
+    "¡Entrenamiento terminado, {nombre}! Yo me quedo flotando sin hacer nada, que es mi especialidad. ¡Que tu luz nunca se apague!"
 )
 
 LOW_LIGHT = [
-    "¡Ey, {nombre}, tu luz está bajita! Usa madera, resina o aceite con [[F]]. ¡No te sumes al club de los fantasmas todavía!",
-    "¡Se está apagando! Come algo de luz antes de que sea tarde. ¡Todavía no tengo con quién jugar a las cartas!",
+    "¡Ey, {nombre}, tu luz está bajita! Usa madera o aceite con [[F]]. ¡Aún no te sumes al club de fantasmas!",
+    "¡Se está apagando! Recarga luz antes de que sea tarde. ¡Todavía no tengo con quién jugar a las cartas!",
 ]
 
 # segundos sin avanzar antes del 1er, 2do, 3er... consejo del mismo paso
