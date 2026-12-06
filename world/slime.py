@@ -23,6 +23,11 @@ HITBOX = (14, 14)
 HP = 4
 
 WALK_SPEED = 24
+# Rojos (rebote / enojado) con poca vida: no quieren morir. Se alejan del
+# jugador y no vuelven a pelear; solo si los acorralas se defienden.
+SCARED_RADIUS = 150     # si el jugador esta mas cerca que esto, siguen huyendo
+SCARED_FLEE_TIME = 1.4  # cuanto corren cada vez que el jugador se les acerca
+CORNER_DIST = 48        # acorralado y con el jugador a esta distancia: embiste
 FLEE_SPEED = 86
 FLEE_TIME = 3.0
 FLEE_PROBE = 12
@@ -105,6 +110,17 @@ NO_SLIME_RECTS_MAP2 = [
 ]
 
 
+# El tunel por donde se pasa al mapa 2 tampoco tiene slimes (a los dos lados).
+# Mapa 1: el pasillo de la puerta final hasta la salida de arriba.
+# Mapa 2: el pasillo de abajo a la izquierda donde apareces.
+NO_SLIME_RECTS.append(
+    pygame.Rect(1524, 0, 180, 170).inflate(NO_SLIME_MARGIN * 2, NO_SLIME_MARGIN * 2)
+)
+NO_SLIME_RECTS_MAP2.append(
+    pygame.Rect(80, 1380, 92, 220).inflate(NO_SLIME_MARGIN * 2, NO_SLIME_MARGIN * 2)
+)
+
+
 def hits_no_slime_zone(rect, map2=False):
     """True si `rect` toca una zona sin slimes (la tienda de cada mapa)."""
 
@@ -161,7 +177,7 @@ VARIANTS = {
     "rebote": dict(
         art="resorte", sprite=None, weight=28, maps=(MAP2_NAME,),
         herd=True,
-        hp=8, low_hp=2, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
+        hp=8, low_hp=3, flee_mult=1.4, walk_mult=1.1, flee_time=4.0,
         chops=2, coins=14, size=1.6,
         elastic=(1, 4), crystals=(1, 2),
         counter=True, windup=0.3, lunge_speed=230.0,
@@ -171,7 +187,7 @@ VARIANTS = {
     "enojado": dict(
         art="pimenton", sprite=None, weight=12, maps=(MAP2_NAME,),
         herd=True,
-        hp=14, low_hp=2, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
+        hp=14, low_hp=5, flee_mult=1.6, walk_mult=1.2, flee_time=5.0,
         chops=6, coins=36, size=2.0,
         elastic=(1, 4), crystals=(1, 2),
         counter=True, windup=0.22, lunge_speed=320.0,
@@ -572,6 +588,12 @@ class Slime:
         return FLEE_CYCLE / (1.0 + (self.cfg["flee_mult"] - 1.0) * 0.5)
 
     @property
+    def scared(self):
+        """Un rojo con poca vida: quiere sobrevivir, no pelear."""
+
+        return self.counter and 0 < self.hp <= self.low_hp
+
+    @property
     def fleeing(self):
 
         return self.mode == "flee"
@@ -585,7 +607,7 @@ class Slime:
         # rojos no: ellos contraatacan, ver Herd.update)
         self.hit_alert = True
 
-        if self.counter:
+        if self.counter and not self.scared:
             self.provoked = True
             self.lose_t = 0.0
 
@@ -598,6 +620,11 @@ class Slime:
                 self._to_windup()
 
             return
+
+        if self.counter:
+            # con poca vida deja de pelear: se le pasa el enojo y huye
+            self.provoked = False
+            self.chasing = False
 
         self.flee_t = self.flee_time
 
@@ -757,6 +784,17 @@ class Slime:
         if not rng:
             return
 
+        self.aggro_cd = max(0.0, self.aggro_cd - dt)
+
+        # con poca vida no pelea: se aleja (ver update) y no vuelve a
+        # perseguir, aunque siga "provocado"
+        if self.scared:
+
+            self.provoked = False
+            self.chasing = False
+
+            return
+
         if not self.player_lit:
 
             self.provoked = False
@@ -774,8 +812,6 @@ class Slime:
         if self.flee_t > 0:
             self.chasing = False
             return
-
-        self.aggro_cd = max(0.0, self.aggro_cd - dt)
 
         if self.mode not in ("rest", "walk"):
             return
@@ -1018,6 +1054,21 @@ class Slime:
                 self.side = -self.side
                 self.hop_new = True
 
+                # acorralado (no puede seguir huyendo) y el jugador encima:
+                # se defiende embistiendo
+                if (
+                    self.scared
+                    and self.aggro_cd <= 0
+                    and self.player_pos is not None
+                    and pygame.Vector2(self.player_pos).distance_to(self.pos)
+                    <= CORNER_DIST
+                ):
+                    self.aggro_cd = self.cfg["aggro_cd"] * 1.5
+                    self.flee_t = 0.0
+                    self._to_windup()
+
+                    return
+
         if self.anim_t >= cycle:
 
             self.anim_t -= cycle
@@ -1045,14 +1096,24 @@ class Slime:
                 self.gone = True
                 return
 
+        self.player_pos = player_center
+
+        # un rojo con poca vida se mantiene lejos del jugador
+        if (
+            self.scared
+            and self.flee_t <= 0
+            and self.mode in ("rest", "walk", "watch", "flee")
+            and pygame.Vector2(player_center).distance_to(self.pos)
+            <= SCARED_RADIUS
+        ):
+            self.flee_t = SCARED_FLEE_TIME
+
         if self.flee_t > 0:
 
             self.flee_t = max(0.0, self.flee_t - dt)
 
             if self.mode != "flee":
                 self._to_flee()
-
-        self.player_pos = player_center
 
         self._aggro(dt, player_center)
 
@@ -1187,8 +1248,17 @@ class Herd:
 
             for m in self.members:
 
-                if not m.hit_alert and m.flee_t <= 0 and not m.counter:
-                    m.flee_t = HERD_PANIC_TIME
+                if not m.hit_alert:
+
+                    if m.counter:
+                        # los rojos no se asustan: defienden a la manada
+                        # (salvo los que ya estan heridos de gravedad)
+                        if not m.scared:
+                            m.provoked = True
+                            m.lose_t = 0.0
+
+                    elif m.flee_t <= 0:
+                        m.flee_t = HERD_PANIC_TIME
 
                 m.hit_alert = False
 

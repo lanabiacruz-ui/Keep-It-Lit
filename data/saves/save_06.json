@@ -2,34 +2,34 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-05T21:20:02",
+    "last_played": "2026-12-05T21:44:55",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 250,
-    "y": 1283,
-    "coins": 82184,
+    "x": 228,
+    "y": 1305,
+    "coins": 82961,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
     "light": "antorcha",
     "vida": 1.0,
-    "escudo": 0.0,
+    "escudo": 0.39000000000000007,
     "inventory": [
         [
             "gelea",
-            8
+            15
         ],
         [
             "hongo_azul",
-            14
+            15
         ],
         [
             "aceite",
-            8
+            15
         ],
         [
             "aceite",
-            13
+            15
         ],
         [
             "pocion_invisibilidad",
@@ -42,10 +42,10 @@
     ],
     "collected": [
         "moneda_pasillo_cabana#0",
-        "moneda_pasillo_cabana#1",
-        "moneda_sala_central#0",
         "moneda_pasillo_tienda#1",
-        "moneda_pasillo_tienda#0"
+        "moneda_pasillo_tienda#0",
+        "moneda_sala_central#0",
+        "moneda_pasillo_cabana#1"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -265,10 +265,10 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2087,
+        "items_used": 2107,
         "chests_opened": 95,
-        "purchases": 130,
-        "fireballs": 3525,
+        "purchases": 131,
+        "fireballs": 3602,
         "kills": 369
     },
     "zones_seen": [
@@ -316,402 +316,130 @@
         {
             "k": "item",
             "id": "gelea",
-            "x": 118,
-            "y": 1570,
+            "x": 579,
+            "y": 1305,
             "map": "mapa2",
-            "ttl": 239.9
+            "ttl": 13.6
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 124,
-            "y": 1561,
+            "x": 589,
+            "y": 1320,
             "map": "mapa2",
-            "ttl": 240.0
+            "ttl": 13.7
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 121,
-            "y": 1583,
+            "x": 592,
+            "y": 1311,
             "map": "mapa2",
-            "ttl": 240.1
+            "ttl": 13.7
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 135,
-            "y": 1579,
+            "x": 569,
+            "y": 1308,
             "map": "mapa2",
-            "ttl": 240.4
+            "ttl": 14.0
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 133,
-            "y": 1546,
+            "x": 590,
+            "y": 1317,
             "map": "mapa2",
-            "ttl": 240.5
+            "ttl": 14.1
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 157,
-            "y": 1517,
+            "x": 559,
+            "y": 1316,
             "map": "mapa2",
-            "ttl": 240.5
+            "ttl": 14.2
         },
         {
             "k": "item",
-            "id": "moneda",
-            "x": 122,
-            "y": 1575,
+            "id": "gelea",
+            "x": 333,
+            "y": 1364,
             "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 151,
-            "y": 1585,
-            "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 117,
-            "y": 1560,
-            "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 120,
-            "y": 1570,
-            "map": "mapa2",
-            "ttl": 240.6
+            "ttl": 16.2
         },
         {
             "k": "item",
             "id": "gelea_elastica",
-            "x": 151,
-            "y": 1585,
+            "x": 334,
+            "y": 1359,
             "map": "mapa2",
-            "ttl": 240.5
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 113,
-            "y": 1558,
-            "map": "mapa2",
-            "ttl": 240.5
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 134,
-            "y": 1591,
-            "map": "mapa2",
-            "ttl": 240.6
+            "ttl": 16.2
         },
         {
             "k": "item",
             "id": "cristal_rojo",
-            "x": 176,
-            "y": 1574,
+            "x": 343,
+            "y": 1349,
             "map": "mapa2",
-            "ttl": 240.5
+            "ttl": 16.2
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 114,
-            "y": 1497,
+            "x": 636,
+            "y": 1285,
             "map": "mapa2",
-            "ttl": 240.5
+            "ttl": 288.8
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 149,
-            "y": 1554,
+            "x": 596,
+            "y": 1306,
             "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 133,
-            "y": 1542,
-            "map": "mapa2",
-            "ttl": 240.7
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 158,
-            "y": 1524,
-            "map": "mapa2",
-            "ttl": 240.7
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 129,
-            "y": 1545,
-            "map": "mapa2",
-            "ttl": 240.7
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 92,
-            "y": 1511,
-            "map": "mapa2",
-            "ttl": 240.7
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 160,
-            "y": 1486,
-            "map": "mapa2",
-            "ttl": 240.8
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 153,
-            "y": 1526,
-            "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 98,
-            "y": 1500,
-            "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 124,
-            "y": 1500,
-            "map": "mapa2",
-            "ttl": 240.7
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 156,
-            "y": 1535,
-            "map": "mapa2",
-            "ttl": 240.6
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 149,
-            "y": 1512,
-            "map": "mapa2",
-            "ttl": 240.6
+            "ttl": 288.9
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 117,
-            "y": 1451,
+            "x": 607,
+            "y": 1333,
             "map": "mapa2",
-            "ttl": 241.7
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 156,
-            "y": 1441,
-            "map": "mapa2",
-            "ttl": 241.7
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 116,
-            "y": 1412,
-            "map": "mapa2",
-            "ttl": 241.8
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 145,
-            "y": 1413,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 122,
-            "y": 1438,
-            "map": "mapa2",
-            "ttl": 241.8
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 143,
-            "y": 1442,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 160,
-            "y": 1437,
-            "map": "mapa2",
-            "ttl": 241.8
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 154,
-            "y": 1469,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 184,
-            "y": 1431,
-            "map": "mapa2",
-            "ttl": 242.0
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 141,
-            "y": 1419,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 108,
-            "y": 1435,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 148,
-            "y": 1460,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 186,
-            "y": 1410,
-            "map": "mapa2",
-            "ttl": 242.0
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 115,
-            "y": 1425,
-            "map": "mapa2",
-            "ttl": 242.0
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 112,
-            "y": 1405,
-            "map": "mapa2",
-            "ttl": 242.1
+            "ttl": 288.9
         },
         {
             "k": "item",
             "id": "moneda_5",
-            "x": 150,
-            "y": 1459,
+            "x": 599,
+            "y": 1308,
             "map": "mapa2",
-            "ttl": 242.1
+            "ttl": 289.0
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 116,
-            "y": 1443,
+            "x": 628,
+            "y": 1296,
             "map": "mapa2",
-            "ttl": 242.1
+            "ttl": 289.0
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 188,
-            "y": 1429,
+            "x": 597,
+            "y": 1289,
             "map": "mapa2",
-            "ttl": 242.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 144,
-            "y": 1396,
-            "map": "mapa2",
-            "ttl": 241.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 142,
-            "y": 1462,
-            "map": "mapa2",
-            "ttl": 242.0
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 143,
-            "y": 1437,
-            "map": "mapa2",
-            "ttl": 242.0
-        },
-        {
-            "k": "item",
-            "id": "moneda_5",
-            "x": 114,
-            "y": 1432,
-            "map": "mapa2",
-            "ttl": 242.1
+            "ttl": 289.0
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 159,
-            "y": 1430,
+            "x": 593,
+            "y": 1353,
             "map": "mapa2",
-            "ttl": 242.1
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 190,
-            "y": 1418,
-            "map": "mapa2",
-            "ttl": 242.1
+            "ttl": 289.0
         },
         {
             "k": "item",
@@ -3908,6 +3636,8 @@
     "ganzua_uses": 2,
     "boss_intro_seen": true,
     "enemies_claimed": [
+        "arana",
+        "aurantula",
         "destello",
         "golem",
         "guardian",
@@ -3920,6 +3650,8 @@
         "slime",
         "slime2",
         "slime3",
+        "slime4",
+        "slime5",
         "trampa",
         "tronco"
     ],

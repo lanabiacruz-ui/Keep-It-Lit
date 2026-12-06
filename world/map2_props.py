@@ -26,6 +26,7 @@ REGION_DIR = (
     Path(__file__).resolve().parent.parent / "assets" / "maps" / "region_01"
 )
 PROPS_DIR = REGION_DIR / "props"
+JSON_NAMES = ("mapa2_props.json", "map2_props.json")
 
 MASK_SIZE = (2000, 1600)
 
@@ -53,26 +54,7 @@ class Map2Props:
 
         self.pieces = {"bloques": [], "pinchos": []}
 
-        try:
-
-            data = json.loads(
-                (REGION_DIR / "mapa2_props.json").read_text(encoding="utf-8")
-            )
-
-            for key in self.pieces:
-
-                for p in data.get(key, []):
-
-                    self.pieces[key].append(
-                        {
-                            "id": int(p["id"]),
-                            "rect": pygame.Rect(p["x"], p["y"], p["w"], p["h"]),
-                        }
-                    )
-
-        except (OSError, ValueError, KeyError) as error:
-
-            print(f"[mapa2] No se pudo leer mapa2_props.json: {error}")
+        self._load_pieces()
 
         self._filled = {}
         self._images = {}
@@ -81,6 +63,57 @@ class Map2Props:
         # estado de los saltitos
         self._hop_wait = 0.0
         self._was_on = False
+
+    def _load_pieces(self):
+        """Caja numerada de cada pieza. Sale de mapa2_props.json (tambien
+        se acepta el nombre map2_props.json); si no esta, se calcula de las
+        mascaras con la misma numeracion (arriba->abajo, izquierda->derecha)."""
+
+        data = None
+
+        for name in JSON_NAMES:
+
+            path = REGION_DIR / name
+
+            if not path.exists():
+                continue
+
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                break
+            except (OSError, ValueError) as error:
+                print(f"[mapa2] No se pudo leer {name}: {error}")
+
+        for key, mask in (
+            ("bloques", self.blocks_mask),
+            ("pinchos", self.spikes_mask),
+        ):
+
+            rects = []
+
+            if data is not None and data.get(key):
+
+                try:
+
+                    rects = [
+                        (int(p["id"]), pygame.Rect(p["x"], p["y"], p["w"], p["h"]))
+                        for p in data[key]
+                    ]
+
+                except (KeyError, TypeError, ValueError):
+                    rects = []
+
+            if not rects and mask is not None:
+
+                boxes = sorted(
+                    mask.get_bounding_rects(),
+                    key=lambda r: (r.y // 60, r.x),
+                )
+
+                rects = [(i, r) for i, r in enumerate(boxes, 1)]
+
+            for pid, rect in rects:
+                self.pieces[key].append({"id": pid, "rect": rect})
 
     # --------------------------------------------------------------
     # mascaras
@@ -212,11 +245,71 @@ class Map2Props:
         try:
             image = pygame.image.load(str(path)).convert_alpha()
         except (pygame.error, FileNotFoundError):
-            image = None
+            # falta el PNG de esta pieza: se dibuja una provisoria con la
+            # forma de la marca, asi nunca queda invisible
+            image = self._placeholder(kind, piece)
 
         self._images[key] = image
 
         return image
+
+    def _placeholder(self, kind, piece):
+
+        mask = self.blocks_mask if kind == "bloques" else self.spikes_mask
+
+        if mask is None:
+            return None
+
+        rect = piece["rect"]
+
+        if kind == "bloques":
+            fill, edge = (112, 108, 104, 255), (46, 44, 44, 255)
+        else:
+            fill, edge = (54, 46, 50, 255), (40, 34, 36, 255)
+
+        surf = pygame.Surface(rect.size, pygame.SRCALPHA)
+
+        for y in range(rect.height):
+
+            for x in range(rect.width):
+
+                px = rect.x + x
+                py = rect.y + y
+
+                if (
+                    px < 0 or py < 0
+                    or px >= mask.get_size()[0] or py >= mask.get_size()[1]
+                    or not mask.get_at((px, py))
+                ):
+                    continue
+
+                border = any(
+                    not (
+                        0 <= px + dx < mask.get_size()[0]
+                        and 0 <= py + dy < mask.get_size()[1]
+                        and mask.get_at((px + dx, py + dy))
+                    )
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                )
+
+                surf.set_at((x, y), edge if border else fill)
+
+        if kind == "pinchos":
+
+            for y in range(6, rect.height, 7):
+
+                for x in range(5, rect.width, 9):
+
+                    if surf.get_at((min(x, rect.width - 1), min(y, rect.height - 1)))[3] == 0:
+                        continue
+
+                    pygame.draw.polygon(
+                        surf,
+                        (198, 190, 176),
+                        [(x - 4, y + 2), (x + 4, y + 2), (x, y - 10)],
+                    )
+
+        return surf
 
     def _scaled_image(self, kind, piece, size):
 
