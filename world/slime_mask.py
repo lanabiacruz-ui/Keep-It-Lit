@@ -1,6 +1,6 @@
 """Zona del mapa 2 donde SI aparecen slimes: el piso gris oscuro.
 
-Sale directo de assets/maps/region_01/mapa2.png: los cuartos tienen el piso
+Sale de assets/maps/region_01/mapa2_colision.png (el mapa sin decorar): los cuartos tienen el piso
 gris oscuro, y el gris claro de afuera y las lineas de las paredes quedan
 fuera. Si cambias el dibujo del mapa, la zona se actualiza sola.
 """
@@ -12,12 +12,15 @@ import pygame
 MASK_W = 2000
 MASK_H = 1600
 
+_REGION = (
+    Path(__file__).resolve().parent.parent / "assets" / "maps" / "region_01"
+)
+
+# el piso sale del mapa "pelado" (mapa2_colision.png), no del decorado
 MAP2_IMAGE = (
-    Path(__file__).resolve().parent.parent
-    / "assets"
-    / "maps"
-    / "region_01"
-    / "mapa2.png"
+    _REGION / "mapa2_colision.png"
+    if (_REGION / "mapa2_colision.png").exists()
+    else _REGION / "mapa2.png"
 )
 
 FLOOR_COLOR = (93, 92, 91)

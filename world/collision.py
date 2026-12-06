@@ -122,13 +122,16 @@ class CollisionMap:
 
         base = Path(__file__).resolve().parent.parent
 
-        map2_path = (
-            base
-            / "assets"
-            / "maps"
-            / "region_01"
-            / "mapa2.png"
-        )
+        # La colision sale de mapa2_colision.png (el mapa "pelado", solo
+        # piso y paredes), NO de mapa2.png: ese lo podes decorar con piedras,
+        # sombras, telarañas, etc. sin que se vuelvan paredes. Si cambias la
+        # forma de los cuartos, actualiza mapa2_colision.png tambien.
+        region_dir = base / "assets" / "maps" / "region_01"
+
+        map2_path = region_dir / "mapa2_colision.png"
+
+        if not map2_path.exists():
+            map2_path = region_dir / "mapa2.png"
 
         self.map2_wall_mask = None
 

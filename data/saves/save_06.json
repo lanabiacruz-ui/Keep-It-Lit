@@ -2,11 +2,11 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-05T21:44:55",
+    "last_played": "2026-12-06T18:19:21",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 228,
-    "y": 1305,
+    "x": 181,
+    "y": 1262,
     "coins": 82961,
     "gems": 5,
     "gems_green": 1,
@@ -25,7 +25,7 @@
         ],
         [
             "aceite",
-            15
+            13
         ],
         [
             "aceite",
@@ -41,11 +41,11 @@
         ]
     ],
     "collected": [
-        "moneda_pasillo_cabana#0",
         "moneda_pasillo_tienda#1",
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_cabana#1",
         "moneda_pasillo_tienda#0",
-        "moneda_sala_central#0",
-        "moneda_pasillo_cabana#1"
+        "moneda_sala_central#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -265,7 +265,7 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2107,
+        "items_used": 2109,
         "chests_opened": 95,
         "purchases": 131,
         "fireballs": 3602,
@@ -313,134 +313,6 @@
         0
     ],
     "death_drops": [
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 579,
-            "y": 1305,
-            "map": "mapa2",
-            "ttl": 13.6
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 589,
-            "y": 1320,
-            "map": "mapa2",
-            "ttl": 13.7
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 592,
-            "y": 1311,
-            "map": "mapa2",
-            "ttl": 13.7
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 569,
-            "y": 1308,
-            "map": "mapa2",
-            "ttl": 14.0
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 590,
-            "y": 1317,
-            "map": "mapa2",
-            "ttl": 14.1
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 559,
-            "y": 1316,
-            "map": "mapa2",
-            "ttl": 14.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 333,
-            "y": 1364,
-            "map": "mapa2",
-            "ttl": 16.2
-        },
-        {
-            "k": "item",
-            "id": "gelea_elastica",
-            "x": 334,
-            "y": 1359,
-            "map": "mapa2",
-            "ttl": 16.2
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 343,
-            "y": 1349,
-            "map": "mapa2",
-            "ttl": 16.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 636,
-            "y": 1285,
-            "map": "mapa2",
-            "ttl": 288.8
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 596,
-            "y": 1306,
-            "map": "mapa2",
-            "ttl": 288.9
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 607,
-            "y": 1333,
-            "map": "mapa2",
-            "ttl": 288.9
-        },
-        {
-            "k": "item",
-            "id": "moneda_5",
-            "x": 599,
-            "y": 1308,
-            "map": "mapa2",
-            "ttl": 289.0
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 628,
-            "y": 1296,
-            "map": "mapa2",
-            "ttl": 289.0
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 597,
-            "y": 1289,
-            "map": "mapa2",
-            "ttl": 289.0
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 593,
-            "y": 1353,
-            "map": "mapa2",
-            "ttl": 289.0
-        },
         {
             "k": "item",
             "id": "aceite",
