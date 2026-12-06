@@ -45,6 +45,7 @@ from world.arena import (
     Arena, RIGHT_ARENA, LEFT_ARENA, BOSS_TYPES, Golem, Hongun
 )
 from world import yunque
+from world import map2_props
 from world.final_door import (
     MapSwitcher, enter_map, draw_placed_gems, MAP1_RETURN
 )
@@ -374,6 +375,7 @@ KILLER_NAMES = {
     "Destello": "Destello",
     "Golem": "Golem",
     "trampa": "una trampa",
+    "pinchos": "unos pinchos",
 }
 
 
@@ -7040,6 +7042,9 @@ class NewGame:
                 self.collision_map
             )
 
+            # pinchos del mapa 2: saltitos con daño
+            map2_props.get().update(dt, self)
+
 
         self.camera.update(
             self.player,
@@ -7768,6 +7773,8 @@ class NewGame:
 
             self.shop_decor.draw(self.screen, self.camera)
 
+            map2_props.get().draw_spikes(self.screen, self.camera)
+
         if self._m1_here():
             self.shopkeeper.draw_body(self.screen, self.camera)
 
@@ -7790,6 +7797,13 @@ class NewGame:
 
         for dummy in (self.dummies if self._m1_here() else []):
             dummy.draw(self.screen, self.camera)
+
+        in_map2 = getattr(self, "current_map", "mapa1") == "mapa2"
+
+        if in_map2:
+            map2_props.get().draw_blocks(
+                self.screen, self.camera, self.player.rect.bottom, front=False
+            )
 
         self.slimes.draw(self.screen, self.camera)
 
@@ -7824,6 +7838,11 @@ class NewGame:
         self.held_item.draw(
             self.screen, self.camera, self.player, held_id, behind=False
         )
+
+        if in_map2:
+            map2_props.get().draw_blocks(
+                self.screen, self.camera, self.player.rect.bottom, front=True
+            )
 
         sources = []
 

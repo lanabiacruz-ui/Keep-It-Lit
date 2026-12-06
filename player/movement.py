@@ -90,7 +90,7 @@ class PlayerMovement:
 
             test = rect.move(sign_x, sign_y)
 
-            if not collision_map.can_move(test):
+            if not collision_map.can_move(test, spikes=False):
                 break
 
             hits = getattr(collision_map, "hits_dynamic", None)

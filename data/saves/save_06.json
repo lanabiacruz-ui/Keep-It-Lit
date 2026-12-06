@@ -2,12 +2,12 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-05T20:42:32",
+    "last_played": "2026-12-05T21:20:02",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 210,
-    "y": 1249,
-    "coins": 82065,
+    "x": 250,
+    "y": 1283,
+    "coins": 82184,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
@@ -17,15 +17,15 @@
     "inventory": [
         [
             "gelea",
-            5
+            8
         ],
         [
             "hongo_azul",
-            2
+            14
         ],
         [
             "aceite",
-            15
+            8
         ],
         [
             "aceite",
@@ -41,11 +41,11 @@
         ]
     ],
     "collected": [
-        "moneda_pasillo_cabana#1",
         "moneda_pasillo_cabana#0",
-        "moneda_pasillo_tienda#0",
+        "moneda_pasillo_cabana#1",
+        "moneda_sala_central#0",
         "moneda_pasillo_tienda#1",
-        "moneda_sala_central#0"
+        "moneda_pasillo_tienda#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -265,10 +265,10 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2079,
+        "items_used": 2087,
         "chests_opened": 95,
         "purchases": 130,
-        "fireballs": 3514,
+        "fireballs": 3525,
         "kills": 369
     },
     "zones_seen": [
@@ -315,411 +315,403 @@
     "death_drops": [
         {
             "k": "item",
-            "id": "moneda_10",
-            "x": 76,
-            "y": 1386,
+            "id": "gelea",
+            "x": 118,
+            "y": 1570,
             "map": "mapa2",
-            "ttl": 55.7
+            "ttl": 239.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 124,
+            "y": 1561,
+            "map": "mapa2",
+            "ttl": 240.0
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 136,
-            "y": 1380,
+            "x": 121,
+            "y": 1583,
             "map": "mapa2",
-            "ttl": 56.1
+            "ttl": 240.1
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 135,
+            "y": 1579,
+            "map": "mapa2",
+            "ttl": 240.4
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 133,
+            "y": 1546,
+            "map": "mapa2",
+            "ttl": 240.5
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 99,
-            "y": 1336,
+            "x": 157,
+            "y": 1517,
             "map": "mapa2",
-            "ttl": 57.2
+            "ttl": 240.5
         },
         {
             "k": "item",
-            "id": "moneda_10",
-            "x": 84,
-            "y": 1343,
+            "id": "moneda",
+            "x": 122,
+            "y": 1575,
             "map": "mapa2",
-            "ttl": 58.0
+            "ttl": 240.6
         },
         {
             "k": "item",
-            "id": "moneda_5",
-            "x": 72,
-            "y": 1353,
+            "id": "moneda",
+            "x": 151,
+            "y": 1585,
             "map": "mapa2",
-            "ttl": 58.0
+            "ttl": 240.6
         },
         {
             "k": "item",
-            "id": "hongo_azul",
-            "x": 278,
-            "y": 1278,
+            "id": "moneda",
+            "x": 117,
+            "y": 1560,
             "map": "mapa2",
-            "ttl": 117.8
+            "ttl": 240.6
         },
         {
             "k": "item",
-            "id": "hongo_azul",
-            "x": 230,
-            "y": 1261,
+            "id": "moneda",
+            "x": 120,
+            "y": 1570,
             "map": "mapa2",
-            "ttl": 118.0
+            "ttl": 240.6
         },
         {
             "k": "item",
-            "id": "hongo_azul",
-            "x": 222,
-            "y": 1272,
+            "id": "gelea_elastica",
+            "x": 151,
+            "y": 1585,
             "map": "mapa2",
-            "ttl": 118.1
+            "ttl": 240.5
         },
         {
             "k": "item",
-            "id": "hongo_azul",
-            "x": 220,
-            "y": 1260,
+            "id": "gelea_elastica",
+            "x": 113,
+            "y": 1558,
             "map": "mapa2",
-            "ttl": 118.2
+            "ttl": 240.5
         },
         {
             "k": "item",
-            "id": "hongo_azul",
-            "x": 203,
-            "y": 1265,
+            "id": "gelea_elastica",
+            "x": 134,
+            "y": 1591,
             "map": "mapa2",
-            "ttl": 118.3
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 263,
-            "y": 1259,
-            "map": "mapa2",
-            "ttl": 118.4
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 244,
-            "y": 1267,
-            "map": "mapa2",
-            "ttl": 118.6
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 217,
-            "y": 1261,
-            "map": "mapa2",
-            "ttl": 118.7
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 283,
-            "y": 1270,
-            "map": "mapa2",
-            "ttl": 118.8
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 276,
-            "y": 1276,
-            "map": "mapa2",
-            "ttl": 119.0
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 235,
-            "y": 1256,
-            "map": "mapa2",
-            "ttl": 119.1
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 215,
-            "y": 1280,
-            "map": "mapa2",
-            "ttl": 119.2
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 250,
-            "y": 1259,
-            "map": "mapa2",
-            "ttl": 119.3
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 220,
-            "y": 1257,
-            "map": "mapa2",
-            "ttl": 119.4
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 279,
-            "y": 1258,
-            "map": "mapa2",
-            "ttl": 119.5
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 284,
-            "y": 1264,
-            "map": "mapa2",
-            "ttl": 119.6
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 243,
-            "y": 1269,
-            "map": "mapa2",
-            "ttl": 119.7
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 229,
-            "y": 1267,
-            "map": "mapa2",
-            "ttl": 119.8
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 276,
-            "y": 1280,
-            "map": "mapa2",
-            "ttl": 119.9
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 269,
-            "y": 1281,
-            "map": "mapa2",
-            "ttl": 120.1
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 203,
-            "y": 1266,
-            "map": "mapa2",
-            "ttl": 120.2
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 215,
-            "y": 1263,
-            "map": "mapa2",
-            "ttl": 120.3
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 286,
-            "y": 1269,
-            "map": "mapa2",
-            "ttl": 120.4
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 258,
-            "y": 1266,
-            "map": "mapa2",
-            "ttl": 120.5
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 211,
-            "y": 1277,
-            "map": "mapa2",
-            "ttl": 120.6
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 252,
-            "y": 1282,
-            "map": "mapa2",
-            "ttl": 120.7
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 265,
-            "y": 1264,
-            "map": "mapa2",
-            "ttl": 120.8
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 283,
-            "y": 1257,
-            "map": "mapa2",
-            "ttl": 121.1
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 213,
-            "y": 1263,
-            "map": "mapa2",
-            "ttl": 121.2
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 218,
-            "y": 1258,
-            "map": "mapa2",
-            "ttl": 121.3
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 240,
-            "y": 1262,
-            "map": "mapa2",
-            "ttl": 121.4
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 222,
-            "y": 1270,
-            "map": "mapa2",
-            "ttl": 121.5
-        },
-        {
-            "k": "item",
-            "id": "pocion_velocidad",
-            "x": 251,
-            "y": 1280,
-            "map": "mapa2",
-            "ttl": 121.6
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 182,
-            "y": 1240,
-            "map": "mapa2",
-            "ttl": 119.8
+            "ttl": 240.6
         },
         {
             "k": "item",
             "id": "cristal_rojo",
             "x": 176,
-            "y": 1242,
+            "y": 1574,
             "map": "mapa2",
-            "ttl": 120.1
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 581,
-            "y": 1399,
-            "map": "mapa2",
-            "ttl": 138.3
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 587,
-            "y": 1389,
-            "map": "mapa2",
-            "ttl": 138.3
-        },
-        {
-            "k": "item",
-            "id": "cristal_rojo",
-            "x": 580,
-            "y": 1396,
-            "map": "mapa2",
-            "ttl": 138.2
+            "ttl": 240.5
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 678,
-            "y": 1369,
+            "x": 114,
+            "y": 1497,
             "map": "mapa2",
-            "ttl": 143.7
+            "ttl": 240.5
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 656,
-            "y": 1367,
+            "x": 149,
+            "y": 1554,
             "map": "mapa2",
-            "ttl": 143.8
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 657,
-            "y": 1378,
-            "map": "mapa2",
-            "ttl": 143.9
+            "ttl": 240.6
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 647,
-            "y": 1320,
+            "x": 133,
+            "y": 1542,
             "map": "mapa2",
-            "ttl": 143.9
+            "ttl": 240.7
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 158,
+            "y": 1524,
+            "map": "mapa2",
+            "ttl": 240.7
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 129,
+            "y": 1545,
+            "map": "mapa2",
+            "ttl": 240.7
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 92,
+            "y": 1511,
+            "map": "mapa2",
+            "ttl": 240.7
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 160,
+            "y": 1486,
+            "map": "mapa2",
+            "ttl": 240.8
+        },
+        {
+            "k": "item",
+            "id": "gelea_elastica",
+            "x": 153,
+            "y": 1526,
+            "map": "mapa2",
+            "ttl": 240.6
+        },
+        {
+            "k": "item",
+            "id": "gelea_elastica",
+            "x": 98,
+            "y": 1500,
+            "map": "mapa2",
+            "ttl": 240.6
+        },
+        {
+            "k": "item",
+            "id": "gelea_elastica",
+            "x": 124,
+            "y": 1500,
+            "map": "mapa2",
+            "ttl": 240.7
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 156,
+            "y": 1535,
+            "map": "mapa2",
+            "ttl": 240.6
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 149,
+            "y": 1512,
+            "map": "mapa2",
+            "ttl": 240.6
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 117,
+            "y": 1451,
+            "map": "mapa2",
+            "ttl": 241.7
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 156,
+            "y": 1441,
+            "map": "mapa2",
+            "ttl": 241.7
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 116,
+            "y": 1412,
+            "map": "mapa2",
+            "ttl": 241.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 145,
+            "y": 1413,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 122,
+            "y": 1438,
+            "map": "mapa2",
+            "ttl": 241.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 143,
+            "y": 1442,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 160,
+            "y": 1437,
+            "map": "mapa2",
+            "ttl": 241.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 154,
+            "y": 1469,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 184,
+            "y": 1431,
+            "map": "mapa2",
+            "ttl": 242.0
+        },
+        {
+            "k": "item",
+            "id": "gelea_elastica",
+            "x": 141,
+            "y": 1419,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 108,
+            "y": 1435,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 148,
+            "y": 1460,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 186,
+            "y": 1410,
+            "map": "mapa2",
+            "ttl": 242.0
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 115,
+            "y": 1425,
+            "map": "mapa2",
+            "ttl": 242.0
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 112,
+            "y": 1405,
+            "map": "mapa2",
+            "ttl": 242.1
         },
         {
             "k": "item",
             "id": "moneda_5",
-            "x": 673,
-            "y": 1336,
+            "x": 150,
+            "y": 1459,
             "map": "mapa2",
-            "ttl": 143.9
+            "ttl": 242.1
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 661,
-            "y": 1337,
+            "x": 116,
+            "y": 1443,
             "map": "mapa2",
-            "ttl": 143.9
+            "ttl": 242.1
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 643,
-            "y": 1374,
+            "x": 188,
+            "y": 1429,
             "map": "mapa2",
-            "ttl": 144.0
+            "ttl": 242.2
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 144,
+            "y": 1396,
+            "map": "mapa2",
+            "ttl": 241.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 142,
+            "y": 1462,
+            "map": "mapa2",
+            "ttl": 242.0
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 143,
+            "y": 1437,
+            "map": "mapa2",
+            "ttl": 242.0
+        },
+        {
+            "k": "item",
+            "id": "moneda_5",
+            "x": 114,
+            "y": 1432,
+            "map": "mapa2",
+            "ttl": 242.1
         },
         {
             "k": "item",
             "id": "moneda",
-            "x": 658,
-            "y": 1343,
+            "x": 159,
+            "y": 1430,
             "map": "mapa2",
-            "ttl": 144.0
+            "ttl": 242.1
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 190,
+            "y": 1418,
+            "map": "mapa2",
+            "ttl": 242.1
         },
         {
             "k": "item",

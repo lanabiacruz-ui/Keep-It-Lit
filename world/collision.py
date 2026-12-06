@@ -2,6 +2,8 @@ from pathlib import Path
 
 import pygame
 
+from world import map2_props
+
 
 class CollisionMap:
 
@@ -276,6 +278,10 @@ class CollisionMap:
                 if self.map2_wall_mask.get_at((px, py)):
                     return False
 
+            # bloques con colision (ver world/map2_props.py)
+            if map2_props.get().block_at(x, y):
+                return False
+
         # Comprobacion del mapa 1 y de las zonas transitables.
 
         pt = self._pt
@@ -317,7 +323,9 @@ class CollisionMap:
 
         return False
 
-    def can_move(self, rect):
+    def can_move(self, rect, spikes=True):
+        """`spikes=False` es para el jugador: los pinchos del mapa 2 los puede
+        pisar. Las criaturas los usan como pared (no se acercan)."""
 
         # En mapa 2 comprobamos toda la superficie
         # ocupada por el jugador contra las paredes.
@@ -340,6 +348,14 @@ class CollisionMap:
                 ) is not None:
 
                     return False
+
+            props = map2_props.get()
+
+            if props.block_hit(rect):
+                return False
+
+            if spikes and props.spike_hit(rect):
+                return False
 
         if self._uses_floor_mask():
 
