@@ -1,0 +1,42 @@
+{
+  "_ayuda": {
+    "activo": "false apaga todo el agua",
+    "nombre": "nombre del charco (solo para identificarlo)",
+    "mapa": "mapa donde esta el charco (mapa2)",
+    "mascara": "archivo de assets/maps/region_01 con la forma del agua (mapa2_agua.png)",
+    "caja": "[x, y, ancho, alto] del charco en pixeles de mapa2.png; tools/make_water_mask.py la imprime",
+    "lentitud": "velocidad al caminar dentro del agua (1.0 = normal, 0.55 = 55%)",
+    "salto_altura": "multiplica la altura del salto dentro del agua (0.45 = salta menos)",
+    "salto_duracion": "multiplica la duracion del salto dentro del agua (1.7 = mas lento)"
+  },
+  "activo": true,
+  "zonas": [
+    {
+      "nombre": "charco_centro_derecha",
+      "mapa": "mapa2",
+      "mascara": "mapa2_agua.png",
+      "caja": [1581, 699, 232, 201],
+      "lentitud": 0.55,
+      "salto_altura": 0.45,
+      "salto_duracion": 1.7
+    },
+    {
+      "nombre": "charco_chico",
+      "mapa": "mapa2",
+      "mascara": "mapa2_agua.png",
+      "caja": [1849, 1312, 70, 67],
+      "lentitud": 0.55,
+      "salto_altura": 0.45,
+      "salto_duracion": 1.7
+    },
+    {
+      "nombre": "lago_abajo",
+      "mapa": "mapa2",
+      "mascara": "mapa2_agua.png",
+      "caja": [805, 1405, 322, 181],
+      "lentitud": 0.55,
+      "salto_altura": 0.45,
+      "salto_duracion": 1.7
+    }
+  ]
+}
