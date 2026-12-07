@@ -87,6 +87,8 @@ class Player:
         self._was_moving = False
         self._finishing_step = False
         self._step_pending = False   # un pie acaba de pisar (lo lee el sonido)
+        self.step_count = 0          # pisadas totales (world/water.py las cuenta)
+        self.in_water = False        # world/water.py lo prende al pisar agua
         self.dust = wa.DustPuffs()
 
         self.jump_t = 0.0            # >0 mientras esta en el aire (solo visual)
@@ -837,6 +839,10 @@ class Player:
 
     def _emit_dust(self, count, strength=1.0):
 
+        # en el agua no se levanta polvo (salpica: ver world/water.py)
+        if self.in_water:
+            return
+
         fx, fy = self._feet_world()
         vx, vy = self.FACING_VEC[self.direction]
 
@@ -867,6 +873,7 @@ class Player:
                 # arranque: primer paso con un poco de polvo
                 self._finishing_step = False
                 self._step_pending = True
+                self.step_count += 1
                 self._emit_dust(3, 1.2)
                 self.settle = 0.0
 
@@ -877,6 +884,7 @@ class Player:
             if wa.step_crossed(prev_phase, self.walk_phase):
 
                 self._step_pending = True
+                self.step_count += 1
 
                 if self.walk_blend > 0.5:
                     self._emit_dust(2)

@@ -46,6 +46,7 @@ from world.arena import (
 )
 from world import yunque
 from world import map2_props
+from world import water
 from world.final_door import (
     MapSwitcher, enter_map, draw_placed_gems, MAP1_RETURN
 )
@@ -7045,6 +7046,9 @@ class NewGame:
             # pinchos del mapa 2: saltitos con daño
             map2_props.get().update(dt, self)
 
+            # agua del mapa 2: salpicaduras, ondas y sonido al pisarla
+            water.get().update(dt, self)
+
 
         self.camera.update(
             self.player,
@@ -7775,6 +7779,9 @@ class NewGame:
 
             map2_props.get().draw_spikes(self.screen, self.camera)
 
+            # el agua va pegada al piso, debajo de los personajes
+            water.get().draw(self.screen, self.camera)
+
         if self._m1_here():
             self.shopkeeper.draw_body(self.screen, self.camera)
 
@@ -7838,6 +7845,10 @@ class NewGame:
         self.held_item.draw(
             self.screen, self.camera, self.player, held_id, behind=False
         )
+
+        if in_map2:
+            # velo de agua en las piernas y gotas en el aire
+            water.get().draw_front(self.screen, self.camera, self.player)
 
         if in_map2:
             map2_props.get().draw_blocks(

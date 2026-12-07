@@ -318,7 +318,7 @@ class SoundWatcher:
         if pop is not None:
 
             if stepped:
-                self._play_step(play)
+                self._play_step(play, game)
 
             return
 
@@ -328,11 +328,16 @@ class SoundWatcher:
 
             self.step_t = 0.0
 
-            self._play_step(play)
+            self._play_step(play, game)
 
-    def _play_step(self, play):
+    def _play_step(self, play, game=None):
         """4 pisadas distintas, nunca la misma dos veces seguidas, y con un
-        poco de variacion de volumen para que no suene a metronomo."""
+        poco de variacion de volumen para que no suene a metronomo.
+        Dentro del agua (world/water.py) suena a chapoteo."""
+
+        if game is not None and getattr(game.player, "in_water", False):
+            play("water_step", 1.0, 0.18)
+            return
 
         choices = [s for s in STEP_SOUNDS if s != self.step_last]
 

@@ -174,6 +174,10 @@ SOUNDS = {
     "farolero_a":   (0.60, 0.0),
     "farolero_b":   (0.60, 0.0),
     "farolero_c":   (0.60, 0.0),
+
+    # --- agua del mapa 2 (world/water.py): tools/make_water_sounds.py ---
+    "splash":       (0.70, 0.12),
+    "water_step":   (0.45, 0.0),
 }
 
 
