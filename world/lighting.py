@@ -144,25 +144,39 @@ class PlayerLight:
         if cached is not None:
             return cached
 
+        # Un degradado es de baja frecuencia: con bordes grandes se dibuja a
+        # 1/q de tamano y se agranda suavizado. Cuesta ~q*q veces menos (con
+        # el borde de 22 px del mundo a zoom 4 eran 88 capas enormes).
+        q = 4 if feather >= 24 else 1
+
+        full = (w + feather * 2, h + feather * 2)
+
+        if q > 1:
+            sw = max(1, int(round(w / q)))
+            sh = max(1, int(round(h / q)))
+            sf = max(1, int(round(feather / q)))
+        else:
+            sw, sh, sf = w, h, feather
+
         surf = pygame.Surface(
-            (w + feather * 2, h + feather * 2),
+            (sw + sf * 2, sh + sf * 2),
             pygame.SRCALPHA
         )
 
         # Se dibuja desde el borde exterior hacia el interior. Cada capa
         # aumenta suavemente la opacidad que se resta de la oscuridad.
-        for i in range(feather, -1, -1):
-            t = 1.0 - (i / float(feather))
+        for i in range(sf, -1, -1):
+            t = 1.0 - (i / float(sf))
             smooth = t * t * (3.0 - 2.0 * t)
             alpha = max(0, min(255, int(peak * smooth)))
 
             rect = pygame.Rect(
-                feather - i,
-                feather - i,
-                w + i * 2,
-                h + i * 2
+                sf - i,
+                sf - i,
+                sw + i * 2,
+                sh + i * 2
             )
-            radius = min(max(1, feather // 2), rect.width // 2, rect.height // 2)
+            radius = min(max(1, sf // 2), rect.width // 2, rect.height // 2)
 
             pygame.draw.rect(
                 surf,
@@ -170,6 +184,9 @@ class PlayerLight:
                 rect,
                 border_radius=radius
             )
+
+        if q > 1:
+            surf = pygame.transform.smoothscale(surf, full)
 
         if len(self._soft_cache) > 180:
             self._soft_cache.clear()
@@ -228,4 +245,3 @@ class PlayerLight:
             self._darkness,
             (0, 0)
         )
-

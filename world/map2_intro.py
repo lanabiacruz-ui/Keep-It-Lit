@@ -254,7 +254,9 @@ RESCUE_ROOM_BANDS = [
     (19, 1194, 281, 156),     # el cuerpo de la sala
     (42, 1350, 258, 14),      # abajo (con los escalones de la izquierda)
 ]
-RESCUE_ROOM_FEATHER = 3
+# Cuanto se difumina la luz en el borde del cuarto. La tienda del mapa 1 usa 22
+# (world/shop.py: ZONE_FEATHER); con 3 el borde se veia cortado a tijera.
+RESCUE_ROOM_FEATHER = 22
 
 RESCUE_GAP = 1.8         # pausa despues de Cenizo antes de que se lo vea llegar
 RESCUE_HOLD_MIN = 2.6    # se queda quieto cargando la luz, como minimo (deja que se vea el ritual: parado -> sentado -> llama)

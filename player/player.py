@@ -1098,6 +1098,17 @@ class Player:
             shadow.get_rect(center=(anchor[0], anchor[1] - 4))
         )
 
+        # en el agua (world/water.py): las piernas quedan bajo la superficie
+        if (
+            self.in_water
+            and lift <= 0
+            and self.death_black <= 0.0
+            and self.death_sink <= 0.0
+        ):
+            from world import water
+
+            sprite = water.get().submerge(sprite, camera.zoom)
+
         if self.hurt_timer > 0:
 
             k = self.hurt_timer / self.HURT_TIME

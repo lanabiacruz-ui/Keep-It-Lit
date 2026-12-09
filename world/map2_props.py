@@ -41,8 +41,10 @@ SPIKE_DAMAGE = 0.06
 # dura Player.JUMP_TIME)
 SPIKE_HOP_GAP = 0.10
 
-# el jugador "pisa" los pinchos cuando su caja de pies (6x4) toca la marca
-SPIKE_FEET_PAD = 1
+# el jugador "pisa" los pinchos cuando su caja de pies (6x4) toca la marca.
+# La marca (mapa2_pinchos.png) sigue exactamente lo que se ve dibujado, asi
+# que no hace falta margen: si no los pisas, no te lastiman.
+SPIKE_FEET_PAD = 0
 
 
 class Map2Props:

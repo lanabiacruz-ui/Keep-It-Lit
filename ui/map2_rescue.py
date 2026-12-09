@@ -1640,6 +1640,70 @@ class RescueDoor:
 
 # ------------------------------------------------------------- la tiendita
 
+# ------------------------------------------------- brillo y destellos de la tienda
+# Lo que hace que la luz del cuarto se sienta viva (como la tienda del mapa 1):
+# las lamparas titilan con un resplandor calido y flotan destellos chicos.
+GLOW_COLOR = (255, 176, 92)       # resplandor de las lamparas
+CORE_COLOR = (255, 224, 150)      # centro, mas claro
+GLOW_RADIUS_K = 1.9               # radio del resplandor = radio de la lampara * esto
+MOTE_COUNT = 22                   # cuantos destellos flotan en el cuarto
+MOTE_LEVELS = 6                   # brillos distintos (se guardan ya dibujados)
+
+_mote_cache = {}
+
+
+def _mote_sprite(radius, level):
+    """Destello: puntito suave con una crucecita fina. Se suma a la imagen
+    (BLEND_RGB_ADD), asi que el negro no se nota. `level` va de 1 a
+    MOTE_LEVELS y es su brillo."""
+
+    key = (radius, level)
+
+    spr = _mote_cache.get(key)
+
+    if spr is not None:
+        return spr
+
+    if len(_mote_cache) > 80:
+        _mote_cache.clear()
+
+    k = level / float(MOTE_LEVELS)
+
+    size = radius * 2 + 1
+    c = radius
+
+    spr = pygame.Surface((size, size))
+    spr.fill((0, 0, 0))
+
+    # centro suave
+    for r in range(radius, 0, -1):
+
+        f = (1.0 - r / float(radius)) ** 2 * k * 0.9
+
+        pygame.draw.circle(
+            spr,
+            (int(255 * f), int(214 * f), int(140 * f)),
+            (c, c),
+            max(1, r // 2 + 1),
+        )
+
+    # brillo del medio y cruz fina (el "destello")
+    spr.set_at((c, c), (int(255 * k), int(236 * k), int(190 * k)))
+
+    for d in range(1, radius + 1):
+
+        f = (1.0 - d / float(radius + 1)) ** 1.6 * k
+
+        col = (int(255 * f), int(220 * f), int(150 * f))
+
+        for x, y in ((c + d, c), (c - d, c), (c, c + d), (c, c - d)):
+            spr.set_at((x, y), col)
+
+    _mote_cache[key] = spr
+
+    return spr
+
+
 class ShopDecor:
     """Lo que hace que el cuarto del Farolero se sienta una tienda: alfombra,
     estante en la pared, mesita con mercaderia, cajas y lamparas. Aparece
@@ -1660,6 +1724,22 @@ class ShopDecor:
         self.rug = pygame.Rect(*cfg.SHOP_RUG)
         self.shelf = pygame.Rect(*cfg.SHOP_SHELF)
         self.crates = [pygame.Rect(*c) for c in cfg.SHOP_CRATES]
+
+        # destellos que flotan por el cuarto (posicion fija, fase propia)
+        rng = random.Random(23)
+
+        body = ROOM_BANDS[1] if len(ROOM_BANDS) > 1 else ROOM_BANDS[0]
+
+        self.motes = [
+            {
+                "x": rng.uniform(body.left + 8, body.right - 8),
+                "y": rng.uniform(body.top + 8, body.bottom - 8),
+                "ph": rng.uniform(0.0, 6.283),
+                "spd": rng.uniform(0.7, 1.9),      # que tan rapido titila
+                "size": rng.choice((1.0, 1.0, 1.4, 1.8)),
+            }
+            for _ in range(MOTE_COUNT)
+        ]
 
     def reveal(self, lit=True):
 
@@ -1694,6 +1774,94 @@ class ShopDecor:
         return [
             (x, y, int(r * zoom)) for x, y, r in cfg.SHOP_LAMPS
         ]
+
+    def draw_glow(self, screen, camera, light):
+        """Resplandor titilante de las lamparas y destellos flotando.
+
+        Va DESPUES de la oscuridad (se suma encima, como los brillos de las
+        fogatas), recortado al cuarto para que no se escape por las paredes."""
+
+        if self.appear < 0.99 or not self.lit or not ROOM_BANDS:
+            return
+
+        view = screen.get_rect()
+
+        area = ROOM_BANDS[0].unionall(ROOM_BANDS[1:]).inflate(
+            ROOM_FEATHER, ROOM_FEATHER
+        )
+
+        clip = camera.apply(area).clip(view)
+
+        if clip.width <= 0 or clip.height <= 0:
+            return
+
+        zoom = camera.zoom
+        t = pygame.time.get_ticks() / 1000.0
+
+        old = screen.get_clip()
+        screen.set_clip(old.clip(clip))
+
+        for i, (x, y, r) in enumerate(cfg.SHOP_LAMPS):
+
+            ph = i * 1.9
+
+            # la llama no brilla pareja: un temblor lento, uno rapido y de
+            # vez en cuando un chispazo
+            flick = (
+                0.55
+                + 0.10 * math.sin(t * 8.1 + ph)
+                + 0.06 * math.sin(t * 19.7 + ph * 2.3)
+                + 0.04 * math.sin(t * 3.3 + ph)
+            )
+
+            pop = max(0.0, math.sin(t * 1.7 + ph * 3.1)) ** 24 * 0.18
+
+            light.add_glow(
+                screen, camera, x, y - 3,
+                int(r * GLOW_RADIUS_K * zoom), GLOW_COLOR, flick + pop,
+            )
+
+            light.add_glow(
+                screen, camera, x, y - 3,
+                int(r * 0.7 * zoom), CORE_COLOR,
+                0.55 + 0.2 * math.sin(t * 13.0 + ph) + pop,
+            )
+
+        self._draw_motes(screen, camera, t)
+
+        screen.set_clip(old)
+
+    def _draw_motes(self, screen, camera, t):
+
+        zoom = camera.zoom
+
+        for m in self.motes:
+
+            tw = math.sin(t * m["spd"] + m["ph"])
+
+            if tw <= 0.15:
+                continue
+
+            k = (tw - 0.15) / 0.85
+            k = k * k * (3.0 - 2.0 * k)
+
+            level = max(1, min(MOTE_LEVELS, int(round(k * MOTE_LEVELS))))
+
+            # flotan despacio, sin moverse de su rincon
+            x = m["x"] + 7.0 * math.sin(t * 0.31 + m["ph"] * 1.7)
+            y = m["y"] + 5.0 * math.sin(t * 0.23 + m["ph"] * 2.3)
+
+            radius = max(3, int(round(zoom * m["size"])))
+
+            spr = _mote_sprite(radius, level)
+
+            sx = int(x * zoom - camera.x)
+            sy = int(y * zoom - camera.y)
+
+            screen.blit(
+                spr, spr.get_rect(center=(sx, sy)),
+                special_flags=pygame.BLEND_RGB_ADD,
+            )
 
     def _blit(self, screen, camera, rect, key, builder, img=None):
 

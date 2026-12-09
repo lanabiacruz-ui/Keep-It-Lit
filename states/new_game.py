@@ -7962,6 +7962,10 @@ class NewGame:
 
         self._draw_warm_glows(sources)
 
+        # tienda del Farolero: lamparas que titilan y destellos flotando
+        if self.shop_decor.visible(self):
+            self.shop_decor.draw_glow(self.screen, self.camera, self.light)
+
         # tono de fuego (naranja) del cuarto del Farolero
         if rescue is not None:
             rescue.draw_room_tint(self.screen, self.camera)

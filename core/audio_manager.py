@@ -178,6 +178,7 @@ SOUNDS = {
     # --- agua del mapa 2 (world/water.py): tools/make_water_sounds.py ---
     "splash":       (0.70, 0.12),
     "water_step":   (0.45, 0.0),
+    "chapuzon":     (0.85, 0.20),
 }
 
 
