@@ -1,4 +1,50 @@
+import math
+
 import pygame
+
+# ----------------------------------------------------------------------
+# LUZ DE FUEGO: casi circular, pero no perfecta
+#
+# La luz de una antorcha o una lampara es fuego: su borde no es un circulo
+# exacto y se mueve un poco. Cada luz usa una forma levemente irregular que
+# va cambiando (con un pequeño latido del tamaño y un leve temblor).
+#
+# RENDIMIENTO: las formas NO se calculan en cada cuadro. Se preparan una sola
+# vez DEFORM_FRAMES formas (un ciclo de llama que se repite sin cortes) y cada
+# luz las va alternando; el escalado al tamaño de cada luz queda en cache.
+#
+#   DEFORM_ON        False = vuelve a los circulos perfectos de antes
+#   DEFORM_STRENGTH  0.45 = casi redonda (normal); 1.0 = bastante irregular;
+#                    0.2 = apenas se nota
+#   DEFORM_FPS       cuantas veces por segundo cambia la forma
+# ----------------------------------------------------------------------
+
+DEFORM_ON = True
+DEFORM_STRENGTH = 0.45
+DEFORM_FPS = 10
+DEFORM_FRAMES = 16
+
+# luces mas chicas que esto (en pixeles de pantalla) quedan redondas; las
+# gigantes (reflectores de jefe) tambien
+DEFORM_MIN_RADIUS = 30
+DEFORM_MAX_RADIUS = 420
+
+# (cantidad de lobulos, amplitud, vueltas que da en un ciclo; el signo es el
+# sentido). Un numero entero de vueltas hace que el ciclo cierre sin saltos.
+DEFORM_HARMONICS = (
+    (2, 0.050, 1),
+    (3, 0.045, -1),
+    (5, 0.030, 2),
+    (7, 0.018, -2),
+)
+
+DEFORM_VERTS = 72          # vertices del contorno
+DEFORM_BREATH = 0.025      # latido del tamaño (fraccion del radio)
+DEFORM_JITTER = 0.012      # temblor del centro (fraccion del radio)
+
+DEFORM_BASE_RADIUS = 128   # tamaño con el que se preparan las formas
+DEFORM_RADIUS_STEP = 1.03  # los radios se agrupan de a 3% (cache)
+DEFORM_CACHE_MB = 160      # tope de memoria de las luces escaladas
 
 
 class PlayerLight:
@@ -17,6 +63,20 @@ class PlayerLight:
         self._soft_cache = {}
         self._glow_cache = {}
         self._base = None
+
+        # luces deformadas: formas base (una por cuadro del ciclo) y las
+        # ya escaladas {(cuadro, clase de radio): superficie}
+        self._def_base = {}
+        self._def_cache = {}
+        self._def_bytes = 0
+
+        self._unit = [
+            (
+                math.cos(2 * math.pi * i / DEFORM_VERTS),
+                math.sin(2 * math.pi * i / DEFORM_VERTS),
+            )
+            for i in range(DEFORM_VERTS)
+        ]
 
     LIGHT_STEP = 4
     BASE_RADIUS = 256
@@ -80,7 +140,132 @@ class PlayerLight:
 
         return light
 
-    def add_glow(self, screen, camera, wx, wy, radius, color, intensity):
+    # ------------------------------------------------------------------
+    # luz de fuego casi circular
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _time():
+
+        return pygame.time.get_ticks() / 1000.0
+
+    def _deformable(self, radius):
+
+        return DEFORM_ON and DEFORM_MIN_RADIUS <= radius <= DEFORM_MAX_RADIUS
+
+    def _gmax(self):
+
+        return 1.0 + DEFORM_STRENGTH * (
+            sum(a for _, a, _ in DEFORM_HARMONICS) + DEFORM_BREATH + 0.01
+        )
+
+    def _base_frame(self, f):
+        """Forma `f` del ciclo, dibujada una sola vez (radio base)."""
+
+        spr = self._def_base.get(f)
+
+        if spr is not None:
+            return spr
+
+        phase = 2.0 * math.pi * f / DEFORM_FRAMES
+        S = DEFORM_STRENGTH
+
+        factors = []
+
+        for c, sn in self._unit:
+
+            theta = math.atan2(sn, c)
+            g = 1.0
+
+            for k, amp, turns in DEFORM_HARMONICS:
+
+                g += S * amp * math.sin(k * theta + k * 0.83 + turns * phase)
+
+            factors.append(g)
+
+        breath = 1.0 + S * DEFORM_BREATH * (
+            0.65 * math.sin(phase + 0.7) + 0.35 * math.sin(3 * phase + 2.1)
+        )
+
+        R = DEFORM_BASE_RADIUS * breath
+
+        q = 2
+        size_l = int(math.ceil(DEFORM_BASE_RADIUS * self._gmax() * 2 / q)) + 3
+        c0 = size_l / 2.0
+        rl = R / q
+
+        cx = c0 + DEFORM_JITTER * DEFORM_BASE_RADIUS * math.sin(phase + 1.9) / q
+        cy = c0 + DEFORM_JITTER * DEFORM_BASE_RADIUS * math.sin(2 * phase + 2.7) / q
+
+        surf_l = pygame.Surface((size_l, size_l), pygame.SRCALPHA)
+
+        layers = 48
+
+        for j in range(layers, 0, -1):
+
+            u = j / layers
+
+            x = max(0.0, min(1.0, (u - 0.15) / 0.85))
+            strength = 1.0 - x * x * (3 - 2 * x)
+
+            alpha = max(0, min(255, int(255 * strength)))
+
+            rr = rl * u
+
+            pts = [
+                (cx + rr * g * ux, cy + rr * g * uy)
+                for g, (ux, uy) in zip(factors, self._unit)
+            ]
+
+            pygame.draw.polygon(surf_l, (0, 0, 0, alpha), pts)
+
+        full = size_l * q
+
+        spr = pygame.transform.smoothscale(surf_l, (full, full))
+
+        self._def_base[f] = spr
+
+        return spr
+
+    def _deformed_light(self, idx, radius, t):
+        """Sprite de oscuridad a restar con forma de llama (casi circular).
+
+        Barato: elige una forma ya preparada del ciclo y su version escalada
+        al radio (en cache). Cada luz arranca en un punto distinto del ciclo
+        para que no titilen todas juntas."""
+
+        f = (int(t * DEFORM_FPS) + idx * 5) % DEFORM_FRAMES
+
+        rc = int(round(
+            math.log(max(1.0, radius) / 30.0) / math.log(DEFORM_RADIUS_STEP)
+        ))
+
+        key = (f, rc)
+
+        spr = self._def_cache.get(key)
+
+        if spr is not None:
+            return spr
+
+        base = self._base_frame(f)
+
+        rq = 30.0 * (DEFORM_RADIUS_STEP ** rc)
+        size = max(4, int(round(base.get_width() * rq / DEFORM_BASE_RADIUS)))
+
+        spr = pygame.transform.smoothscale(base, (size, size))
+
+        self._def_bytes += size * size * 4
+
+        if self._def_bytes > DEFORM_CACHE_MB * 1024 * 1024:
+            self._def_cache.clear()
+            self._def_bytes = size * size * 4
+
+        self._def_cache[key] = spr
+
+        return spr
+
+    def add_glow(self, screen, camera, wx, wy, radius, color, intensity, idx=None):
+        # `idx` se acepta pero no se usa (el resplandor es suave y redondo)
 
         radius = int(radius)
 
@@ -220,20 +405,29 @@ class PlayerLight:
 
         screen_w, screen_h = self.screen_size
 
-        for wx, wy, radius in sources:
+        now = self._time()
+        gmax = self._gmax() if DEFORM_ON else 1.0
 
-            light = self._get_light(int(radius))
+        for idx, (wx, wy, radius) in enumerate(sources):
 
             sx = int(wx * camera.zoom - camera.x)
             sy = int(wy * camera.zoom - camera.y)
 
-            half = light.get_width() // 2
+            radius = int(radius)
+
+            # fuera de pantalla: ni se genera la luz
+            reach = int(radius * gmax) + 2
 
             if (
-                sx + half < 0 or sx - half > screen_w
-                or sy + half < 0 or sy - half > screen_h
+                sx + reach < 0 or sx - reach > screen_w
+                or sy + reach < 0 or sy - reach > screen_h
             ):
                 continue
+
+            if self._deformable(radius):
+                light = self._deformed_light(idx, radius, now)
+            else:
+                light = self._get_light(radius)
 
             self._darkness.blit(
                 light,

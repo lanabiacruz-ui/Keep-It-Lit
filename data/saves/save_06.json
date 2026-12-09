@@ -2,11 +2,11 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-09T18:45:20",
+    "last_played": "2026-12-09T19:10:43",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 213,
-    "y": 1297,
+    "x": 244,
+    "y": 1314,
     "coins": 82868,
     "gems": 5,
     "gems_green": 1,
@@ -26,7 +26,7 @@
         null,
         [
             "aceite",
-            6
+            5
         ],
         [
             "pocion_invisibilidad",
@@ -35,11 +35,11 @@
         null
     ],
     "collected": [
-        "moneda_sala_central#0",
-        "moneda_pasillo_tienda#0",
+        "moneda_pasillo_cabana#0",
         "moneda_pasillo_tienda#1",
+        "moneda_pasillo_tienda#0",
         "moneda_pasillo_cabana#1",
-        "moneda_pasillo_cabana#0"
+        "moneda_sala_central#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -259,7 +259,7 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2144,
+        "items_used": 2145,
         "chests_opened": 95,
         "purchases": 132,
         "fireballs": 3603,
@@ -307,46 +307,6 @@
         0
     ],
     "death_drops": [
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 858,
-            "y": 1515,
-            "map": "mapa2",
-            "ttl": 0.0
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 875,
-            "y": 1524,
-            "map": "mapa2",
-            "ttl": 0.1
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 849,
-            "y": 1551,
-            "map": "mapa2",
-            "ttl": 0.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 855,
-            "y": 1501,
-            "map": "mapa2",
-            "ttl": 0.2
-        },
-        {
-            "k": "item",
-            "id": "moneda_5",
-            "x": 818,
-            "y": 1529,
-            "map": "mapa2",
-            "ttl": 0.1
-        },
         {
             "k": "item",
             "id": "aceite",

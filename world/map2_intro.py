@@ -312,7 +312,7 @@ DOOR_IMAGE = "puerta_farolero.png"
 DOOR_BREAK_DIST = 8                # la rompe cuando llega a esta distancia de su borde derecho
 DOOR_DEBRIS = 34                   # cantidad de astillas al romperse
 DOOR_DEBRIS_LIFE = 1.3             # segundos que vuelan las astillas
-DOOR_RUBBLE = 9                    # astillas que quedan en el piso para siempre
+DOOR_RUBBLE = 0                    # astillas que quedan en el piso para siempre (0 = ninguna)
 
 # ------------------------------------------------------------ LA TIENDITA
 # El Farolero se apoya en una mesita y desde ahi te vende. La mesa y lo que

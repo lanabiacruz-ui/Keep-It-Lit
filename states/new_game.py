@@ -3933,7 +3933,7 @@ class NewGame:
 
                 self.light.add_glow(
                     self.screen, self.camera, wx, wy,
-                    radius * 1.05, color, k
+                    radius * 1.05, color, k, idx=i
                 )
 
             else:
@@ -3946,7 +3946,7 @@ class NewGame:
                 self.light.add_glow(
                     self.screen, self.camera, wx, wy,
                     radius, (255, 170, 90),
-                    0.28 + 0.05 * math.sin(t * 31 + i)
+                    0.28 + 0.05 * math.sin(t * 31 + i), idx=i
                 )
 
     def _anvil_push(self, target):
