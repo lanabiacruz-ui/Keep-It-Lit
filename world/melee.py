@@ -23,6 +23,12 @@ SWING_TIME = 0.20
 
 COOLDOWN = 0.25
 
+# Tope de la furia: golpes por segundo que se pueden dar como maximo, sin
+# importar el "furia_velocidad" de la luz (en world/lights.py). Sin tope la
+# antorcha llegaba a ~14 golpes por segundo y rompia el juego. Con 6 se
+# pega MUY rapido (mas de 3 veces lo normal) pero sigue siendo pelea.
+FURY_MAX_HITS_PER_SEC = 6.0
+
 DAMAGE = 1
 
 STICK_LENGTH = 14
@@ -168,6 +174,20 @@ class Melee:
 
         return self.fury_speed > 1.0
 
+    @property
+    def fury_rate(self):
+        """Velocidad real de la furia: la de la luz, pero sin pasar el tope
+        de FURY_MAX_HITS_PER_SEC golpes por segundo."""
+
+        if self.fury_speed <= 1.0:
+            return 1.0
+
+        one_hit = SWING_TIME + self.cooldown_time
+
+        cap = one_hit * FURY_MAX_HITS_PER_SEC
+
+        return max(1.0, min(self.fury_speed, cap))
+
     def _head_angle(self):
 
         if self.kind == "vela":
@@ -245,7 +265,7 @@ class Melee:
 
             return
 
-        self.t += dt * self.fury_speed / SWING_TIME
+        self.t += dt * self.fury_rate / SWING_TIME
 
         if self.t >= 1.0:
 
@@ -254,7 +274,7 @@ class Melee:
 
             self.final_pass = True
 
-            self.cooldown = self.cooldown_time / self.fury_speed
+            self.cooldown = self.cooldown_time / self.fury_rate
 
             self.glow_heavy = self.heavy
             self.glow_total = GLOW_TIME_HEAVY if self.heavy else GLOW_TIME

@@ -11,6 +11,7 @@ from core.audio_manager import audio
 from core.controls import controls, SLOT_ACTIONS
 from core.trucos import trucos_activados
 from core.achievements import achievements
+from core.anti_spam import ClickGuard
 from core.Save_manager import (
     save_progress, delete_save, normalize_mode, MODE_HARDCORE
 )
@@ -66,6 +67,7 @@ from world.placeables import PlaceableManager, hold_delay
 from world.dungeon_map import DungeonMapView
 from ui.hud import Hud
 from ui.effects_bar import EffectsBar
+from ui.aim_arrow import AimArrow
 from ui.emote_wheel import EmoteWheel
 from ui.chest_minigame import ChestMinigame
 from core import skins as skin_lib
@@ -813,6 +815,8 @@ class NewGame:
         self.fire_combo = 0
         self.fire_combo_timer = 0.0
         self._fire_hold = False
+        self.click_guard = ClickGuard()
+        self.aim_arrow = AimArrow()
 
         self.flash_t = 0.0
         self.flash_pos = (0.0, 0.0)
@@ -3933,7 +3937,7 @@ class NewGame:
 
                 self.light.add_glow(
                     self.screen, self.camera, wx, wy,
-                    radius * 1.05, color, k, idx=i
+                    radius * 1.05, color, k
                 )
 
             else:
@@ -3946,7 +3950,7 @@ class NewGame:
                 self.light.add_glow(
                     self.screen, self.camera, wx, wy,
                     radius, (255, 170, 90),
-                    0.28 + 0.05 * math.sin(t * 31 + i), idx=i
+                    0.28 + 0.05 * math.sin(t * 31 + i)
                 )
 
     def _anvil_push(self, target):
@@ -4295,6 +4299,17 @@ class NewGame:
             ):
 
                 self._shoot_fireball()
+
+            elif (
+                self.state == "playing"
+                and not self.player.grabbed
+                and self.melee.fury
+            ):
+
+                # furia: con el click mantenido pega solo, a toda velocidad
+                # (con el tope de Melee.FURY_MAX_HITS_PER_SEC). Asi no hace
+                # falta spamear ni usar autoclicker.
+                self._attack()
 
         for burst in self.fire_bursts:
             burst.update(dt)
@@ -6499,11 +6514,76 @@ class NewGame:
             and event.button == 1
         ):
 
-            self._fire_hold = True
+            if self._click_allowed():
 
-            self._attack()
+                self._fire_hold = True
+
+                self._attack()
 
         return None
+
+    def _aim_arrow_info(self):
+        """(mostrar, modo, lista) para la flecha de punteria."""
+
+        if (
+            self.state != "playing"
+            or not self.has_match
+            or self.player.grabbed
+            or self.shop is not None
+            or self.pause_view is not None
+            or self.tutorial is not None
+            or self.cinematic_lock()
+        ):
+            return False, "golpe", True
+
+        # con una construccion o el martillo en la mano el click no pega
+        placeables = getattr(self, "placeables", None)
+
+        if placeables is not None and (
+            placeables._held(self) is not None
+            or placeables._hammer_selected(self)
+        ):
+            return False, "golpe", True
+
+        if self._fire_available() and self.attack_mode == "fuego":
+            return True, "fuego", self.fire_cooldown <= 0
+
+        return True, "golpe", self.melee.can_attack()
+
+    def _draw_aim_arrow(self):
+        """Flecha cerca del jugador que muestra a donde apunta (ver
+        ui/aim_arrow.py: imagenes flecha_golpe.png y flecha_fuego.png)."""
+
+        show, mode, ready = self._aim_arrow_info()
+
+        zoom = self.camera.zoom
+
+        px, py = self._attack_pivot()
+
+        pivot = (
+            px * zoom - self.camera.x,
+            py * zoom - self.camera.y
+            - self.player.jump_height * zoom,
+        )
+
+        self.aim_arrow.draw(
+            self.screen, pivot, pygame.mouse.get_pos(), mode, ready, show
+        )
+
+    def _click_allowed(self):
+        """Anti-spam: apretar el boton de pegar sin parar (o con ritmo de
+        autoclicker) cansa la mano y no deja pegar un rato. En furia no se
+        usa (ahi se mantiene apretado, ver _update_fireballs)."""
+
+        if self.melee.fury or self.state != "playing":
+            return True
+
+        allowed, notice = self.click_guard.press()
+
+        if notice:
+            self.show_message(notice)
+
+        return allowed
 
 
     def update(self, dt):
@@ -8070,6 +8150,8 @@ class NewGame:
 
         for burst in self.fire_bursts:
             burst.draw(self.screen, self.camera)
+
+        self._draw_aim_arrow()
 
         if self.debug_combat:
 

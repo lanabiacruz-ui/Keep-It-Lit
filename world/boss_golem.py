@@ -36,6 +36,11 @@ aviso y despues empuja al jugador muy lejos si esta cerca.
 
 Que se esquiva con salto: las ondas y el barrido de brazos (van al ras del
 piso). Las rocas, el rayo y la embestida NO se esquivan saltando.
+
+La EMBESTIDA tambien mata de un golpe si te alcanza (se esquiva de costado
+mientras apunta; el escudo amarillo la frena). Y cada vez que choca contra
+una pared sacude el piso y suelta una onda expansiva (se salta): 1 onda en
+la fase 1 y 2 en la fase 2 (ver WALL_WAVES).
 """
 
 import math
@@ -107,6 +112,9 @@ WAVE_GAP = 0.7
 SLAM_REST = 0.5
 WAVE_MAX_R = 700.0
 
+# ondas que suelta al chocar contra una pared embistiendo: (fase 1, fase 2)
+WALL_WAVES = (1, 2)
+
 # --- rocas
 ROCK_WIND = 0.5
 ROCK_RADIUS = 17.0
@@ -162,7 +170,8 @@ MAX_MINIONS = 16     # si ya hay tantos en la sala no invoca mas
 
 # --- danos (misma escala que el resto del juego)
 BODY_DAMAGE = 0.25
-CHARGE_DAMAGE = 0.42
+CHARGE_DAMAGE = 99.0     # la embestida mata de un golpe (el escudo amarillo la frena)
+EVADE_DAMAGE = 99.0      # el golem que se escapa embistiendo tambien (bajalo si queres)
 WAVE_DAMAGE = 0.35
 ROCK_DAMAGE = 0.35
 BEAM_DAMAGE = 99.0       # mata de un golpe (el escudo amarillo lo frena)
@@ -544,6 +553,9 @@ class GolemBoss:
         self.sweep_angle = 0.0
         self.waves_left = 0
         self.wave_cd = 0.0
+        self.wall_waves_left = 0
+        self.wall_wave_cd = 0.0
+        self.wall_wave_origin = pygame.Vector2(self.pos)
         self.rest_t = 0.0
         self.batches_left = 0
         self.batch_cd = 0.0
@@ -739,8 +751,11 @@ class GolemBoss:
 
         if math.hypot(nx - self.pos.x, ny - self.pos.y) < radius:
 
-            if self.state in ("charge_run", "evade_run"):
+            if self.state == "charge_run":
                 return CHARGE_DAMAGE, self.pos
+
+            if self.state == "evade_run":
+                return EVADE_DAMAGE, self.pos
 
             return BODY_DAMAGE, self.pos
 
@@ -1057,7 +1072,38 @@ class GolemBoss:
 
     # --- peligros que siguen vivos aunque el jefe cambie de ataque
 
+    def _wall_shockwave(self):
+        """Choco contra una pared: suelta la onda expansiva (la misma de la
+        onda del puño, se salta). En fase 2 salen mas, una tras otra."""
+
+        self.wall_wave_origin = pygame.Vector2(self.pos)
+        self.wall_waves_left = WALL_WAVES[self.phase - 1]
+        self.wall_wave_cd = 0.0
+
+    def _spawn_wall_waves(self, dt):
+
+        if self.wall_waves_left <= 0:
+            return
+
+        self.wall_wave_cd -= dt
+
+        if self.wall_wave_cd > 0:
+            return
+
+        self.waves.append({
+            "r": 10.0, "hit": False,
+            "origin": pygame.Vector2(self.wall_wave_origin),
+        })
+
+        self.wall_waves_left -= 1
+        self.wall_wave_cd = WAVE_GAP
+        self.ring_t = 0.0
+
+        self._emit("wave", self.wall_wave_origin)
+
     def _update_hazards(self, dt):
+
+        self._spawn_wall_waves(dt)
 
         keep = []
 
@@ -1112,6 +1158,7 @@ class GolemBoss:
         self.rocks = []
         self.beam_on = False
         self.blast_on = False
+        self.wall_waves_left = 0
 
     # --- estados del patron
 
@@ -1188,6 +1235,8 @@ class GolemBoss:
             self.flash = 0.1
 
             self._emit("wallhit", self.pos)
+
+            self._wall_shockwave()
 
             return
 
@@ -1481,6 +1530,9 @@ class GolemBoss:
             self.shake = 2.0
 
             self._emit("wallhit", self.pos)
+
+            if touched:
+                self._wall_shockwave()
 
     def _s_evade_rest(self, dt, target):
 
