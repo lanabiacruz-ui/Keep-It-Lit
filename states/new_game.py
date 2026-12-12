@@ -33,6 +33,9 @@ from world.items import (
     load_spawn_zones,
     make_spawn_items,
     set_expiry,
+    set_item_solids,
+    set_item_walkable,
+    item_blocked,
     tick_expiry,
     is_vanishing,
     GROUND_LIFETIME
@@ -98,7 +101,10 @@ from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
 from ui.npc_dialog import NPCDialog, NPC_DIALOGS
 from world.npcs import make_npcs
-from world.quests import QuestBook, NPC_KEY as QUEST_NPC
+from world.quests import (
+    QuestBook, NPC_KEY as QUEST_NPC, OSTRAGAR_KEY, MAP2_TITLE,
+    make_ostragar_book,
+)
 from ui.objectives import Objectives
 from states.pause_menu import PauseMenu
 from states.enemy_enciclopedia import EnemyEncyclopedia
@@ -482,8 +488,22 @@ class NewGame:
         # guerrero y viejo enano de la sala central del mapa 1 (world/npcs.py)
         self.npcs = make_npcs()
 
+        # los items que rebotan contra los NPCs no pueden irse contra paredes
+        set_item_walkable(lambda rect: self.collision_map.can_move(rect))
+
         # misiones de Tumbaldo, el viejo enano (world/quests.py)
         self.quests = QuestBook(self.save_data.get("quests"))
+
+        # misiones de Ostragar, el guerrero (10, dificiles)
+        self.quests_ostragar = make_ostragar_book(
+            self.save_data.get("quests_ostragar")
+        )
+
+        # libro de misiones de cada NPC (clave del NPC -> libro)
+        self.quest_books = {
+            QUEST_NPC: self.quests,
+            OSTRAGAR_KEY: self.quests_ostragar,
+        }
 
         self.catalog = load_catalog()
         self.shop_prices = price_table(self.catalog)
@@ -1702,10 +1722,8 @@ class NewGame:
         self.stats[name] = self.stats.get(name, 0) + amount
 
         # misiones de Tumbaldo: avisa cuando una queda lista
-        quests = getattr(self, "quests", None)
-
-        if quests is not None:
-            quests.check_ready(self)
+        for book in getattr(self, "quest_books", {}).values():
+            book.check_ready(self)
 
     def _build_objectives(self):
 
@@ -2458,6 +2476,10 @@ class NewGame:
                 if not self.collision_map.can_move(probe):
                     break
 
+                # los NPCs tambien frenan lo que soltas
+                if item_blocked(x, y, self.DROP_BOX) is not None:
+                    break
+
                 last = (x, y)
                 d += 2.0
 
@@ -2471,6 +2493,23 @@ class NewGame:
                 best, best_d = last, reached
 
         return best
+
+    def _toss_item(self, item_id, lx, ly):
+        """Suelta un item con fisica: sale de la mano del jugador en arco,
+        gira, hace sombra, rebota si choca con un NPC y al caer da saltitos."""
+
+        item = set_expiry(WorldItem(item_id, lx, ly))
+
+        px, py = self.player.rect.center
+
+        item.start_fly(
+            (px, py - 4), (lx, ly),
+            height=13.0, duration=0.40, toss=True,
+        )
+
+        self.world_items.append(item)
+
+        audio.play("drop", 0.6)
 
     def drop_item(self, slot):
 
@@ -2498,9 +2537,7 @@ class NewGame:
 
             lx, ly = self._drop_landing(16)
 
-            self.world_items.append(
-                set_expiry(WorldItem(item_id, lx, ly))
-            )
+            self._toss_item(item_id, lx, ly)
 
         self._take_one(slot)
 
@@ -2535,9 +2572,7 @@ class NewGame:
 
                 lx, ly = self._drop_landing(26)
 
-                self.world_items.append(
-                    set_expiry(WorldItem(item_id, lx, ly))
-                )
+                self._toss_item(item_id, lx, ly)
 
         self.hud.items[slot] = None
         self.hud.counts[slot] = 0
@@ -2582,9 +2617,7 @@ class NewGame:
 
                     lx, ly = self._drop_landing(26)
 
-                    self.world_items.append(
-                        set_expiry(WorldItem(item_id, lx, ly))
-                    )
+                    self._toss_item(item_id, lx, ly)
 
                 dropped += 1
 
@@ -4671,13 +4704,15 @@ class NewGame:
 
     def _talk_to_npc(self, npc):
         """La primera vez cuentan un poquito; despues una frase suelta.
-        Tumbaldo (el viejo) ademas da misiones."""
+        Tumbaldo (el viejo) y Ostragar (el guerrero) dan misiones."""
 
-        if npc.key == QUEST_NPC:
+        book = self.quest_books.get(npc.key)
+
+        if book is not None:
 
             npc.met = True
 
-            pages, on_close = self.quests.talk(self)
+            pages, on_close = book.talk(self)
 
             audio.play(NPC_DIALOGS[npc.key]["greet"])
 
@@ -5226,6 +5261,7 @@ class NewGame:
             "yunque": self.anvil.save(),
 
             "quests": self.quests.save_data(),
+            "quests_ostragar": self.quests_ostragar.save_data(),
 
             "enemies_seen": sorted(self.discovered_enemies),
             "enemies_claimed": sorted(self.claimed_enemies),
@@ -6980,9 +7016,17 @@ class NewGame:
             self.zone_tracker.current = None
             self._approach_current = None
 
+            # el mapa 2 tiene nombre epico: sale como cartel al entrar
+            if not getattr(self, "_map2_title_shown", False):
+
+                self._map2_title_shown = True
+                self.zone_banner.show(MAP2_TITLE)
+
             zone = None
 
         else:
+
+            self._map2_title_shown = False
 
             zone = self.zone_tracker.update(
                 self.player.rect.center
@@ -7204,6 +7248,12 @@ class NewGame:
             for npc in self.npcs:
                 self.collision_map.dynamic_blockers.append(npc.hitbox())
 
+            # ...y los items que vuelan rebotan contra ellos (world/items.py)
+            set_item_solids([npc.solid_rect() for npc in self.npcs])
+
+        else:
+            set_item_solids([])
+
         # el Farolero tambien es solido mientras dura la escena del rescate
         if self.map2_rescue is not None:
 
@@ -7324,10 +7374,12 @@ class NewGame:
                 npc.update(dt, self.player)
 
                 # "!" / "?" de las misiones (se esconde cuando le puedes hablar)
-                if npc.key == QUEST_NPC:
+                book = self.quest_books.get(npc.key)
+
+                if book is not None:
                     npc.marker = (
                         None if npc.can_talk(self.player)
-                        else self.quests.marker(self)
+                        else book.marker(self)
                     )
 
         self._update_drop_hold(dt)

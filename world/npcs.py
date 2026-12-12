@@ -103,6 +103,17 @@ class TalkNPC:
 
         return r
 
+    def solid_rect(self):
+        """El cuerpo contra el que rebotan los items (mundo): mas ancho y
+        alto que la caja de los pies, que es solo para frenar al jugador."""
+
+        w = max(12, int(self.screen_height * 0.19))
+
+        r = pygame.Rect(0, 0, w, int(w * 0.95))
+        r.midbottom = (int(self.x), int(self.y) + 1)
+
+        return r
+
     def talk_rect(self):
 
         return self.TALK.move(int(self.x), int(self.y))

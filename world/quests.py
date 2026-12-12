@@ -1,4 +1,5 @@
-"""Misiones de Tumbaldo, el viejo enano de la sala central del mapa 1.
+"""Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
+enano, 15 misiones) y Ostragar (el guerrero, 10 misiones dificiles).
 
 Tumbaldo da 15 misiones, una a la vez, en orden. Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
@@ -9,6 +10,8 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
   id          nombre interno (no lo repitas)
   titulo      lo que sale en el aviso de abajo
   tipo        "entregar": juntar `cantidad` de `item` y dárselos
+              "entregar_gel": dar `cantidad` monedas de gelea (las de la
+                          Máquina de gelea; no lleva `item`)
               "contar":   hacer algo `cantidad` veces desde que aceptas
                           (stat = "kills" enemigos derrotados,
                            "chests_opened" cofres abiertos)
@@ -27,6 +30,37 @@ import random
 
 
 NPC_KEY = "enano"
+
+# Ostragar, el guerrero (otro libro de misiones, mas abajo)
+OSTRAGAR_KEY = "guerrero"
+
+# Nombre epico del mapa 2 (la cueva enorme). Lo cuentan los NPCs y sale como
+# cartel al entrar (states/new_game.py).
+MAP2_NAME = "Umbralgar"
+MAP2_TITLE = "Umbralgar - El Abismo Eterno"
+
+# --- lo que Tumbaldo cuenta UNA vez (en la primera charla, o en la proxima si
+# --- la partida ya estaba empezada): el camino por Orkun, el nombre del mapa 2
+# --- y el gato.
+LORE = [
+    "Escucha, mocoso, y con las orejas limpias. De las dos salas, la que te "
+    "conviene es Orkun, la de la derecha. Stonun, la de la izquierda, es "
+    "mucho peor: ahí ni entras sin una llave dorada, y esa llave la suelta "
+    "el jefe de Orkun.",
+
+    "Y no es solo cuestión de comodidad: Orkun es la única forma de llegar "
+    "al otro lado, a la cueva de verdad. Se llama " + MAP2_NAME + ", el "
+    "Abismo Eterno. Una cueva tan enorme que dicen que tiene su propio "
+    "clima. Y sus propias goteras.",
+
+    "¿Por qué te lo cuento? Porque yo vi pasar al monstruo por esa cueva. Y "
+    "llevaba algo en brazos: tu gato. Sí, tu gato. Lo vi con estos ojos que "
+    "todavía ven, aunque no siempre lo que quiero.",
+
+    "Si quieres encontrarlo, no hay otra manera: cruza por " + MAP2_NAME + 
+    ". Ahí se lo llevó. Así que empieza por Orkun, junta fuerzas... y "
+    "monedas, que las cuevas cobran peaje.",
+]
 
 # --- lo primero que dice la primera vez que le hablas (despues de esto
 # --- te ofrece la primera mision en la misma charla)
@@ -519,11 +553,23 @@ QUESTS = [
 
 
 class QuestBook:
-    """Estado de las misiones de Tumbaldo (se guarda en la partida)."""
+    """Estado de las misiones de un NPC (se guarda en la partida).
 
-    def __init__(self, saved=None):
+    Sin argumentos es el libro de Tumbaldo; Ostragar usa make_ostragar_book.
+    """
+
+    def __init__(self, saved=None, quests=None, intro=None, final=None,
+                 lore=None, name="Tumbaldo"):
+
+        self.quests = QUESTS if quests is None else quests
+        self.intro = INTRO if intro is None else intro
+        self.final = FINAL_CHAT if final is None else final
+        self.lore = LORE if lore is None and quests is None else (lore or [])
+        self.name = name
 
         saved = saved if isinstance(saved, dict) else {}
+
+        self.lore_told = bool(saved.get("lore", False))
 
         self.index = max(0, int(saved.get("index", 0)))
         self.active = bool(saved.get("active", False))
@@ -542,6 +588,7 @@ class QuestBook:
             "active": self.active,
             "base": self.base,
             "met": self.met,
+            "lore": self.lore_told,
         }
 
     # ---- consulta
@@ -549,14 +596,14 @@ class QuestBook:
     @property
     def all_done(self):
 
-        return self.index >= len(QUESTS)
+        return self.index >= len(self.quests)
 
     def current(self):
 
         if self.all_done:
             return None
 
-        return QUESTS[self.index]
+        return self.quests[self.index]
 
     @staticmethod
     def _count_item(game, item_id):
@@ -582,6 +629,9 @@ class QuestBook:
 
         if quest["tipo"] == "entregar":
             have = self._count_item(game, quest["item"])
+
+        elif quest["tipo"] == "entregar_gel":
+            have = int(getattr(game, "gel_coins", 0))
 
         else:
             have = int(game.stats.get(quest["stat"], 0)) - self.base
@@ -615,12 +665,40 @@ class QuestBook:
         """Devuelve (paginas, al_cerrar). `al_cerrar` es una funcion (o None)
         que se llama cuando se cierra el panel de dialogo."""
 
+        pages, on_close = self._talk(game)
+
+        # lo que cuenta una sola vez (camino, nombre del mapa 2, el gato):
+        # va despues de la presentacion, o al principio si ya lo conocias
+        if self.lore and not self.lore_told:
+
+            if not self.met and self.intro and pages[:len(self.intro)] == (
+                list(self.intro)
+            ):
+                n = len(self.intro)
+                pages = pages[:n] + list(self.lore) + pages[n:]
+            else:
+                pages = list(self.lore) + pages
+
+            inner = on_close
+
+            def close_lore():
+                self.lore_told = True
+
+                if inner is not None:
+                    inner()
+
+            on_close = close_lore
+
+        return pages, on_close
+
+    def _talk(self, game):
+
         quest = self.current()
 
         # ya hizo todas
         if quest is None:
 
-            line = FINAL_CHAT[self._said % len(FINAL_CHAT)]
+            line = self.final[self._said % len(self.final)]
             self._said += 1
 
             return [line], None
@@ -632,7 +710,7 @@ class QuestBook:
                 self.met = True
                 self._start(game)
 
-            return INTRO + list(quest["oferta"]), close_intro
+            return list(self.intro) + list(quest["oferta"]), close_intro
 
         # mision nueva
         if not self.active:
@@ -682,6 +760,11 @@ class QuestBook:
 
         if quest["tipo"] == "entregar":
             self._take_items(game, quest["item"], int(quest["cantidad"]))
+
+        elif quest["tipo"] == "entregar_gel":
+            game.gel_coins = max(
+                0, int(game.gel_coins) - int(quest["cantidad"])
+            )
 
         gold = int(quest.get("monedas", 0))
 
@@ -762,5 +845,366 @@ class QuestBook:
             self._warned = True
 
             game.show_message(
-                "Misión lista: vuelve con Tumbaldo", (255, 214, 120)
+                f"Misión lista: vuelve con {self.name}", (255, 214, 120)
             )
+
+# =========================================================================
+# OSTRAGAR, el guerrero (10 misiones dificiles, mas monedas que Tumbaldo).
+# Las 3 ultimas piden MONEDAS DE GELEA (las que hace la Maquina de gelea).
+# Pomposo, dramatico y, en el fondo, cobarde con las arañas.
+# =========================================================================
+
+OSTRAGAR_INTRO = [
+    "¡Alto, viajero! Te habla Ostragar, Azote de Sombras, Escudo del Valle "
+    "y Tercer Mejor Guerrero de toda esta sala.",
+
+    "Escucha, que este consejo vale oro: a Stonun, la sala de la "
+    "izquierda, no se entra así nomás. Necesitas una llave. Una llave "
+    "dorada, para ser exactos.",
+
+    "Esa llave la suelta el jefe de Orkun, la sala de la derecha. Así que "
+    "ve primero por Orkun: es lo más sensato. Y lo sensato es lo que hacen "
+    "los valientes. O los que quieren llegar a viejos.",
+
+    "Yo, por supuesto, no le temo a nada. Pero a veces la prudencia es la "
+    "forma más elegante del miedo... ¡digo, del coraje!",
+
+    "Y como vas a necesitar monedas para sobrevivir, te ofrezco encargos "
+    "de guerrero. Difíciles, nada de cosas de viejitos. Pero pago bien.",
+]
+
+OSTRAGAR_FINAL = [
+    "¡Has completado todos mis encargos! Te nombro Segundo Mejor Guerrero "
+    "de esta sala. El primero soy yo. El tercero... bueno, ya no hay "
+    "tercero.",
+
+    "Si ves una aurantula, avísame con calma... y mucha distancia. Es una "
+    "broma. Mayormente.",
+
+    "Cuenta la leyenda que una vez casi di un paso adelante. Casi. Pero "
+    "tú sí los das todos, y eso me inspira. Desde aquí.",
+
+    "Sigo vigilando esta sala. Muy tranquilo. Muy, muy tranquilo. ¿Oíste "
+    "algo? No, nada. Sigue tu camino, héroe.",
+]
+
+
+OSTRAGAR_QUESTS = [
+
+    {
+        "id": "o_kills_30",
+        "titulo": "Bautismo de fuego",
+        "tipo": "contar",
+        "stat": "kills",
+        "cantidad": 30,
+        "monedas": 150,
+        "oferta": [
+            "Primera prueba: derrota a 30 enemigos. Treinta. No uno ni "
+            "dos: treinta. Los guerreros de verdad cuentan sus victorias.",
+
+            "Yo ya perdí la cuenta. De lo mucho que he derrotado. En mis "
+            "sueños. Ve y no mires atrás.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total}. ¡Aún te faltan {falta}! La gloria "
+            "no se consigue sentado. Lo digo desde mi lugar. Sentado.",
+
+            "¡Sigue, sigue! Faltan {falta}. Yo te animo con mucha energía. "
+            "Desde aquí, con mucha energía.",
+        ],
+        "gracias": [
+            "¡Treinta bajas! Casi tan impresionante como mis propias "
+            "hazañas. Casi. Toma tus monedas.",
+
+            "Ya no eres un pequeñín cualquiera: eres un pequeñín con "
+            "historial. Sigamos.",
+        ],
+    },
+
+    {
+        "id": "o_bolas",
+        "titulo": "La llama que ruge",
+        "tipo": "contar",
+        "stat": "fireballs",
+        "cantidad": 12,
+        "monedas": 180,
+        "oferta": [
+            "Un guerrero domina el fuego. Lanza 12 bolas de fuego. Doce. "
+            "Y no apuntes a mi lado, que soy sensible al calor.",
+
+            "El fuego ilumina, quema y asusta a las arañas. Dicen. Yo no "
+            "lo sé, claro. Nunca me ha hecho falta.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} bolas de fuego. Faltan {falta}. "
+            "¡Que se enteren hasta en la cueva más lejana!",
+
+            "El fuego no se lanza solo. Faltan {falta}. Yo, por mi parte, "
+            "supervisaré. Desde lejos.",
+        ],
+        "gracias": [
+            "¡Qué espectáculo! Casi me tiembla la armadura. De "
+            "emoción, que quede claro.",
+
+            "Tu fuego es digno de una canción. Que alguien la escriba. Yo "
+            "no, que estoy ocupado vigilando.",
+        ],
+    },
+
+    {
+        "id": "o_cofres",
+        "titulo": "Saqueador de tesoros",
+        "tipo": "contar",
+        "stat": "chests_opened",
+        "cantidad": 6,
+        "monedas": 220,
+        "oferta": [
+            "Los tesoros de la cueva no se van a abrir solos. Abre 6 "
+            "cofres. Seis. Y que ninguno te muerda.",
+
+            "Mi regla de oro: abrir cofres con la mano... de otro. Pero tú "
+            "sí que puedes. Eres joven y de dedos rápidos.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} cofres. Faltan {falta}. La "
+            "fortuna favorece a los audaces. Y a los que mandan a otros.",
+
+            "¡Más cofres! Faltan {falta}. Yo cubro tu retaguardia. A una "
+            "distancia muy prudente.",
+        ],
+        "gracias": [
+            "¡Seis cofres! Seguro encontraste mucho más que yo. Que no "
+            "he buscado. Porque no era necesario.",
+
+            "Toma tu paga, saqueador. Y no le cuentes a nadie que te "
+            "mandé yo. Quedaría como... delegar.",
+        ],
+    },
+
+    {
+        "id": "o_polvora",
+        "titulo": "Pólvora para el asalto",
+        "tipo": "entregar",
+        "item": "polvora",
+        "cantidad": 3,
+        "monedas": 260,
+        "oferta": [
+            "Todo buen asalto necesita un buen estruendo. Tráeme 3 "
+            "pólvoras. Para estudiarlas. Con fines estratégicos.",
+
+            "Y que no las toque el fuego antes de entregármelas. A mí "
+            "me da igual, pero a ti no.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total} pólvoras. Faltan {falta}. "
+            "¡Ojo con el fuego! Lo digo por ti. Y por mi armadura.",
+
+            "Pólvora, pólvora... Faltan {falta}. Cuanto más fuerte el "
+            "estruendo, más lejos de mí queda el peligro.",
+        ],
+        "gracias": [
+            "¡Excelente! Con esto armaré una estrategia magnífica. "
+            "Ya se me ocurrirá. Siempre se me ocurre antes de que sea "
+            "tarde. Casi siempre.",
+
+            "Aquí tienes tus monedas, guerrero en ascenso.",
+        ],
+    },
+
+    {
+        "id": "o_kills_60",
+        "titulo": "Sesenta bajas",
+        "tipo": "contar",
+        "stat": "kills",
+        "cantidad": 60,
+        "monedas": 320,
+        "oferta": [
+            "Ahora lo difícil de verdad: derrota a 60 enemigos. Sesenta. "
+            "Un ejército entero. Mi sueño dorado.",
+
+            "Si tienes miedo, respira hondo. Si sigue el miedo, corre. "
+            "Pero corre hacia adelante. Mejor... corre hacia ellos.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total}. Faltan {falta}. Cada baja suma. "
+            "Cada baja es un paso hacia la leyenda. Mi leyenda también, "
+            "por añadidura.",
+
+            "No te rindas: faltan {falta}. Yo contaría contigo, pero "
+            "tengo la guardia.",
+        ],
+        "gracias": [
+            "¡Sesenta! ¡Eres una máquina de combate! Mi segunda máquina "
+            "favorita, después de la que hace gelatinas.",
+
+            "Mereces cada moneda. Y un aplauso. Aplaudo sin que se "
+            "oiga, para no espantar a las arañas.",
+        ],
+    },
+
+    {
+        "id": "o_pocion_ira",
+        "titulo": "Pociones de ira",
+        "tipo": "entregar",
+        "item": "pocion_ira",
+        "cantidad": 2,
+        "monedas": 380,
+        "oferta": [
+            "Un guerrero necesita ira. Tráeme 2 pociones de ira. Para "
+            "mi colección. No para beberlas. No las necesito. No.",
+
+            "Se dice que dan fuerza descomunal. No lo sé de primera mano. "
+            "Pregúntale a un amigo. Que no existe.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total}. Faltan {falta}. ¡Tráelas rápido, "
+            "que se me acaba la paciencia! Y la ira.",
+
+            "Pociones, pociones... Faltan {falta}. Ya estoy un poco "
+            "enojado. Practico para el combate.",
+        ],
+        "gracias": [
+            "¡Maravilloso! Las guardaré con mucho cuidado. En un lugar "
+            "seguro. Lejos de mi vista. Por precaución.",
+
+            "Aquí tienes tu paga. Bien ganada y bien cobrada.",
+        ],
+    },
+
+    {
+        "id": "o_hongos",
+        "titulo": "Provisiones del guerrero",
+        "tipo": "entregar",
+        "item": "hongo_amarillo",
+        "cantidad": 3,
+        "monedas": 340,
+        "oferta": [
+            "Todo guerrero necesita buenas provisiones. Tráeme 3 hongos "
+            "amarillos. Dicen que dan valor. Yo no lo necesito, claro. Es "
+            "para mi colección.",
+
+            "No se los ofrezcas a Tumbaldo, que se los come. Yo los "
+            "guardo. En lugar seguro. Y a la vista.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total} hongos amarillos. Faltan {falta}. "
+            "Que no se te pierdan por el camino.",
+
+            "Hongos, hongos... Faltan {falta}. Mi valentía no se "
+            "alimenta sola.",
+        ],
+        "gracias": [
+            "¡Hongos amarillos! Mmm... huelen a coraje. O a hongo. Es lo "
+            "mismo.",
+
+            "Aquí tienes tus monedas. Y un consejo: nunca dejes la "
+            "espada lejos. Yo sí la dejo, pero eso es otra historia.",
+        ],
+    },
+
+    # ---- las 3 ultimas: monedas de gelea (hay que fabricarlas en la maquina)
+
+    {
+        "id": "o_gel_3",
+        "titulo": "Moneda de slime I",
+        "tipo": "entregar_gel",
+        "cantidad": 3,
+        "monedas": 500,
+        "oferta": [
+            "Ahora viene lo serio: monedas de slime. Tráeme 3 monedas "
+            "de gelea. Se hacen en la máquina de gelea con la gelatina "
+            "de los slimes. Paciencia, que tardan.",
+
+            "Las monedas de gelea son raras y valiosas. Los guerreros "
+            "de verdad las coleccionan. Yo, por ejemplo, tengo cero. "
+            "Por eso las pido.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "La máquina trabaja sola mientras tú peleas.",
+
+            "Monedas de slime, monedas de slime... Faltan {falta}. "
+            "Recuerda: las pides con la gelatina que sueltan los slimes.",
+        ],
+        "gracias": [
+            "¡Tres monedas de slime! Mira cómo brillan. Casi tanto como "
+            "mi armadura. Casi.",
+
+            "Toma tus monedas de oro. Te las has ganado a pulso, y con "
+            "mucha gelatina.",
+        ],
+    },
+
+    {
+        "id": "o_gel_5",
+        "titulo": "Moneda de slime II",
+        "tipo": "entregar_gel",
+        "cantidad": 5,
+        "monedas": 750,
+        "oferta": [
+            "Sigues con ganas, ¿eh? Ahora quiero 5 monedas de gelea. "
+            "Cinco. Más gelatina, más máquina, más paciencia.",
+
+            "Es el trabajo de un verdadero guerrero. Y de un buen "
+            "ayudante de la máquina. Pero sobre todo de un guerrero.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "No malgastes ninguna en el yunque... si puedes evitarlo.",
+
+            "Faltan {falta}. Cuantas más gelatinas derrotes, más monedas "
+            "tendrás. Es matemática de guerrero.",
+        ],
+        "gracias": [
+            "¡Cinco monedas de slime! Me siento con ganas de cantar. "
+            "No lo haré. La armadura se oye demasiado.",
+
+            "Aquí tienes tu paga. Y mi respeto, que vale más que el oro. "
+            "Un poco menos, pero vale.",
+        ],
+    },
+
+    {
+        "id": "o_gel_8",
+        "titulo": "El tributo final",
+        "tipo": "entregar_gel",
+        "cantidad": 8,
+        "monedas": 1200,
+        "items": {"ganzua": 2},
+        "oferta": [
+            "La última prueba: 8 monedas de gelea. Ocho. El tributo "
+            "final. Quien lo cumple es un guerrero legendario. O muy "
+            "terco. Es casi lo mismo.",
+
+            "Nadie lo ha logrado, que yo sepa. Tampoco lo he intentado, "
+            "pero es un detalle. Hazlo y te pago como a un héroe.",
+        ],
+        "recordatorio": [
+            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "El tributo final no se cumple en un día. Ni en dos.",
+
+            "Faltan {falta}. Paciencia, coraje y mucha gelatina. Las "
+            "tres cosas que un guerrero necesita. Y una armadura.",
+        ],
+        "gracias": [
+            "¡Lo lograste! ¡El tributo final! Esto merece una canción. "
+            "Y un banquete. Y un descanso.",
+
+            "Toma tu premio, héroe. Y recuerda que Ostragar siempre "
+            "estuvo a tu lado. Mirando. Con admiración. Desde la "
+            "distancia.",
+        ],
+    },
+]
+
+
+def make_ostragar_book(saved=None):
+    """Libro de misiones de Ostragar (se guarda como \"quests_ostragar\")."""
+
+    return QuestBook(
+        saved,
+        quests=OSTRAGAR_QUESTS,
+        intro=OSTRAGAR_INTRO,
+        final=OSTRAGAR_FINAL,
+        name="Ostragar",
+    )

@@ -6,6 +6,7 @@ import pygame
 from pathlib import Path
 
 from world.lights import light_stats
+from core.audio_manager import audio
 
 HUD_DIR = (
     Path(__file__).resolve().parent.parent
@@ -125,6 +126,62 @@ def tick_expiry(items, dt, fx=None):
             fx.poof(*it.rect.center)
 
     return removed
+
+
+# ---- cosas solidas contra las que los items rebotan -----------------------
+# El juego (states/new_game.py) les pasa cada cuadro los cuerpos de los NPCs
+# (rects del mundo) y una funcion que dice si un lugar es caminable (paredes,
+# puertas...). Un item que vuela (soltado, drop de enemigo, cofre, tienda...)
+# que choca con uno de esos cuerpos no lo atraviesa: rebota hacia afuera.
+_SOLIDS = []
+_WALKABLE = [None]
+MAX_BOUNCES = 2
+
+
+def set_item_solids(rects):
+    """Cuerpos (pygame.Rect del mundo) que frenan y hacen rebotar a los items."""
+
+    _SOLIDS[:] = list(rects)
+
+
+def set_item_walkable(fn):
+    """fn(rect) -> True si el item puede estar ahi (no es pared)."""
+
+    _WALKABLE[0] = fn
+
+
+def item_blocked(x, y, size):
+    """El rect solido que toca un item de `size` centrado en (x, y), o None."""
+
+    pad = size * 0.8
+
+    for box in _SOLIDS:
+
+        if box.inflate(pad, pad).collidepoint(x, y):
+            return box
+
+    return None
+
+
+def _free_spot(x, y, size):
+    """True si un item de `size` puede quedar en (x, y)."""
+
+    if item_blocked(x, y, size) is not None:
+        return False
+
+    walk = _WALKABLE[0]
+
+    if walk is not None:
+
+        probe = pygame.Rect(0, 0, int(size), int(size))
+        probe.center = (int(x), int(y))
+
+        try:
+            return bool(walk(probe))
+        except Exception:
+            return True
+
+    return True
 
 
 def _blink_hidden(item):
@@ -355,6 +412,14 @@ def load_spawn_zones():
     return zones if isinstance(zones, list) else []
 
 
+# Tamano (en el mundo) de los items que no usan el de 16: los hongos tienen el
+# dibujo lleno hasta el borde y se veian enormes al lado de una moneda.
+ITEM_WORLD_SIZE = {
+    "hongo_azul": 12,
+    "hongo_amarillo": 12,
+}
+
+
 class WorldItem(MatchItem):
 
     WORLD_SIZE = 16
@@ -366,6 +431,13 @@ class WorldItem(MatchItem):
         self.item_id = item_id
 
         self.spawn_id = spawn_id
+
+        size = ITEM_WORLD_SIZE.get(item_id)
+
+        if size:
+            self.WORLD_SIZE = size
+            self.rect = pygame.Rect(0, 0, size, size)
+            self.rect.center = (x, y)
 
         icon = load_icon(item_id)
 
@@ -390,12 +462,15 @@ class WorldItem(MatchItem):
         self._lift = 0.0
 
     def start_fly(self, src, dst, delay=0.0, height=14.0, duration=0.45,
-                  fancy=False):
+                  fancy=False, toss=False):
         """Hace volar el objeto de src a dst.
 
         fancy=True (lo usa el vendedor): sale disparado y frena al caer,
         gira, "pega un salto" de tamano, deja estela, tiene sombra en el
         piso y rebota aplastandose al caer.
+
+        toss=True (lo que soltas con Q): sale en arco girando, con sombra en
+        el piso, y al caer da saltitos y se aplasta.
         """
 
         self.fly = {
@@ -406,8 +481,15 @@ class WorldItem(MatchItem):
             "dur": duration,
             "h": height,
             "fancy": fancy,
+            "toss": toss,
             "spin": random.choice((-1, 1)) * random.uniform(420, 900),
             "trail": [],
+            "bounces": 0,
+            # si nace adentro de un solido no choca con el (para no trabarse)
+            "inside": item_blocked(
+                src[0], src[1], self.rect.w
+            ) is not None,
+            "pos": (float(src[0]), float(src[1])),
         }
 
         self.rect.center = (round(src[0]), round(src[1]))
@@ -431,9 +513,14 @@ class WorldItem(MatchItem):
             self.fly = None
             self._lift = 0.0
 
-            if f.get("fancy") or getattr(self, "sparkle", False):
+            hop = bool(
+                f.get("fancy") or f.get("toss") or f.get("bounces", 0)
+            )
+
+            if hop or getattr(self, "sparkle", False):
                 self._land_ms = pygame.time.get_ticks()
-                self._land_fancy = bool(f.get("fancy"))
+                self._land_fancy = hop
+                self._land_amp = 7.0 if f.get("fancy") else 4.5
 
             return
 
@@ -448,6 +535,27 @@ class WorldItem(MatchItem):
         x = f["src"][0] + (f["dst"][0] - f["src"][0]) * te
         y = f["src"][1] + (f["dst"][1] - f["src"][1]) * te
 
+        # ---- choque con un NPC: no lo atraviesa, rebota hacia afuera
+        if (
+            not f.get("inside")
+            and "src" in f and "dur" in f and "h" in f
+        ):
+
+            hit = item_blocked(x, y, self.rect.w)
+
+            if hit is not None:
+
+                if f.get("bounces", 0) < MAX_BOUNCES:
+                    self._bounce(f, hit)
+                else:
+                    # ya rebote lo que podia: se queda donde esta, no entra
+                    f["dst"] = f.get("pos", f["src"])
+                    f["t"] = 1.0
+
+                return
+
+        f["pos"] = (x, y)
+
         self.rect.center = (round(x), round(y))
 
         self._lift = f["h"] * 4 * t * (1 - t)
@@ -461,12 +569,109 @@ class WorldItem(MatchItem):
             if len(trail) > 4:
                 del trail[0]
 
+    def _bounce(self, f, hit):
+        """Rebota contra `hit`: vuelve a salir desde donde estaba, hacia
+        afuera del solido, con un saltito mas corto."""
+
+        px, py = f.get("pos", (self.rect.centerx, self.rect.centery))
+
+        away = pygame.Vector2(px - hit.centerx, py - hit.centery)
+
+        if away.length() < 0.01:
+            away = pygame.Vector2(
+                random.uniform(-1, 1), random.uniform(-1, 1)
+            )
+
+            if away.length() < 0.01:
+                away = pygame.Vector2(0, 1)
+
+        away = away.normalize()
+
+        dist = random.uniform(9.0, 14.0)
+
+        size = self.rect.w
+        dest = (px, py)
+
+        # primero derecho hacia afuera; si ahi hay pared, un poco de costado
+        for turn in (0, 40, -40, 80, -80, 130, -130):
+
+            d = away.rotate(turn)
+            cand = (px + d.x * dist, py + d.y * dist)
+
+            if _free_spot(cand[0], cand[1], size):
+                dest = cand
+                break
+
+        f["src"] = (px, py)
+        f["dst"] = dest
+        f["t"] = 0.0
+        f["dur"] = 0.26
+        f["h"] = 7.0
+        f["bounces"] = f.get("bounces", 0) + 1
+        f["fancy"] = False
+        f["toss"] = True
+        f["trail"] = []
+        f["pos"] = (px, py)
+
+        self.rect.center = (round(px), round(py))
+
+        try:
+            audio.play("hit_wood", 0.55)
+        except Exception:
+            pass
+
     def is_near(self, player):
 
         if self.fly is not None or is_vanishing(self):
             return False
 
         return super().is_near(player)
+
+    def _draw_toss(self, screen, camera, f):
+        """Item soltado en el aire: arco, vueltas suaves y sombra en el piso."""
+
+        sprite = self._get_sprite(camera.zoom)
+
+        t = f["t"]
+        zoom = camera.zoom
+
+        k = min(1.0, self._lift / 14.0)
+
+        sw = max(4, int(sprite.get_width() * (0.62 - 0.22 * k)))
+        shadow = pygame.Surface((sw, max(2, sw // 3)), pygame.SRCALPHA)
+
+        pygame.draw.ellipse(
+            shadow, (0, 0, 0, int(95 - 45 * k)), shadow.get_rect()
+        )
+
+        ground = camera.apply(self.rect)
+
+        screen.blit(
+            shadow,
+            shadow.get_rect(center=(
+                ground.centerx,
+                ground.centery + int(sprite.get_height() * 0.30)
+            ))
+        )
+
+        pop = 1.0 + 0.14 * math.sin(math.pi * t)
+
+        w = max(2, int(sprite.get_width() * pop))
+        h = max(2, int(sprite.get_height() * pop))
+
+        spr = pygame.transform.smoothscale(sprite, (w, h))
+
+        angle = f["spin"] * 0.55 * (1.0 - (1.0 - t) ** 2.0)
+
+        spr = pygame.transform.rotozoom(spr, angle, 1.0)
+
+        screen.blit(
+            spr,
+            spr.get_rect(center=(
+                ground.centerx,
+                ground.centery - int(self._lift * zoom)
+            ))
+        )
 
     def _draw_fancy_flight(self, screen, camera, f):
 
@@ -576,6 +781,10 @@ class WorldItem(MatchItem):
             self._draw_fancy_flight(screen, camera, f)
             return
 
+        if f is not None and f.get("toss") and "spin" in f:
+            self._draw_toss(screen, camera, f)
+            return
+
         sprite = self._get_sprite(camera.zoom)
 
         dest = camera.apply(self.rect)
@@ -594,7 +803,8 @@ class WorldItem(MatchItem):
 
                 fade = 1 - b / 0.55
 
-                lift_w = 7.0 * abs(math.sin(b * math.pi * 3.0)) * fade
+                amp = getattr(self, "_land_amp", 7.0)
+                lift_w = amp * abs(math.sin(b * math.pi * 3.0)) * fade
 
                 if getattr(self, "_land_fancy", False):
                     # se aplasta cada vez que toca el piso
@@ -657,6 +867,8 @@ class LightItem(MatchItem):
     start_fly = WorldItem.start_fly
     update_fly = WorldItem.update_fly
     _draw_fancy_flight = WorldItem._draw_fancy_flight
+    _draw_toss = WorldItem._draw_toss
+    _bounce = WorldItem._bounce
     draw = WorldItem.draw
     _draw_vanish = WorldItem._draw_vanish
 
