@@ -96,6 +96,8 @@ from ui.guide import Guide
 from ui.Zone_banner import ZoneBanner
 from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
+from ui.npc_dialog import NPCDialog, NPC_DIALOGS
+from world.npcs import make_npcs
 from ui.objectives import Objectives
 from states.pause_menu import PauseMenu
 from states.enemy_enciclopedia import EnemyEncyclopedia
@@ -475,6 +477,9 @@ class NewGame:
         self.minigame_chest = None
 
         self.shopkeeper = Shopkeeper()
+
+        # guerrero y viejo enano de la sala central del mapa 1 (world/npcs.py)
+        self.npcs = make_npcs()
         self.catalog = load_catalog()
         self.shop_prices = price_table(self.catalog)
         self.shop = None
@@ -4643,6 +4648,38 @@ class NewGame:
             pages=pages
         )
 
+    def _npc_in_reach(self):
+        """El guerrero o el enano a los que se les puede hablar ahora."""
+
+        for npc in self.npcs:
+
+            if npc.can_talk(self.player):
+                return npc
+
+        return None
+
+    def _talk_to_npc(self, npc):
+        """La primera vez cuentan un poquito; despues una frase suelta."""
+
+        if npc.met:
+
+            lines = NPC_DIALOGS[npc.key]["repeat"]
+            pages = [lines[npc.repeat_i % len(lines)]]
+            npc.repeat_i += 1
+
+        else:
+
+            npc.met = True
+            pages = None       # usa las paginas de intro del NPC
+
+        audio.play(NPC_DIALOGS[npc.key]["greet"])
+
+        self.tutorial = NPCDialog(
+            (self.width, self.height),
+            npc.key,
+            pages=pages
+        )
+
     def _after_dialog(self, closed):
         """Cuando termina la charla del vendedor, se abre la tienda."""
 
@@ -6499,6 +6536,16 @@ class NewGame:
 
                     return None
 
+                if self._m1_here() and self.tutorial is None:
+
+                    npc = self._npc_in_reach()
+
+                    if npc is not None:
+
+                        self._talk_to_npc(npc)
+
+                        return None
+
                 chest = self._chest_in_reach()
 
                 if chest is not None:
@@ -7111,6 +7158,11 @@ class NewGame:
         if self.farolero is not None and self.farolero.visible:
             self.collision_map.dynamic_blockers.append(self.farolero.hitbox())
 
+        # el guerrero y el enano (sala central del mapa 1) tambien son solidos
+        if self._m1_here():
+            for npc in self.npcs:
+                self.collision_map.dynamic_blockers.append(npc.hitbox())
+
         # el Farolero tambien es solido mientras dura la escena del rescate
         if self.map2_rescue is not None:
 
@@ -7225,6 +7277,9 @@ class NewGame:
 
         if self._m1_here():
             self.shopkeeper.update(dt, self.player)
+
+            for npc in self.npcs:
+                npc.update(dt, self.player)
 
         self._update_drop_hold(dt)
 
@@ -7891,6 +7946,12 @@ class NewGame:
         if self._m1_here():
             self.shopkeeper.draw(self.screen, self.camera)
 
+        # guerrero y enano: los que estan mas arriba que el jugador van detras
+        if self._m1_here():
+            for npc in self.npcs:
+                if npc.y <= self.player.rect.bottom:
+                    npc.draw(self.screen, self.camera)
+
         for dummy in (self.dummies if self._m1_here() else []):
             dummy.draw(self.screen, self.camera)
 
@@ -7934,6 +7995,11 @@ class NewGame:
         self.held_item.draw(
             self.screen, self.camera, self.player, held_id, behind=False
         )
+
+        if self._m1_here():
+            for npc in self.npcs:
+                if npc.y > self.player.rect.bottom:
+                    npc.draw(self.screen, self.camera)
 
         if in_map2:
             # velo de agua en las piernas y gotas en el aire
@@ -8184,6 +8250,17 @@ class NewGame:
             and self.shopkeeper.can_talk(self.player)
         ):
             self.shopkeeper.draw_prompt(self.screen, self.camera)
+
+        if (
+            self.state == "playing"
+            and self.shop is None
+            and self.tutorial is None
+            and self._m1_here()
+        ):
+            near_npc = self._npc_in_reach()
+
+            if near_npc is not None:
+                near_npc.draw_prompt(self.screen, self.camera)
 
         if (
             self.state == "playing"

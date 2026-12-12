@@ -80,6 +80,15 @@ SOUNDS = {
     "tonto_a":        (0.34, 0.0),
     "tonto_b":        (0.34, 0.0),
     "tonto_c":        (0.34, 0.0),
+    # voces de los NPCs de la sala central (tools/make_npc_voices.py)
+    "guerrero_a":     (0.42, 0.0),
+    "guerrero_b":     (0.42, 0.0),
+    "guerrero_c":     (0.42, 0.0),
+    "enano_a":        (0.30, 0.0),
+    "enano_b":        (0.30, 0.0),
+    "enano_c":        (0.30, 0.0),
+    "guerrero_saludo": (0.45, 0.30),
+    "enano_saludo":   (0.40, 0.30),
     # voces de los jefes (tools/make_boss_voices.py)
     "golem_a":        (0.55, 0.0),
     "golem_b":        (0.55, 0.0),
