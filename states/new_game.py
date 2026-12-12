@@ -98,6 +98,7 @@ from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
 from ui.npc_dialog import NPCDialog, NPC_DIALOGS
 from world.npcs import make_npcs
+from world.quests import QuestBook, NPC_KEY as QUEST_NPC
 from ui.objectives import Objectives
 from states.pause_menu import PauseMenu
 from states.enemy_enciclopedia import EnemyEncyclopedia
@@ -480,6 +481,10 @@ class NewGame:
 
         # guerrero y viejo enano de la sala central del mapa 1 (world/npcs.py)
         self.npcs = make_npcs()
+
+        # misiones de Tumbaldo, el viejo enano (world/quests.py)
+        self.quests = QuestBook(self.save_data.get("quests"))
+
         self.catalog = load_catalog()
         self.shop_prices = price_table(self.catalog)
         self.shop = None
@@ -1695,6 +1700,12 @@ class NewGame:
     def count_stat(self, name, amount=1):
 
         self.stats[name] = self.stats.get(name, 0) + amount
+
+        # misiones de Tumbaldo: avisa cuando una queda lista
+        quests = getattr(self, "quests", None)
+
+        if quests is not None:
+            quests.check_ready(self)
 
     def _build_objectives(self):
 
@@ -4659,7 +4670,27 @@ class NewGame:
         return None
 
     def _talk_to_npc(self, npc):
-        """La primera vez cuentan un poquito; despues una frase suelta."""
+        """La primera vez cuentan un poquito; despues una frase suelta.
+        Tumbaldo (el viejo) ademas da misiones."""
+
+        if npc.key == QUEST_NPC:
+
+            npc.met = True
+
+            pages, on_close = self.quests.talk(self)
+
+            audio.play(NPC_DIALOGS[npc.key]["greet"])
+
+            self.tutorial = NPCDialog(
+                (self.width, self.height),
+                npc.key,
+                pages=pages
+            )
+
+            # lo que pasa al terminar de hablar (aceptar / cobrar la mision)
+            self.tutorial.on_close = on_close
+
+            return
 
         if npc.met:
 
@@ -4685,6 +4716,14 @@ class NewGame:
 
         if isinstance(closed, ShopkeeperDialog):
             self._open_shop()
+
+        # misiones de Tumbaldo: aceptar o cobrar al cerrar el panel
+        on_close = getattr(closed, "on_close", None)
+
+        if on_close is not None:
+            closed.on_close = None
+            on_close()
+            self._save()
 
         if self.map2_scene is not None:
 
@@ -5185,6 +5224,8 @@ class NewGame:
             "placeables": self.placeables.save_data(),
 
             "yunque": self.anvil.save(),
+
+            "quests": self.quests.save_data(),
 
             "enemies_seen": sorted(self.discovered_enemies),
             "enemies_claimed": sorted(self.claimed_enemies),
@@ -7279,7 +7320,15 @@ class NewGame:
             self.shopkeeper.update(dt, self.player)
 
             for npc in self.npcs:
+
                 npc.update(dt, self.player)
+
+                # "!" / "?" de las misiones (se esconde cuando le puedes hablar)
+                if npc.key == QUEST_NPC:
+                    npc.marker = (
+                        None if npc.can_talk(self.player)
+                        else self.quests.marker(self)
+                    )
 
         self._update_drop_hold(dt)
 
@@ -8030,6 +8079,16 @@ class NewGame:
 
         if self._m1_here():
             sources.extend(self.placeables.light_sources())
+
+        # el viejo y el encapuchado alumbran (world/npcs.py: "light")
+        if self._m1_here():
+
+            for npc in self.npcs:
+
+                src = npc.light_source(self.camera.zoom)
+
+                if src is not None:
+                    sources.append(src)
 
         if self.has_match:
 

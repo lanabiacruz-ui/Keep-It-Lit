@@ -21,6 +21,7 @@ NPC_DIALOGS = {
     "guerrero": {
         "name": "Ostragar",
         "greet": "guerrero_saludo",
+        "sprite": "encapuchado",      # el guerrero usa los dibujos del encapuchado
         "char_height": 230,
         "type_speed": 46.0,
         "blips": ("guerrero_a", "guerrero_b", "guerrero_c"),
@@ -73,26 +74,21 @@ NPC_DIALOGS = {
         "char_height": 150,
         "type_speed": 38.0,
         "blips": ("enano_a", "enano_b", "enano_c"),
-        # Tumbaldo: viejo gruñon y olvidadizo, obsesionado con los
-        # hongos, que se queja de las rodillas y te dice "mocoso".
+        # Tumbaldo: viejo cascarrabias de buen corazon, olvidadizo, obsesionado
+        # con los hongos y con sus rodillas. Da misiones (world/quests.py):
+        # lo que dice al hablarle sale de ahi; "intro" y "repeat" quedan como
+        # respaldo por si algo falla.
         "intro": [
-            "Mmm... ¿y tú quién eres, mocoso? Tumbaldo me llamo. O Tumbaro. "
-            "O Tumbado. Algo con \"Tum\", seguro.",
+            "¡Ah, una cara nueva! Pasa, pasa. Soy Tumbaldo. O Tumbaro. "
+            "Algo con \"Tum\", seguro.",
 
             "Llevo más años aquí que piedras tiene esta cueva, y mis "
             "rodillas lo saben. ¡Crujen más que la puerta del fondo!",
-
-            "Lo único bueno de este lugar son los hongos. ¿Azul? Dulce. "
-            "¿Amarillo? Ni lo huelas. ¿Rojo? ...a ese lo olvidé. Pero era "
-            "importante.",
         ],
         "repeat": [
-            "¿Aún por aquí, mocoso? Mis rodillas ya me avisaron que "
-            "llegabas.",
-            "¿Tienes hongos? Es una pregunta... no te estoy pidiendo "
-            "nada. Aún.",
-            "Hablaba de algo importante... ¿qué era? Bah. Seguro que "
-            "eran los hongos.",
+            "¡Mi mejor cliente! Bueno, el único. Pero el mejor.",
+            "Hablaba de algo importante... ¿qué era? Seguro eran los "
+            "hongos.",
             "En mis tiempos todo era más oscuro. Y más barato.",
         ],
         "theme": dict(
@@ -140,7 +136,9 @@ class NPCDialog(Tutorial):
 
     def _source_character(self):
 
-        path = NPC_DIR / f"{self.npc_key}_down.png"
+        sprite = NPC_DIALOGS[self.npc_key].get("sprite", self.npc_key)
+
+        path = NPC_DIR / f"{sprite}_down.png"
 
         try:
             image = pygame.image.load(str(path)).convert_alpha()
