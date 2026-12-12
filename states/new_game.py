@@ -953,6 +953,10 @@ class NewGame:
         self.anvil = yunque.AnvilState(self.save_data.get("yunque"))
 
         self.debug_items = False
+
+        # F2: oculta/muestra la flecha de punteria que sale al lado del
+        # jugador (ui/aim_arrow.py)
+        self.hide_aim_arrow = False
         self._font_cache = {}
 
         self.speed_timer = 0.0
@@ -6275,7 +6279,11 @@ class NewGame:
                 and trucos_activados()
             )
 
-            if event.key == pygame.K_F3:
+            if event.key == pygame.K_F2:
+
+                self.hide_aim_arrow = not self.hide_aim_arrow
+
+            elif event.key == pygame.K_F3:
 
                 self.debug_items = not self.debug_items
 
@@ -6526,7 +6534,8 @@ class NewGame:
         """(mostrar, modo, lista) para la flecha de punteria."""
 
         if (
-            self.state != "playing"
+            self.hide_aim_arrow
+            or self.state != "playing"
             or not self.has_match
             or self.player.grabbed
             or self.shop is not None
