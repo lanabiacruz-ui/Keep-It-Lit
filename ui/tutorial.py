@@ -27,6 +27,29 @@ HELPER_NAME = "Cenizo"
 ASK_MARK = "@pedir_nombre@"
 
 CHARACTER_IMAGE = "botayuda.png"
+
+# ----------------------------------------------------------------------
+# BOCA QUE SE MUEVE CUANDO HABLA (dibujada por vos)
+#
+# Cada personaje puede tener imagenes de "boca abierta". El juego las busca
+# AL LADO de la imagen del personaje, con este nombre:
+#
+#     botayuda.png          ->  botayuda_boca.png   (boca abierta)
+#                               botayuda_boca2.png  (otra boca, opcional)
+#                               botayuda_boca3.png  ... hasta _boca6
+#
+# Reglas para dibujarlas:
+#   - mismo tamaño de lienzo que la imagen original (se dibuja encima de ella)
+#   - es el personaje COMPLETO con la boca abierta (o la forma que quieras)
+#   - la imagen original es la boca CERRADA (reposo)
+#
+# Mientras el texto se escribe, la boca alterna entre cerrada y abierta (si hay
+# varias abiertas, las va rotando); en las pausas y al terminar queda cerrada.
+# Si no existe ninguna imagen _boca, todo funciona igual que antes.
+# ----------------------------------------------------------------------
+
+MOUTH_EVERY = 5        # cada cuantas letras cambia la boca (5 = unas 9 veces/s)
+MOUTH_MAX_FRAMES = 6   # _boca, _boca2 ... _boca6
 FRAME_IMAGE = "texto.png"
 
 # None = se recorta solo al borde visible de la imagen
@@ -359,7 +382,7 @@ class Tutorial:
 
         self.sparks = []
 
-        char = self._source_character()
+        char = self._tracked_source_character()
         frame = self._load_cropped(FRAME_IMAGE, FRAME_CROP)
 
         if frame is None:
@@ -389,6 +412,10 @@ class Tutorial:
             self.frame,
             t["frame_border"], t["frame_fill"], t["frame_fill_alpha"]
         )
+
+        # bocas abiertas dibujadas por vos (ver arriba); [] si no hay
+        self._char_orig = self.character
+        self.mouth_open = self._load_mouth_frames(char_height)
 
         self.char_rect = self.character.get_rect(
             bottomright=(self.width - margin, self.height - margin)
@@ -430,6 +457,157 @@ class Tutorial:
             char = self._fallback_character(319)
 
         return char
+
+    def _tracked_source_character(self):
+        """Igual que _source_character(), pero ademas anota que archivo se
+        cargo (self._char_src_path) para buscar al lado las bocas _boca."""
+
+        loaded = []
+        real = pygame.image.load
+
+        def spy(*args, **kwargs):
+
+            surf = real(*args, **kwargs)
+
+            if args:
+                loaded.append(Path(str(args[0])))
+
+            return surf
+
+        pygame.image.load = spy
+
+        try:
+            char = self._source_character()
+        finally:
+            pygame.image.load = real
+
+        self._char_src_path = loaded[-1] if loaded else None
+
+        return char
+
+    def _mouth_area(self, base):
+        """El mismo recorte que se le hizo a la imagen del personaje."""
+
+        img = base
+
+        frame = getattr(self, "PORTRAIT_FRAME", None)
+
+        if frame is not None:
+
+            img = base.subsurface(
+                pygame.Rect(0, 0, frame[0], frame[1]).clip(base.get_rect())
+            )
+
+        if (
+            CHARACTER_CROP is not None
+            and self._char_src_path is not None
+            and self._char_src_path.name == CHARACTER_IMAGE
+        ):
+            area = CHARACTER_CROP.clip(base.get_rect())
+        else:
+            area = img.get_bounding_rect()
+
+        if area.width <= 0 or area.height <= 0:
+            return None
+
+        return area
+
+    def _load_mouth_frames(self, char_height):
+        """Imagenes de boca abierta junto a la del personaje (puede no haber)."""
+
+        path = getattr(self, "_char_src_path", None)
+
+        if path is None:
+            return []
+
+        try:
+            base = pygame.image.load(str(path)).convert_alpha()
+        except (pygame.error, OSError):
+            return []
+
+        area = self._mouth_area(base)
+
+        if area is None:
+            return []
+
+        frames = []
+
+        for n in range(1, MOUTH_MAX_FRAMES + 1):
+
+            suffix = "_boca" if n == 1 else f"_boca{n}"
+
+            mouth_path = path.with_name(path.stem + suffix + path.suffix)
+
+            if not mouth_path.exists():
+                continue
+
+            try:
+                img = pygame.image.load(str(mouth_path)).convert_alpha()
+            except (pygame.error, OSError):
+                print(f"[tutorial] No se pudo cargar {mouth_path.name}")
+                continue
+
+            if img.get_size() != base.get_size():
+                print(
+                    f"[tutorial] {mouth_path.name} mide {img.get_size()} y "
+                    f"deberia medir {base.get_size()} como {path.name}: la "
+                    "estiro al tamaño de la original"
+                )
+                img = pygame.transform.smoothscale(img, base.get_size())
+
+            crop = img.subsurface(area.clip(img.get_rect())).copy()
+
+            char = self._scale_character(crop, char_height)
+
+            if self.THEME["name"] == HELPER_NAME:
+                char, _ = self._brighten(char)
+
+            frames.append(char)
+
+        return frames
+
+    def _mouth_reset(self):
+
+        self._mouth_i = None          # None = boca cerrada (la original)
+        self._mouth_next = 0
+
+        # la primera letra ya abre la boca
+        self._talk_count = MOUTH_EVERY - 1
+
+    def _mouth_talk(self):
+        """Se llama por cada letra que sale: abre y cierra la boca."""
+
+        if not self.mouth_open:
+            return
+
+        self._talk_count += 1
+
+        if self._talk_count % MOUTH_EVERY:
+            return
+
+        if self._mouth_i is None:
+
+            self._mouth_i = self._mouth_next % len(self.mouth_open)
+            self._mouth_next += 1
+
+        else:
+            self._mouth_i = None
+
+    def _current_character(self):
+
+        # si un dialogo cambio el dibujo a mano (ej. el jefe que se estira),
+        # se respeta lo que puso
+        if self.character is not self._char_orig:
+            return self.character
+
+        if (
+            self.mouth_open
+            and self._mouth_i is not None
+            and self.phase == "show"
+        ):
+            return self.mouth_open[self._mouth_i % len(self.mouth_open)]
+
+        return self.character
 
     def _scale_character(self, char, char_height):
 
@@ -625,6 +803,7 @@ class Tutorial:
         self.pause = 0.0
         self._blip_count = 0
         self._last_blip = None
+        self._mouth_reset()
 
     def _flat(self):
 
@@ -647,11 +826,16 @@ class Tutorial:
     def _update_typing(self, dt):
 
         if self.phase != "show" or self._typing_done():
+
+            self._mouth_i = None
+
             return
 
         if self.pause > 0.0:
 
             self.pause -= dt
+
+            self._mouth_i = None
 
             return
 
@@ -666,6 +850,8 @@ class Tutorial:
             self.shown += 1
 
             if ch.isalnum():
+
+                self._mouth_talk()
 
                 self._blip_count += 1
 
@@ -1141,7 +1327,7 @@ class Tutorial:
                 )
 
         screen.blit(
-            self.character,
+            self._current_character(),
             self.char_rect.move(dx, bob)
         )
 
