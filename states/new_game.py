@@ -12,6 +12,7 @@ from core.controls import controls, SLOT_ACTIONS
 from core.trucos import trucos_activados
 from core.achievements import achievements
 from core.anti_spam import ClickGuard
+from core.input_buffer import InputBuffer
 from core.Save_manager import (
     save_progress, delete_save, normalize_mode, MODE_HARDCORE
 )
@@ -40,7 +41,7 @@ from world.items import (
     is_vanishing,
     GROUND_LIFETIME
 )
-from world.melee import Melee, TrainingDummy
+from world.melee import Melee, TrainingDummy, AIM_DEADZONE
 from world.fireball import Fireball, FireBurst
 from world.lights import LIGHTS, light_stats
 from world.doors import DoorManager, Door, DOOR_LAYOUT
@@ -246,6 +247,10 @@ FIRE_HEAVY_MULT = 2
 FIRE_HEAVY_COST_MULT = 2.0
 FIRE_HEAVY_COOLDOWN = 0.75
 FIRE_COMBO_WINDOW = 1.0
+
+# Un click un poco antes de que el golpe/disparo este listo no se pierde: queda
+# guardado este tiempo (seg) y sale apenas se puede (ver core/input_buffer.py)
+ATTACK_BUFFER = 0.22
 
 FLASH_EXPAND = 0.18
 FLASH_HOLD = 1.5
@@ -845,6 +850,7 @@ class NewGame:
         self.fire_combo = 0
         self.fire_combo_timer = 0.0
         self._fire_hold = False
+        self.attack_buffer = InputBuffer(ATTACK_BUFFER)
         self.click_guard = ClickGuard()
         self.aim_arrow = AimArrow()
 
@@ -3796,7 +3802,9 @@ class NewGame:
             for a in self.arenas
         )
 
-    def _attack(self):
+    def _attack(self, buffered=False):
+        """`buffered=True` solo cuando viene de un click: si el golpe todavia
+        no esta listo, el click se guarda un instante (ver ATTACK_BUFFER)."""
 
         if self.state != "playing":
             return
@@ -3812,14 +3820,23 @@ class NewGame:
             return
 
         if self._fire_available() and self.attack_mode == "fuego":
-            self._shoot_fireball()
+
+            if not self._shoot_fireball() and buffered:
+                self.attack_buffer.arm()
+
             return
 
         if not self.melee.can_attack():
+
+            if buffered:
+                self.attack_buffer.arm()
+
             return
 
         if not self.melee.start():
             return
+
+        self.attack_buffer.clear()
 
         audio.play("swing")
 
@@ -4275,12 +4292,20 @@ class NewGame:
         px, py = self._attack_pivot()
         mx, my = self._mouse_world()
 
-        angle = math.atan2(my - py, mx - px)
+        # mouse casi encima del personaje: el angulo seria inestable, se usa el
+        # ultimo apuntado
+        if math.hypot(mx - px, my - py) < AIM_DEADZONE:
+            angle = self.melee.aim
+        else:
+            angle = math.atan2(my - py, mx - px)
+
+        # la bola sale a la altura del torso; las paredes estan en el piso
+        ground = max(0.0, self.player.rect.centery - py)
 
         x = px + math.cos(angle) * FIRE_MUZZLE
         y = py + math.sin(angle) * FIRE_MUZZLE
 
-        if not self.collision_map.point_is_walkable(x, y):
+        if not self.collision_map.point_is_walkable(x, y + ground):
             x, y = px, py
 
         self.fire_combo += 1
@@ -4290,8 +4315,10 @@ class NewGame:
         damage = FIRE_DAMAGE * (FIRE_HEAVY_MULT if heavy else 1)
 
         self.fireballs.append(
-            Fireball(x, y, angle, damage, heavy=heavy)
+            Fireball(x, y, angle, damage, heavy=heavy, ground=ground)
         )
+
+        self.attack_buffer.clear()
 
         audio.play("fireball")
 
@@ -4326,6 +4353,33 @@ class NewGame:
             )
 
         return True
+
+    def _update_attack_buffer(self, dt):
+        """Ejecuta el click guardado en cuanto el golpe/disparo esta listo."""
+
+        if not self.attack_buffer.armed:
+            return
+
+        # si dejo de poderse pegar (menu, escena, sin luz...) el click se tira
+        if (
+            self.state != "playing"
+            or self.player.grabbed
+            or not self.has_match
+            or self.shop is not None
+            or self.pause_view is not None
+            or self.tutorial is not None
+            or self.cinematic_lock()
+        ):
+            self.attack_buffer.clear()
+            return
+
+        if self._fire_available() and self.attack_mode == "fuego":
+            ready = self.fire_cooldown <= 0
+        else:
+            ready = self.melee.can_attack()
+
+        if self.attack_buffer.tick(dt, ready):
+            self._attack()
 
     def _update_fireballs(self, dt):
 
@@ -5550,6 +5604,7 @@ class NewGame:
             movement._rest_y = 0.0
 
         self._fire_hold = False
+        self.attack_buffer.clear()
 
     def _begin_death(self):
         """Arranca la secuencia: guarda quien te mato y cuantos faltaban."""
@@ -5962,6 +6017,7 @@ class NewGame:
         if self.state in ("dying", "lost"):
 
             self._fire_hold = False
+            self.attack_buffer.clear()
 
             return None
 
@@ -6650,7 +6706,7 @@ class NewGame:
 
                 self._fire_hold = True
 
-                self._attack()
+                self._attack(buffered=True)
 
         return None
 
@@ -7303,6 +7359,8 @@ class NewGame:
         self._update_fx(dt)
 
         self._update_fireballs(dt)
+
+        self._update_attack_buffer(dt)
 
         self._update_flash(dt)
 

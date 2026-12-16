@@ -56,7 +56,6 @@ SPAWN_TRIES = 40
 ZONE_CHANCE = {
     "central": 0.8,
     "cofres": 0.9,
-    "mapa2": 0.9,
 }
 
 # tope por zona (cuenta cada slime, no cada manada: una manada tiene hasta 4)
@@ -78,14 +77,22 @@ MAP2_NAME = "mapa2"
 # principales (que en el mapa 2 miden 1 * 4/3 = 1.33).
 MAP2_MAIN_VARIANTS = ("normal", "dorado", "brillante")
 MAP2_SIZE_MULT = 4 / 3
-# mapa 2: aparecen mas rapido y puede haber mas a la vez
-MAP2_CHECK_INTERVAL = 1.5
-MAP2_FIRST_CHECK = (0.8, 1.6)
-MAP2_MAX = 12
-# dentro de la luz del jugador (fosforo 100, vela 200, antorcha 250): asi se ven
-MAP2_NEAR_MIN = 95
-MAP2_NEAR_MAX = 190
-# primero prueba spawnear cerca del jugador (para que se vean), despues en cualquier lado
+# mapa 2: el mapa ya viene poblado y los slimes nacen SIEMPRE fuera de la
+# camara, un poco mas alla del borde, para que cuando llegues ya esten ahi.
+# Alrededor de la camara hay una "zona poblada" (la camara + MAP2_ACTIVE_MARGIN
+# por cada lado) y se rellena rapido mientras avanzas; los que quedan muy atras
+# desaparecen para que no ocupen el tope.
+MAP2_CHECK_INTERVAL = 0.25    # cada cuanto revisa si falta gente
+MAP2_GROUPS_PER_CHECK = 2     # manadas nuevas por revision
+MAP2_FIRST_FILL = 14          # manadas que se crean de golpe al entrar al mapa
+MAP2_MAX = 48                 # tope de seguridad: todos los slimes vivos del mapa
+MAP2_HIDE_MARGIN = 70         # nunca nace a menos de esto del borde de la camara
+MAP2_ACTIVE_MARGIN = 0.62     # zona poblada: la camara + esto por cada lado (anchos de pantalla)
+MAP2_KEEP_MARGIN = 0.85       # mas lejos que esto (y sin verse) desaparecen (anchos de pantalla)
+MAP2_SPACING = 0.65           # separacion minima entre manadas, en anchos de pantalla
+                              # (menos = mas slimes por pantalla; mas = mas espaciados).
+                              # Va con la pantalla: en cualquier resolucion se ven parecidos.
+MAP2_SPAWN_TRIES = 80         # puntos que prueba por manada antes de rendirse
 NO_SPAWN_MASK = (
     Path(__file__).resolve().parent.parent
     / "assets"
@@ -576,6 +583,9 @@ class Slime:
 
         self.gone = False
         self.dropped = False
+
+        # lo marca el manager en el mapa 2: mientras se ve en pantalla no se va
+        self.on_screen = False
 
     @property
     def dead(self):
@@ -1092,7 +1102,7 @@ class Slime:
                 > KEEP_DISTANCE
             )
 
-            if far:
+            if far and not self.on_screen:
                 self.gone = True
                 return
 
@@ -1337,6 +1347,10 @@ class SlimeManager:
 
         self._map_name = None
 
+        # el mapa 2 se puebla apenas se entra: leer la mascara del piso ahora
+        # (una sola vez) evita un tiron al cruzar
+        slime_mask._load()
+
     def targets(self):
 
         return [s for s in self.slimes if not s.dead]
@@ -1422,7 +1436,10 @@ class SlimeManager:
                 continue
 
             probe = pygame.Rect(0, 0, pw, ph)
-            probe.center = (int(nx), int(ny))
+
+            # el slime se crea con round(): el probe tiene que usar el mismo,
+            # si no puede quedar 1 px adentro de una pared
+            probe.center = (round(nx), round(ny))
 
             if any(probe.colliderect(r) for r in taken):
                 continue
@@ -1562,25 +1579,112 @@ class SlimeManager:
 
         return random.choices(names, weights=weights, k=1)[0]
 
-    def _try_spawn_map2(self, game):
+    # ---- mapa 2: poblacion fuera de la camara -------------------------------
+    def _map2_regions(self, game):
+        """(vistas, zona_poblada).
 
-        # misma logica que las zonas del mapa 1: tope por zona, chance y
-        # un punto libre al azar (el piso gris oscuro es la zona)
-        alive = sum(1 for s in self.slimes if s.zone == MAP2_NAME)
+        `vistas` son los rectangulos del mundo que la camara muestra o va a
+        mostrar: uno centrado en el jugador con el zoom mas abierto del mapa 2
+        (cubre la intro, el fundido de zoom y la camara que va atrasada) y
+        otro con lo que la camara muestra de verdad ahora.
+        `zona_poblada` es la camara mas un margen: ahi tiene que haber slimes.
+        """
 
-        if alive >= MAP2_MAX:
-            return
-
-        if random.random() > ZONE_CHANCE[MAP2_NAME]:
-            return
-
+        cam = game.camera
         px, py = game.player.rect.center
+
+        zoom = min(float(cam.zoom), float(map2_intro.MAP2_ZOOM))
+
+        around = pygame.Rect(
+            0, 0,
+            int(cam.screen_width / zoom) + 1,
+            int(cam.screen_height / zoom) + 1,
+        )
+        around.center = (int(px), int(py))
+
+        real = pygame.Rect(
+            int(cam.x / cam.zoom),
+            int(cam.y / cam.zoom),
+            int(cam.screen_width / cam.zoom) + 1,
+            int(cam.screen_height / cam.zoom) + 1,
+        )
+
+        m = int(MAP2_ACTIVE_MARGIN * around.width)
+
+        active = around.inflate(m * 2, m * 2)
+
+        return [around, real], active
+
+    def _manage_map2(self, game):
+        """Marca que slimes se ven en pantalla y saca a los que quedaron lejos
+        atras (asi no ocupan el tope y el mapa se vuelve a poblar adelante)."""
+
+        views, _ = self._map2_regions(game)
+
+        seen = [v.inflate(48, 48) for v in views]
+
+        k = int(MAP2_KEEP_MARGIN * views[0].width)
+
+        keep = views[0].inflate(k * 2, k * 2)
+
+        for s in self.slimes:
+
+            if s.zone != MAP2_NAME or s.dead:
+                continue
+
+            s.on_screen = any(r.colliderect(s.rect) for r in seen)
+
+            if not s.on_screen and not keep.collidepoint(
+                int(s.pos.x), int(s.pos.y)
+            ):
+                s.gone = True
+
+    def _spawn_map2_groups(self, game, max_groups):
+        """Crea hasta `max_groups` manadas nuevas FUERA de la camara, donde la
+        zona poblada tenga un hueco vacio. Devuelve cuantas creo."""
 
         w = game.collision_map.world_width
         h = game.collision_map.world_height
 
         if (w, h) != (slime_mask.MASK_W, slime_mask.MASK_H):
-            return
+            return 0
+
+        views, active = self._map2_regions(game)
+
+        hide = [
+            v.inflate(MAP2_HIDE_MARGIN * 2, MAP2_HIDE_MARGIN * 2)
+            for v in views
+        ]
+
+        area = active.clip(pygame.Rect(0, 0, w, h))
+
+        if area.width < 8 or area.height < 8:
+            return 0
+
+        # la separacion se mide en anchos de pantalla (ver MAP2_SPACING)
+        spacing = MAP2_SPACING * views[0].width
+
+        made = 0
+
+        for _ in range(max_groups):
+
+            alive = sum(
+                1 for s in self.slimes
+                if s.zone == MAP2_NAME and not s.dead
+            )
+
+            if alive >= MAP2_MAX:
+                break
+
+            if not self._spawn_one_map2(game, area, hide, alive, spacing):
+                break    # no hay hueco libre: no insistir en esta revision
+
+            made += 1
+
+        return made
+
+    def _spawn_one_map2(self, game, area, hide, alive, spacing):
+        """Una manada en un punto del piso que no se vea, lejos de otros slimes."""
 
         variant = self._pick_variant(MAP2_NAME)
 
@@ -1588,34 +1692,29 @@ class SlimeManager:
 
         probe_w, probe_h = self._probe_size(variant, scale)
 
-        for attempt in range(SPAWN_TRIES * 3):
+        others = [
+            s.pos for s in self.slimes
+            if s.zone == MAP2_NAME and not s.dead
+        ]
 
-            # primero cerca del jugador (donde se ve la luz); despues en
-            # cualquier parte de la zona verde
-            if attempt < SPAWN_TRIES * 2:
+        for _ in range(MAP2_SPAWN_TRIES):
 
-                ang = random.uniform(0, math.tau)
-                dist = random.uniform(MAP2_NEAR_MIN, MAP2_NEAR_MAX)
+            x = random.randint(area.left, area.right - 1)
+            y = random.randint(area.top, area.bottom - 1)
 
-                x = px + math.cos(ang) * dist
-                y = py + math.sin(ang) * dist
-
-                if not (0 <= x < w and 0 <= y < h):
-                    continue
-
-            else:
-
-                x = random.randint(0, w - 1)
-                y = random.randint(0, h - 1)
+            # nunca adentro (ni pegado) a lo que muestra la camara
+            if any(r.collidepoint(x, y) for r in hide):
+                continue
 
             if not _map2_allowed(x, y):
                 continue
 
-            if math.hypot(x - px, y - py) < MIN_SPAWN_DIST:
+            # busca huecos vacios: asi se reparten por todo el mapa
+            if any(math.hypot(x - o.x, y - o.y) < spacing for o in others):
                 continue
 
             probe = pygame.Rect(0, 0, probe_w, probe_h)
-            probe.center = (int(x), int(y))
+            probe.center = (x, y)
 
             if not game.collision_map.can_move(probe):
                 continue
@@ -1625,13 +1724,15 @@ class SlimeManager:
                 MAP2_MAX - alive, _map2_allowed,
             )
 
-            return
+            return True
+
+        return False
 
     def _try_spawn(self, game):
 
         if getattr(game, "current_map", "mapa1") == MAP2_NAME:
 
-            self._try_spawn_map2(game)
+            self._spawn_map2_groups(game, MAP2_GROUPS_PER_CHECK)
 
             return
 
@@ -1756,11 +1857,16 @@ class SlimeManager:
             self._map_name = map_name
 
             if map_name == MAP2_NAME:
-                self.check_t = random.uniform(*MAP2_FIRST_CHECK)
+                # el mapa 2 ya viene poblado: todo nace fuera de la camara
+                self.check_t = MAP2_CHECK_INTERVAL
+                self._spawn_map2_groups(game, MAP2_FIRST_FILL)
             else:
                 self.check_t = random.uniform(*FIRST_CHECK)
 
         center = game.player.rect.center
+
+        if map_name == MAP2_NAME:
+            self._manage_map2(game)
 
         self.check_t -= dt
 

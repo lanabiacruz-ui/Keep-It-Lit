@@ -117,10 +117,17 @@ def _get_sprite(zoom, angle, heavy=False):
 
 class Fireball:
 
-    def __init__(self, x, y, angle, damage, heavy=False):
+    def __init__(self, x, y, angle, damage, heavy=False, ground=0.0):
 
         self.x = float(x)
         self.y = float(y)
+
+        # La bola vuela a la altura del torso, pero las paredes del mapa estan
+        # dibujadas en el piso. `ground` es cuantos px sobre el piso vuela:
+        # la colision con paredes se mira en (x, y + ground). Sin esto, parado
+        # pegado a una pared que tenes al norte el torso ya queda "adentro" de
+        # ella y la bola muere al nacer (gastando espera y luz).
+        self.ground = float(ground)
 
         self.angle = angle
         self.damage = damage
@@ -156,8 +163,17 @@ class Fireball:
 
         for _ in range(steps):
 
-            self.x += dx
-            self.y += dy
+            # La pared se revisa de a 1 px a lo largo del paso (no solo en la
+            # punta): con pasos de 3 px una pared fina de 1-2 px (los contornos
+            # dibujados) se saltaba sin chocar. Si choca, la bola queda justo
+            # antes de la pared y no 3 px adentro.
+            blocked = self._first_wall(dx, dy, step, walkable)
+
+            if blocked is None:
+                self.x += dx
+                self.y += dy
+            else:
+                self.x, self.y = blocked
 
             self.left -= step
 
@@ -172,11 +188,30 @@ class Fireball:
 
                     return target
 
-            if not walkable(self.x, self.y) or self.left <= 0:
+            if blocked is not None or self.left <= 0:
 
                 self.dead = True
 
                 return None
+
+        return None
+
+    def _first_wall(self, dx, dy, step, walkable):
+        """None si el paso (dx, dy) esta libre; si no, el ultimo punto libre."""
+
+        n = max(1, math.ceil(step))
+
+        last = (self.x, self.y)
+
+        for k in range(1, n + 1):
+
+            x = self.x + dx * k / n
+            y = self.y + dy * k / n
+
+            if not walkable(x, y + self.ground):
+                return last
+
+            last = (x, y)
 
         return None
 

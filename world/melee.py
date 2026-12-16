@@ -21,6 +21,11 @@ ARC_DEGREES = 100
 
 SWING_TIME = 0.20
 
+# Si el mouse esta casi encima del personaje, el angulo se vuelve inestable
+# (un pixel de mouse o de camara lo gira entero). Dentro de este radio (px del
+# mundo) se conserva el ultimo apuntado en vez de recalcularlo.
+AIM_DEADZONE = 4.0
+
 COOLDOWN = 0.25
 
 # Tope de la furia: golpes por segundo que se pueden dar como maximo, sin
@@ -258,10 +263,11 @@ class Melee:
 
         if not self.swinging:
 
-            self.aim = math.atan2(
-                mouse_world[1] - pivot[1],
-                mouse_world[0] - pivot[0]
-            )
+            dx = mouse_world[0] - pivot[0]
+            dy = mouse_world[1] - pivot[1]
+
+            if dx * dx + dy * dy >= AIM_DEADZONE * AIM_DEADZONE:
+                self.aim = math.atan2(dy, dx)
 
             return
 
