@@ -319,21 +319,21 @@
     "descripcion": "Un cristal que brilla rojo. Por ahora no sirve para nada."
   },
   "cana1": {
-    "nombre": "Caña 1",
+    "nombre": "Caña Simple",
     "descripcion": "Una caña de pescar. Por ahora no hace nada. Solo puedes llevar 1 por casilla.",
     "requiere_fosforo": false,
     "max_pila": 1,
     "efectos": []
   },
   "cana2": {
-    "nombre": "Caña 2",
+    "nombre": "Caña Plateada",
     "descripcion": "Una caña de pescar. Por ahora no hace nada. Solo puedes llevar 1 por casilla.",
     "requiere_fosforo": false,
     "max_pila": 1,
     "efectos": []
   },
   "cana3": {
-    "nombre": "Caña 3",
+    "nombre": "Caña Dorada",
     "descripcion": "Una caña de pescar. Por ahora no hace nada. Solo puedes llevar 1 por casilla.",
     "requiere_fosforo": false,
     "max_pila": 1,
