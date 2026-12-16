@@ -64,7 +64,7 @@ from world.elastic import (
 )
 from world.spider import SpiderManager
 from world.shop import (
-    Shopkeeper, load_catalog, price_table, SHOP_UNLOCK_WAVES,
+    Shopkeeper, load_catalog, price_table, gel_price_table, SHOP_UNLOCK_WAVES,
     SHOP_UNLOCK_ZONES, SHOP_UNLOCK_REQS, CENTER_TAG
 )
 from world.placeables import PlaceableManager, hold_delay
@@ -512,6 +512,7 @@ class NewGame:
 
         self.catalog = load_catalog()
         self.shop_prices = price_table(self.catalog)
+        self.shop_gel_prices = gel_price_table(self.catalog)
         self.shop = None
 
         self.shop_cart = {}
@@ -2134,7 +2135,6 @@ class NewGame:
                     "Ahora sí, Stonun (zona 2, izquierda, la del "
                     "Guardián): 10 oleadas y una gema verde oscuro."
                 ),
-                "target": lambda g: zone_center("combate_izq"),
                 "done": lambda g: g.arena_left.completed,
             },
             {
@@ -4845,6 +4845,8 @@ class NewGame:
             self.item_defs,
             self.coins,
             MATCH_DURATION,
+            gel_coins=self.gel_coins,
+            gel_prices=self.shop_gel_prices,
             cart=self.shop_cart,
             locks=self.shop_locks(),
             best_wave=self.best_wave(),
@@ -4930,10 +4932,21 @@ class NewGame:
             self._shop_notice("No te alcanzan las monedas")
             return
 
+        gel_total = sum(
+            self.shop_gel_prices.get(item_id, 0) * qty
+            for item_id, qty in cart.items()
+        )
+
+        if gel_total > self.gel_coins:
+            self._shop_notice("No te alcanzan las monedas de gelea")
+            return
+
         self.coins -= total
+        self.gel_coins -= gel_total
 
         if self.shop is not None:
             self.shop.coins = int(self.coins)
+            self.shop.gel_coins = int(self.gel_coins)
 
         from_farolero = (
             getattr(self, "_shop_vendor", "escupin") == "farolero"
@@ -5055,6 +5068,16 @@ class NewGame:
             self._shop_notice("No te alcanzan las monedas")
             return
 
+        gel_total = sum(
+            self.shop_gel_prices.get(slot[0], 0) * slot[1]
+            for slot in draft
+            if slot
+        )
+
+        if gel_total > self.gel_coins:
+            self._shop_notice("No te alcanzan las monedas de gelea")
+            return
+
         # En cada casillero entra una pila (completando las que ya tenes)
         # y lo que no entra sale por la boca del vendedor al piso.
         result = plan_delivery(
@@ -5063,6 +5086,7 @@ class NewGame:
         )
 
         self.coins -= total
+        self.gel_coins -= gel_total
 
         for i in range(n_items + n_potions):
             self.hud.items[i] = result["items"][i]
@@ -5095,6 +5119,7 @@ class NewGame:
 
         if self.shop is not None:
             self.shop.coins = int(self.coins)
+            self.shop.gel_coins = int(self.gel_coins)
 
         audio.play("buy")
 

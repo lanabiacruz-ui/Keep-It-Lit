@@ -4,6 +4,7 @@ import math
 import pygame
 
 from core.fonts import load_font
+from world.items import HUD_DIR
 from world.zones import ZONES
 
 
@@ -61,6 +62,22 @@ CHECK_MUTED = (150, 178, 230)
 STEP_PX = 50        # cuantos pixeles del mundo valen "un paso" en la flecha
 NEAR_DIST = 120     # mas cerca que esto: solo se muestra el marcador
 POP_TIME = 0.55     # animacion de tilde recien completado
+
+
+# Sprites de la guia (los dibujas tu, en assets/maps/hud/):
+#   guia_camino.png   flecha grande       apunta a la DERECHA  (44x44)
+#   guia_estela.png   flechita de estela  apunta a la DERECHA  (22x22)
+#   guia_marcador.png flecha sobre el objetivo, apunta ABAJO   (40x28)
+#   guia_anillo.png   anillo que late en el piso               (56x56)
+def _load_sprite(name):
+
+    path = HUD_DIR / name
+
+    if not path.exists():
+        print(f"[guia] Falta el sprite {path}")
+        return None
+
+    return pygame.image.load(str(path)).convert_alpha()
 
 
 def _dist(a, b):
@@ -201,6 +218,11 @@ class Guide:
         self._arrow_cache = {}
         self._chevron_cache = {}
 
+        self.img_path = _load_sprite("guia_camino.png")
+        self.img_trail = _load_sprite("guia_estela.png")
+        self.img_marker = _load_sprite("guia_marcador.png")
+        self.img_ring = _load_sprite("guia_anillo.png")
+
         # para animar los tildes que se completan
         self._done_seen = {}
         self._pops = {}
@@ -221,44 +243,30 @@ class Guide:
 
     def _arrow_surface(self, angle_deg):
 
+        if self.img_path is None:
+            return None
+
         key = int(round(angle_deg / 5.0)) * 5
 
         if key not in self._arrow_cache:
-
-            size = 44
-
-            base = pygame.Surface((size, size), pygame.SRCALPHA)
-
-            pts = [(size - 4, size // 2), (8, 6), (16, size // 2), (8, size - 6)]
-
-            pygame.draw.polygon(base, ARROW_OUTLINE, pts)
-
-            inner = [
-                (size - 10, size // 2), (13, 12), (19, size // 2), (13, size - 12)
-            ]
-
-            pygame.draw.polygon(base, ARROW_COLOR, inner)
-
-            self._arrow_cache[key] = pygame.transform.rotate(base, -key)
+            self._arrow_cache[key] = pygame.transform.rotate(
+                self.img_path, -key
+            )
 
         return self._arrow_cache[key]
 
     def _chevron_surface(self, angle_deg):
         """Flechita chica de la estela que 'corre' hacia el objetivo."""
 
+        if self.img_trail is None:
+            return None
+
         key = int(round(angle_deg / 10.0)) * 10
 
         if key not in self._chevron_cache:
-
-            size = 22
-
-            base = pygame.Surface((size, size), pygame.SRCALPHA)
-
-            pts = [(size - 4, size // 2), (5, 4), (11, size // 2), (5, size - 4)]
-
-            pygame.draw.polygon(base, ARROW_COLOR, pts)
-
-            self._chevron_cache[key] = pygame.transform.rotate(base, -key)
+            self._chevron_cache[key] = pygame.transform.rotate(
+                self.img_trail, -key
+            )
 
         return self._chevron_cache[key]
 
@@ -298,7 +306,7 @@ class Guide:
         # estela: tres flechitas que avanzan hacia donde hay que ir
         chevron = self._chevron_surface(angle)
 
-        for i in range(3):
+        for i in range(3 if chevron is not None else 0):
 
             phase = (self.t * 1.4 + i / 3.0) % 1.0
 
@@ -322,9 +330,12 @@ class Guide:
 
         arrow = self._arrow_surface(angle)
 
-        rect = arrow.get_rect(center=(int(pos[0]), int(pos[1])))
+        rect = pygame.Rect(0, 0, 44, 44)
+        rect.center = (int(pos[0]), int(pos[1]))
 
-        screen.blit(arrow, rect)
+        if arrow is not None:
+            rect = arrow.get_rect(center=(int(pos[0]), int(pos[1])))
+            screen.blit(arrow, rect)
 
         # cuantos pasos faltan
         steps = max(1, int(total / STEP_PX))
@@ -353,27 +364,27 @@ class Guide:
         # anillo que late en el piso, para ver el punto exacto
         ring = 0.5 + 0.5 * math.sin(self.t * 4)
 
-        r = int(16 + 10 * ring)
+        if self.img_ring is not None:
 
-        ring_surf = pygame.Surface((r * 2 + 4, r * 2 + 4), pygame.SRCALPHA)
+            r = int(16 + 10 * ring)
 
-        pygame.draw.circle(
-            ring_surf, (*ARROW_COLOR, int(150 - 90 * ring)),
-            (r + 2, r + 2), r, 3
-        )
+            img = pygame.transform.smoothscale(
+                self.img_ring, (r * 2 + 4, r * 2 + 4)
+            )
+            img.set_alpha(int(150 - 90 * ring) + 90)
 
-        screen.blit(ring_surf, ring_surf.get_rect(center=spot))
+            screen.blit(img, img.get_rect(center=spot))
 
-        bob = int(math.sin(self.t * 5) * (9 if near else 6))
+        if self.img_marker is not None:
 
-        x, y = spot[0], spot[1] - 46 + bob
+            bob = int(math.sin(self.t * 5) * (9 if near else 6))
 
-        tip = [(x, y + 18), (x - 14, y), (x + 14, y)]
+            x, y = spot[0], spot[1] - 46 + bob
 
-        pygame.draw.polygon(screen, ARROW_OUTLINE, [
-            (x, y + 22), (x - 18, y - 3), (x + 18, y - 3)
-        ])
-        pygame.draw.polygon(screen, ARROW_COLOR, tip)
+            screen.blit(
+                self.img_marker,
+                self.img_marker.get_rect(midtop=(x, y - 3))
+            )
 
     # -------------------------------------------------------- checklist
 

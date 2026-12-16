@@ -194,9 +194,15 @@ def load_catalog():
         for it in sec.get("items", []):
 
             try:
-                items.append(
-                    {"id": str(it["id"]), "precio": int(it["precio"])}
-                )
+                entry = {"id": str(it["id"]), "precio": int(it["precio"])}
+
+                # costo extra opcional en monedas de gelea (geleaplata)
+                gel = int(it.get("precio_gelea", 0) or 0)
+
+                if gel > 0:
+                    entry["precio_gelea"] = gel
+
+                items.append(entry)
             except (KeyError, TypeError, ValueError):
                 continue
 
@@ -206,6 +212,18 @@ def load_catalog():
             )
 
     return _with_skins(_sort_catalog(catalog or DEFAULT_CATALOG))
+
+
+def gel_price_table(catalog):
+
+    """{item: monedas de gelea} solo de lo que pide geleaplata."""
+
+    return {
+        it["id"]: it["precio_gelea"]
+        for sec in catalog
+        for it in sec["items"]
+        if it.get("precio_gelea", 0) > 0
+    }
 
 
 def price_table(catalog):

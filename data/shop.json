@@ -123,6 +123,25 @@
           "precio": 120
         }
       ]
+    },
+    {
+      "nombre": "Cañas",
+      "items": [
+        {
+          "id": "cana1",
+          "precio": 250
+        },
+        {
+          "id": "cana2",
+          "precio": 600,
+          "precio_gelea": 1
+        },
+        {
+          "id": "cana3",
+          "precio": 1200,
+          "precio_gelea": 2
+        }
+      ]
     }
   ]
 }

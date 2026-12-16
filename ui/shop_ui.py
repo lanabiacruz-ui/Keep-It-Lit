@@ -198,8 +198,13 @@ class ShopUI:
         cart=None, locks=None, best_wave=1,
         inventory=None, max_stack=None, inv_slots=INV_SLOTS,
         lock_zones=None, potion_slots=POTION_SLOTS,
-        held=None, has_light=False
+        held=None, has_light=False,
+        gel_coins=0, gel_prices=None
     ):
+
+        # geleaplata: costo extra (monedas de gelea) de algunos items
+        self.gel_coins = int(gel_coins)
+        self.gel_prices = dict(gel_prices or {})
 
         # locks: {item_id: oleada necesaria} de lo que sigue bloqueado
         self.locks = dict(locks or {})
@@ -866,6 +871,19 @@ class ShopUI:
 
         return any(slot is not None for slot in self.inventory)
 
+    def gel_total(self):
+
+        if self.tab == "inv":
+            return sum(
+                self.gel_prices.get(slot[0], 0) * slot[1]
+                for slot in self.inventory
+                if slot is not None
+            )
+
+        return sum(
+            self.gel_prices.get(i, 0) * q for i, q in self.cart.items()
+        )
+
     def active_total(self):
 
         return self.inv_total() if self.tab == "inv" else self.total()
@@ -1406,6 +1424,12 @@ class ShopUI:
 
                     return None
 
+                if self.gel_total() > self.gel_coins:
+
+                    self._flash("No te alcanzan las monedas de gelea")
+
+                    return None
+
                 return (
                     "buy_inventory",
                     [list(slot) if slot else None for slot in self.inventory]
@@ -1447,6 +1471,12 @@ class ShopUI:
             if total > self.coins:
 
                 self._flash("No te alcanzan las monedas")
+
+                return None
+
+            if self.gel_total() > self.gel_coins:
+
+                self._flash("No te alcanzan las monedas de gelea")
 
                 return None
 
@@ -1633,6 +1663,11 @@ class ShopUI:
                 if no_inv
                 else "Ya la tienes"
                 if is_skin(item_id) and self._skin_owned(item_id)
+                else (
+                    f"{self.prices[item_id]} monedas + "
+                    f"{self.gel_prices[item_id]} gelea"
+                )
+                if item_id in self.gel_prices
                 else f"{self.prices[item_id]} monedas"
             ),
             C_MUTED,
@@ -1875,7 +1910,12 @@ class ShopUI:
 
                 self._text(
                     screen, self.tiny_font,
-                    f"{qty} × {price} = {qty * price}", C_MUTED,
+                    f"{qty} × {price} = {qty * price}"
+                    + (
+                        f" + {qty * self.gel_prices[item_id]} gelea"
+                        if item_id in self.gel_prices else ""
+                    ),
+                    C_MUTED,
                     topleft=(row.x + 40, row.y + 22)
                 )
 
@@ -1945,6 +1985,18 @@ class ShopUI:
             C_RED if total > self.coins else C_TEXT,
             (area.right - 16, total_y)
         )
+
+        gel_total = self.gel_total()
+
+        if gel_total > 0:
+
+            self._text(
+                screen, self.tiny_font,
+                f"+ {gel_total} moneda{'s' if gel_total != 1 else ''} "
+                f"de gelea (tienes {self.gel_coins})",
+                C_RED if gel_total > self.gel_coins else C_MUTED,
+                midright=(area.right - 16, total_y + 16)
+            )
 
         if self.message_timer > 0:
 
