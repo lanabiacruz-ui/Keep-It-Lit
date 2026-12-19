@@ -286,21 +286,21 @@
   },
   "yunque": {
     "nombre": "Yunque",
-    "descripcion": "Elígelo y haz click en el mapa para colocarlo. Solo se recoge con el martillo (las mejoras no se pierden). Click derecho: abrirlo. No abre si hay enemigos cerca. Mejora solo la antorcha con monedas y monedas de gelea. Tiene 3 engarces activos que cambias gratis cada vez que lo abres.",
+    "descripcion": "Elígelo y haz click en el mapa para colocarlo. Solo se recoge con el martillo (las mejoras no se pierden). Click derecho: abrirlo. No abre si hay enemigos cerca. Mejora solo la antorcha con monedas y gelitas. Tiene 3 engarces activos que cambias gratis cada vez que lo abres.",
     "requiere_fosforo": false,
     "max_pila": 3,
     "efectos": []
   },
   "maquina": {
     "nombre": "Máquina de gelea",
-    "descripcion": "Elígela y haz click en el mapa para colocarla. Solo se suelta con el martillo (lo de adentro cae al piso). Click derecho: abrirla. Convierte 2 geleas en 1 moneda de gelea cada 30 s (caben 10 geleas). Cobra las monedas en su panel y gástalas en el yunque.",
+    "descripcion": "Elígela y haz click en el mapa para colocarla. Solo se suelta con el martillo (lo de adentro cae al piso). Click derecho: abrirla. Convierte 2 geleas en 1 gelita cada 30 s (caben 10 geleas). Cobra las gelitas en su panel y gástalas en el yunque.",
     "requiere_fosforo": false,
     "max_pila": 3,
     "efectos": []
   },
   "ruleta": {
     "nombre": "Ruleta",
-    "descripcion": "Elígela y haz click en el mapa para colocarla. Solo se suelta con el martillo. Click derecho: abrirla. No abre si hay enemigos cerca. Apuesta monedas o monedas de gelea: rojo y negro duplican (45% cada uno) y verde multiplica por 6 (10%). Si pierdes, pierdes lo apostado. Apuesta: de 10 a 5000 monedas, o de 1 a 100 de gelea.",
+    "descripcion": "Elígela y haz click en el mapa para colocarla. Solo se suelta con el martillo. Click derecho: abrirla. No abre si hay enemigos cerca. Apuesta monedas o gelitas: rojo y negro duplican (45% cada uno) y verde multiplica por 6 (10%). Si pierdes, pierdes lo apostado. Apuesta: de 10 a 5000 monedas, o de 1 a 100 gelitas.",
     "requiere_fosforo": false,
     "max_pila": 3,
     "efectos": []

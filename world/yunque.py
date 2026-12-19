@@ -343,7 +343,7 @@ def buy_next(game, uid):
         return False, f"Faltan monedas ({coins} necesarias)"
 
     if int(getattr(game, "gel_coins", 0)) < gelea:
-        return False, f"Faltan monedas de gelea ({gelea} necesarias)"
+        return False, f"Faltan gelitas ({gelea} necesarias)"
 
     game.coins -= coins
 

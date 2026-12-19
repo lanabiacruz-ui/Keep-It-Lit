@@ -2,12 +2,12 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-19T14:51:30",
+    "last_played": "2026-12-19T15:25:06",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1013,
-    "y": 146,
-    "coins": 81990,
+    "x": 912,
+    "y": 143,
+    "coins": 81918,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
@@ -17,7 +17,7 @@
     "inventory": [
         [
             "madera",
-            4
+            3
         ],
         [
             "cera",
@@ -38,14 +38,12 @@
         null
     ],
     "collected": [
-        "moneda_pasillo_tienda#1",
         "madera_08#0",
         "moneda_pasillo_cabana#1",
-        "madera_05#0",
-        "cera_02#0",
-        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_tienda#0",
         "moneda_sala_central#0",
-        "moneda_pasillo_tienda#0"
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_tienda#1"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -120,8 +118,8 @@
         },
         {
             "t": "faro",
-            "x": 1031,
-            "y": 170,
+            "x": 1030,
+            "y": 168,
             "fuel": 0.0
         },
         {
@@ -265,9 +263,9 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2193,
+        "items_used": 2195,
         "chests_opened": 95,
-        "purchases": 135,
+        "purchases": 137,
         "fireballs": 3734,
         "kills": 369
     },
@@ -313,96 +311,6 @@
         0
     ],
     "death_drops": [
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 953,
-            "y": 234,
-            "map": "mapa1",
-            "ttl": 291.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 961,
-            "y": 252,
-            "map": "mapa1",
-            "ttl": 291.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 956,
-            "y": 188,
-            "map": "mapa1",
-            "ttl": 291.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 947,
-            "y": 311,
-            "map": "mapa1",
-            "ttl": 291.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 952,
-            "y": 235,
-            "map": "mapa1",
-            "ttl": 290.7
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 955,
-            "y": 308,
-            "map": "mapa1",
-            "ttl": 290.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 942,
-            "y": 319,
-            "map": "mapa1",
-            "ttl": 291.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 952,
-            "y": 295,
-            "map": "mapa1",
-            "ttl": 291.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 950,
-            "y": 239,
-            "map": "mapa1",
-            "ttl": 291.2
-        },
-        {
-            "k": "light",
-            "id": "fosforo",
-            "life": 0.5238999999999905,
-            "x": 940,
-            "y": 260,
-            "map": "mapa1",
-            "ttl": 66.3
-        },
-        {
-            "k": "light",
-            "id": "fosforo",
-            "life": 1.0,
-            "x": 884,
-            "y": 135,
-            "map": "mapa1",
-            "ttl": 86.4
-        },
         {
             "k": "item",
             "id": "gelea",
@@ -726,7 +634,7 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 43,
+    "shop_visits": 48,
     "hero_name": "",
     "door_damage": {},
     "first_match": false,
@@ -748,6 +656,7 @@
         "lore": false
     },
     "sombra": null,
-    "sombras": 5,
-    "mochila": null
+    "sombras": 3,
+    "mochila": null,
+    "sombras_mundo": []
 }

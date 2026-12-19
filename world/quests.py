@@ -1118,16 +1118,16 @@ OSTRAGAR_QUESTS = [
         "cantidad": 3,
         "monedas": 500,
         "oferta": [
-            "Ahora viene lo serio: monedas de slime. Tráeme 3 monedas "
-            "de gelea. Se hacen en la máquina de gelea con la gelatina "
+            "Ahora viene lo serio: monedas de slime. Tráeme 3 "
+            "gelitas. Se hacen en la máquina de gelea con la gelatina "
             "de los slimes. Paciencia, que tardan.",
 
-            "Las monedas de gelea son raras y valiosas. Los guerreros "
+            "Las gelitas son raras y valiosas. Los guerreros "
             "de verdad las coleccionan. Yo, por ejemplo, tengo cero. "
             "Por eso las pido.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
             "La máquina trabaja sola mientras tú peleas.",
 
             "Monedas de slime, monedas de slime... Faltan {falta}. "
@@ -1149,14 +1149,14 @@ OSTRAGAR_QUESTS = [
         "cantidad": 5,
         "monedas": 750,
         "oferta": [
-            "Sigues con ganas, ¿eh? Ahora quiero 5 monedas de gelea. "
+            "Sigues con ganas, ¿eh? Ahora quiero 5 gelitas. "
             "Cinco. Más gelatina, más máquina, más paciencia.",
 
             "Es el trabajo de un verdadero guerrero. Y de un buen "
             "ayudante de la máquina. Pero sobre todo de un guerrero.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
             "No malgastes ninguna en el yunque... si puedes evitarlo.",
 
             "Faltan {falta}. Cuantas más gelatinas derrotes, más monedas "
@@ -1179,7 +1179,7 @@ OSTRAGAR_QUESTS = [
         "monedas": 1200,
         "items": {"ganzua": 2},
         "oferta": [
-            "La última prueba: 8 monedas de gelea. Ocho. El tributo "
+            "La última prueba: 8 gelitas. Ocho. El tributo "
             "final. Quien lo cumple es un guerrero legendario. O muy "
             "terco. Es casi lo mismo.",
 
@@ -1187,7 +1187,7 @@ OSTRAGAR_QUESTS = [
             "pero es un detalle. Hazlo y te pago como a un héroe.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} monedas de gelea. Faltan {falta}. "
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
             "El tributo final no se cumple en un día. Ni en dos.",
 
             "Faltan {falta}. Paciencia, coraje y mucha gelatina. Las "

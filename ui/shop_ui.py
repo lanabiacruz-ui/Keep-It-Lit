@@ -1426,7 +1426,7 @@ class ShopUI:
 
                 if self.gel_total() > self.gel_coins:
 
-                    self._flash("No te alcanzan las monedas de gelea")
+                    self._flash("No te alcanzan las gelitas")
 
                     return None
 
@@ -1476,7 +1476,7 @@ class ShopUI:
 
             if self.gel_total() > self.gel_coins:
 
-                self._flash("No te alcanzan las monedas de gelea")
+                self._flash("No te alcanzan las gelitas")
 
                 return None
 
@@ -1665,7 +1665,7 @@ class ShopUI:
                 if is_skin(item_id) and self._skin_owned(item_id)
                 else (
                     f"{self.prices[item_id]} monedas + "
-                    f"{self.gel_prices[item_id]} gelea"
+                    f"{self.gel_prices[item_id]} gelitas"
                 )
                 if item_id in self.gel_prices
                 else f"{self.prices[item_id]} monedas"
@@ -1912,7 +1912,7 @@ class ShopUI:
                     screen, self.tiny_font,
                     f"{qty} × {price} = {qty * price}"
                     + (
-                        f" + {qty * self.gel_prices[item_id]} gelea"
+                        f" + {qty * self.gel_prices[item_id]} gelitas"
                         if item_id in self.gel_prices else ""
                     ),
                     C_MUTED,
@@ -1992,8 +1992,8 @@ class ShopUI:
 
             self._text(
                 screen, self.tiny_font,
-                f"+ {gel_total} moneda{'s' if gel_total != 1 else ''} "
-                f"de gelea (tienes {self.gel_coins})",
+                f"+ {gel_total} gelita{'s' if gel_total != 1 else ''} "
+                f"(tienes {self.gel_coins})",
                 C_RED if gel_total > self.gel_coins else C_MUTED,
                 midright=(area.right - 16, total_y + 16)
             )

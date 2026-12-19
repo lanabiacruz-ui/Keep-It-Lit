@@ -1,8 +1,8 @@
 """Pantalla grande de inventario (al estilo Hollow Knight).
 
 Se abre y se cierra con la tecla "Abrir inventario" (I por defecto, ver
-core/controls.py) y congela el juego como el menu de pausa (es una vista mas
-de `NewGame.pause_view`, ver `open_inventory` en states/new_game.py).
+core/controls.py). NO pausa el juego: sigue corriendo detras (ver
+`open_inventory` en states/new_game.py).
 
 Muestra, todo en un solo lugar:
   * la luz que llevas (cual es, cuanta vida le queda, sus numeros)
@@ -16,8 +16,10 @@ Muestra, todo en un solo lugar:
 Antes las gemas y las Skugga estaban siempre en una columna arriba a la
 derecha de la pantalla; ahora viven aca.
 
-No tiene imagenes propias: se dibuja con codigo con los mismos colores de
-los carteles del HUD. Lo unico que modifica es la mochila (con los clicks).
+Usa las imagenes assets/maps/hud/inv_*.png (panel, tarjetas, casilleros,
+barra de luz, marco de luz y boton de cerrar). Si falta alguna, ese pedazo
+se dibuja con codigo como antes. Lo unico que modifica es la mochila (con
+los clicks).
 """
 
 import pygame
@@ -25,12 +27,13 @@ import pygame
 from core.controls import controls
 from core.fonts import load_font
 from ui.hud import format_coins
-from world.items import get_gem_icon, get_green_gem_icon, load_icon
+from world.items import HUD_DIR, get_gem_icon, get_green_gem_icon, load_icon
 from world.lights import light_stats
 
 
 # colores (los mismos del cartel de objetos del HUD)
-C_DIM = (0, 0, 0, 175)
+# mas suave que antes: el juego sigue corriendo detras y se tiene que ver
+C_DIM = (0, 0, 0, 110)
 C_PANEL = (150, 160, 168)
 C_CARD = (176, 186, 194)
 C_EDGE = (70, 78, 90)
@@ -65,6 +68,7 @@ class InventoryPanel:
 
         self._fonts = {}
         self._icons = {}
+        self._art_cache = {}
         self._dim = None
         self._dim_size = None
 
@@ -145,6 +149,42 @@ class InventoryPanel:
 
         return self._icons[cache_key]
 
+    def _art(self, name, size):
+        """Imagen assets/maps/hud/<name>.png estirada a size (w, h), o None
+        si no existe."""
+
+        size = (max(2, int(size[0])), max(2, int(size[1])))
+
+        key = (name, size)
+
+        if key not in self._art_cache:
+
+            path = HUD_DIR / f"{name}.png"
+
+            img = None
+
+            if path.exists():
+
+                try:
+                    img = pygame.image.load(str(path)).convert_alpha()
+                    img = pygame.transform.smoothscale(img, size)
+                except pygame.error:
+                    img = None
+
+            self._art_cache[key] = img
+
+        return self._art_cache[key]
+
+    def _card(self, rect, art_name, fill, edge, width, radius):
+        """Fondo con imagen; si no esta, la caja de siempre."""
+
+        img = self._art(art_name, rect.size)
+
+        if img is not None:
+            self.screen.blit(img, rect.topleft)
+        else:
+            self._box(self.screen, rect, fill, edge, width, radius)
+
     def _text(self, text, size, color, max_w=None):
 
         surf = self._font(size).render(str(text), True, color)
@@ -220,8 +260,8 @@ class InventoryPanel:
         panel = pygame.Rect(0, 0, pw, ph)
         panel.center = (w // 2, h // 2)
 
-        self._box(screen, panel, C_PANEL, C_EDGE, max(3, int(5 * s)),
-                  int(18 * s))
+        self._card(panel, "inv_panel", C_PANEL, C_EDGE, max(3, int(5 * s)),
+                   int(18 * s))
 
         m = int(22 * s)
         header_h = int(64 * s)
@@ -295,6 +335,14 @@ class InventoryPanel:
 
         hover = self.close_rect.collidepoint(pygame.mouse.get_pos())
 
+        img = self._art(
+            "inv_close_hover" if hover else "inv_close", self.close_rect.size
+        )
+
+        if img is not None:
+            self.screen.blit(img, self.close_rect.topleft)
+            return
+
         self._box(
             self.screen,
             self.close_rect,
@@ -322,15 +370,15 @@ class InventoryPanel:
         screen = self.screen
         game = self.game
 
-        self._box(screen, rect, C_CARD, C_EDGE, max(2, int(3 * s)),
-                  int(14 * s))
+        self._card(rect, "inv_card_luz", C_CARD, C_EDGE, max(2, int(3 * s)),
+                   int(14 * s))
 
-        pad = int(16 * s)
+        pad = int(28 * s)
 
         heading = self._text("Luz equipada", int(30 * s), C_TEXT)
-        screen.blit(heading, (rect.left + pad, rect.top + int(10 * s)))
+        screen.blit(heading, (rect.left + pad, rect.top + int(20 * s)))
 
-        y = rect.top + int(54 * s)
+        y = rect.top + int(66 * s)
 
         if not getattr(game, "has_match", False):
 
@@ -355,10 +403,18 @@ class InventoryPanel:
         # marco del icono
         icon_box = pygame.Rect(rect.left + pad, y, icon_size, icon_size)
 
-        self._box(screen, icon_box, C_SLOT, C_EDGE, max(2, int(3 * s)),
-                  int(12 * s))
+        self._card(icon_box, "inv_marco_luz", C_SLOT, C_EDGE,
+                   max(2, int(3 * s)), int(12 * s))
 
-        icon = self._icon(kind, int(icon_size * 0.82))
+        # el icono del fosforo trae su propio marco redondo: se usa la
+        # version sin marco (icon_fosforo_solo.png) para que no se doble
+        icon = None
+
+        if kind == "fosforo":
+            icon = self._icon("fosforo_solo", int(icon_size * 0.82))
+
+        if icon is None:
+            icon = self._icon(kind, int(icon_size * 0.82))
 
         if icon is not None:
             screen.blit(icon, icon.get_rect(center=icon_box.center))
@@ -411,9 +467,14 @@ class InventoryPanel:
             rect.left + pad, y, rect.width - pad * 2, int(22 * s)
         )
 
-        pygame.draw.rect(
-            screen, C_BAR_BACK, bar, border_radius=int(8 * s)
-        )
+        bar_img = self._art("inv_barra_luz", bar.size)
+
+        if bar_img is not None:
+            screen.blit(bar_img, bar.topleft)
+        else:
+            pygame.draw.rect(
+                screen, C_BAR_BACK, bar, border_radius=int(8 * s)
+            )
 
         if life > 0:
 
@@ -424,17 +485,22 @@ class InventoryPanel:
             else:
                 color = (214, 76, 62)
 
-            fill = bar.copy()
-            fill.width = max(int(8 * s), int(bar.width * life))
+            # con la imagen, el relleno va por dentro del marco
+            inner = bar.inflate(-int(10 * s), -int(10 * s)) \
+                if bar_img is not None else bar
+
+            fill = inner.copy()
+            fill.width = max(int(8 * s), int(inner.width * life))
 
             pygame.draw.rect(
                 screen, color, fill, border_radius=int(8 * s)
             )
 
-        pygame.draw.rect(
-            screen, C_EDGE, bar, width=max(2, int(3 * s)),
-            border_radius=int(8 * s)
-        )
+        if bar_img is None:
+            pygame.draw.rect(
+                screen, C_EDGE, bar, width=max(2, int(3 * s)),
+                border_radius=int(8 * s)
+            )
 
         # numeros de la luz
         y = bar.bottom + int(16 * s)
@@ -476,7 +542,7 @@ class InventoryPanel:
             ),
             (
                 "moneda_gelea",
-                "Monedas de gelea",
+                "Gelitas",
                 int(getattr(game, "gel_coins", 0)),
                 "Se hacen en la máquina de gelea. Las pide el yunque.",
                 False,
@@ -512,17 +578,17 @@ class InventoryPanel:
 
         screen = self.screen
 
-        self._box(screen, rect, C_CARD, C_EDGE, max(2, int(3 * s)),
-                  int(14 * s))
+        self._card(rect, "inv_card_tesoros", C_CARD, C_EDGE,
+                   max(2, int(3 * s)), int(14 * s))
 
-        pad = int(16 * s)
+        pad = int(28 * s)
 
         heading = self._text("Tesoros", int(30 * s), C_TEXT)
-        screen.blit(heading, (rect.left + pad, rect.top + int(10 * s)))
+        screen.blit(heading, (rect.left + pad, rect.top + int(20 * s)))
 
         rows = self._treasure_rows()
 
-        top = rect.top + int(52 * s)
+        top = rect.top + int(62 * s)
         row_h = (rect.bottom - int(8 * s) - top) // len(rows)
 
         icon_size = min(int(46 * s), row_h - int(8 * s))
@@ -624,13 +690,13 @@ class InventoryPanel:
         game = self.game
         hud = game.hud
 
-        self._box(screen, rect, C_CARD, C_EDGE, max(2, int(3 * s)),
-                  int(14 * s))
+        self._card(rect, "inv_card_objetos", C_CARD, C_EDGE,
+                   max(2, int(3 * s)), int(14 * s))
 
-        pad = int(16 * s)
+        pad = int(28 * s)
 
         heading = self._text("Objetos", int(30 * s), C_TEXT)
-        screen.blit(heading, (rect.left + pad, rect.top + int(10 * s)))
+        screen.blit(heading, (rect.left + pad, rect.top + int(20 * s)))
 
         tip = self._text(
             "Click en un casillero: guardarlo en la mochila  ·  "
@@ -643,7 +709,7 @@ class InventoryPanel:
         screen.blit(
             tip,
             tip.get_rect(
-                topright=(rect.right - pad, rect.top + int(16 * s))
+                topright=(rect.right - pad, rect.top + int(26 * s))
             ),
         )
 
@@ -660,8 +726,29 @@ class InventoryPanel:
             fill = C_POTION if potion else C_SLOT
             edge = C_POTION_EDGE if potion else C_EDGE
 
-            self._box(screen, slot, fill, edge, max(2, int(3 * s)),
-                      int(12 * s))
+            hovered = slot.collidepoint(mouse)
+
+            if potion:
+                art_name = (
+                    "inv_slot_pocion_hover" if hovered else "inv_slot_pocion"
+                )
+            elif hovered and i < normal:
+                art_name = "inv_slot_hover"
+            else:
+                art_name = "inv_slot"
+
+            self._card(slot, art_name, fill, edge, max(2, int(3 * s)),
+                       int(12 * s))
+
+            # las pociones no tienen imagen de hover: se marca con un borde
+            if (
+                potion and hovered
+                and self._art("inv_slot_pocion_hover", slot.size) is None
+            ):
+                pygame.draw.rect(
+                    screen, (255, 255, 255), slot,
+                    width=max(2, int(3 * s)), border_radius=int(12 * s)
+                )
 
             item_id = hud.items[i] if i < len(hud.items) else None
             count = hud.counts[i] if i < len(hud.counts) else 0
@@ -670,7 +757,8 @@ class InventoryPanel:
             if (
                 i < normal
                 and item_id is not None
-                and slot.collidepoint(mouse)
+                and hovered
+                and self._art("inv_slot_hover", slot.size) is None
             ):
                 pygame.draw.rect(
                     screen, (255, 255, 255), slot,
@@ -737,8 +825,9 @@ class InventoryPanel:
 
         hover = slot.collidepoint(pygame.mouse.get_pos())
 
-        self._box(
-            screen, slot,
+        self._card(
+            slot,
+            "inv_slot_mochila_hover" if hover else "inv_slot_mochila",
             C_BACKPACK_HOVER if hover else C_BACKPACK,
             C_BACKPACK_EDGE, max(2, int(3 * s)), int(12 * s),
         )

@@ -431,8 +431,11 @@ def killer_name(source):
 
 class NewGame:
 
-    shadow = None      # sombra congelada (ver world/sombra.py)
-    shadow_remains = None   # sombra rota: sus restos se hunden en el piso
+    # skuggas congeladas (ver world/sombra.py): una por cada muerte, se
+    # acumulan hasta que se acaben las Skugga. Son listas por instancia
+    # (se crean en __init__)
+    shadows = None
+    shadow_remains = None   # lista de skuggas rotas: sus restos se hunden
 
     def __init__(
         self,
@@ -997,7 +1000,19 @@ class NewGame:
                 ).append(entry)
 
         # tu sombra congelada (lo que llevabas cuando moriste)
-        self.shadow = Sombra.from_save(self.save_data.get("sombra"))
+        self.shadows = []
+        self.shadow_remains = []
+
+        for data in self.save_data.get("sombras_mundo") or []:
+            sh = Sombra.from_save(data)
+            if sh is not None:
+                self.shadows.append(sh)
+
+        # partidas viejas: guardaban una sola sombra
+        if not self.shadows:
+            sh = Sombra.from_save(self.save_data.get("sombra"))
+            if sh is not None:
+                self.shadows.append(sh)
 
         drop_items, drop_lights = self.materialize_drops("mapa1")
 
@@ -1429,16 +1444,27 @@ class NewGame:
 
         x, y = self.player.rect.center
 
-        self.light_drops.append(
-            set_expiry(
-                LightItem(
-                    self.light_type,
-                    x,
-                    y,
-                    life=self.vida
-                )
+        # igual que los items (_toss_item): sale de la mano en arco, gira,
+        # hace sombra, rebota si choca con un NPC y al caer da saltitos
+        lx, ly = self._drop_landing(16)
+
+        light = set_expiry(
+            LightItem(
+                self.light_type,
+                lx,
+                ly,
+                life=self.vida
             )
         )
+
+        light.start_fly(
+            (x, y - 4), (lx, ly),
+            height=13.0, duration=0.40, toss=True,
+        )
+
+        self.light_drops.append(light)
+
+        audio.play("drop", 0.6)
 
         self.has_match = False
 
@@ -2537,53 +2563,53 @@ class NewGame:
     DROP_BOX = 12
 
     def _drop_landing(self, reach):
-        """Donde cae un item que soltas: sale hacia un lado al azar y se
-        frena contra la primera pared (o puerta, o mesa) que encuentra, asi
-        nunca queda adentro de algo ni en un lugar al que no se pueda ir."""
+        """Donde cae lo que soltas: hacia donde apunta la flecha de
+        punteria (el mouse) y se frena contra la primera pared, puerta,
+        mesa o NPC que encuentra, asi nunca queda adentro de algo ni en un
+        lugar al que no se pueda ir (queda en el piso, pegado a eso).
+
+        Si sueltas varias cosas juntas se abren un poquito en abanico para
+        que no caigan todas en el mismo punto."""
 
         px, py = self.player.rect.center
 
+        # mismo calculo que la flecha y la bola de fuego
+        ax, ay = self._attack_pivot()
+        mx, my = self._mouse_world()
+
+        if math.hypot(mx - ax, my - ay) < AIM_DEADZONE:
+            angle = self.melee.aim
+        else:
+            angle = math.atan2(my - ay, mx - ax)
+
+        angle += random.uniform(-0.17, 0.17)
+
+        want = random.uniform(0.8, 1.0) * reach
+
         probe = pygame.Rect(0, 0, self.DROP_BOX, self.DROP_BOX)
 
-        best = (px, py)
-        best_d = -1.0
+        dx, dy = math.cos(angle), math.sin(angle)
 
-        for _ in range(8):
+        last = (px, py)
+        d = 2.0
 
-            angle = random.uniform(0, math.tau)
-            want = random.uniform(0.35, 1.0) * reach
+        while d <= want:
 
-            dx, dy = math.cos(angle), math.sin(angle)
+            x, y = px + dx * d, py + dy * d
 
-            last = (px, py)
-            d = 2.0
+            probe.center = (int(x), int(y))
 
-            while d <= want:
+            if not self.collision_map.can_move(probe):
+                break
 
-                x, y = px + dx * d, py + dy * d
+            # los NPCs tambien frenan lo que soltas
+            if item_blocked(x, y, self.DROP_BOX) is not None:
+                break
 
-                probe.center = (int(x), int(y))
+            last = (x, y)
+            d += 2.0
 
-                if not self.collision_map.can_move(probe):
-                    break
-
-                # los NPCs tambien frenan lo que soltas
-                if item_blocked(x, y, self.DROP_BOX) is not None:
-                    break
-
-                last = (x, y)
-                d += 2.0
-
-            reached = math.hypot(last[0] - px, last[1] - py)
-
-            # sirve la primera direccion que llega casi donde queria
-            if reached >= want * 0.8:
-                return last
-
-            if reached > best_d:
-                best, best_d = last, reached
-
-        return best
+        return last
 
     def _toss_item(self, item_id, lx, ly):
         """Suelta un item con fisica: sale de la mano del jugador en arco,
@@ -3975,12 +4001,16 @@ class NewGame:
         else:
             self.show_message(f"Faltan {format_time(chest.cooldown)}")
 
+    def _shadows_here(self):
+        """Todas las skuggas que esperan en el mapa actual."""
+
+        cur = getattr(self, "current_map", "mapa1")
+
+        return [sh for sh in self.shadows if sh.map == cur]
+
     def _shadow_here(self):
 
-        return (
-            self.shadow is not None
-            and self.shadow.map == getattr(self, "current_map", "mapa1")
-        )
+        return bool(self._shadows_here())
 
     def _hit_shadow(self, shadow):
 
@@ -4145,9 +4175,10 @@ class NewGame:
 
         # los restos se quedan hundiendose en el piso un rato
         shadow.start_sink()
-        self.shadow_remains = shadow
+        self.shadow_remains.append(shadow)
 
-        self.shadow = None
+        if shadow in self.shadows:
+            self.shadows.remove(shadow)
 
         self._save()
 
@@ -4309,8 +4340,7 @@ class NewGame:
         targets += self.slimes.targets()
         targets += self.spiders.targets()
 
-        if self._shadow_here():
-            targets.append(self.shadow)
+        targets.extend(self._shadows_here())
 
         for target in self.melee.new_hits(targets, pivot):
 
@@ -4325,20 +4355,19 @@ class NewGame:
 
     def _update_fx(self, dt):
 
-        if self.shadow is not None:
-            self.shadow.update(dt)
+        for sh in self.shadows:
+            sh.update(dt)
 
-        rem = self.shadow_remains
-
-        if rem is not None:
+        for rem in self.shadow_remains:
 
             rem.update(dt)
 
             if random.random() < dt * 9:
                 self.fx.shadow_wisp(*rem.rect.center)
 
-            if rem.sink_done:
-                self.shadow_remains = None
+        self.shadow_remains = [
+            r for r in self.shadow_remains if not r.sink_done
+        ]
 
         self.fx.update(dt)
         self.use_anims.update(dt)
@@ -4796,6 +4825,7 @@ class NewGame:
             or not self.has_match
             or self.shop is not None
             or self.pause_view is not None
+            or self.inventory_panel is not None
             or self.tutorial is not None
             or self.cinematic_lock()
         ):
@@ -5367,7 +5397,7 @@ class NewGame:
         )
 
         if gel_total > self.gel_coins:
-            self._shop_notice("No te alcanzan las monedas de gelea")
+            self._shop_notice("No te alcanzan las gelitas")
             return
 
         self.coins -= total
@@ -5504,7 +5534,7 @@ class NewGame:
         )
 
         if gel_total > self.gel_coins:
-            self._shop_notice("No te alcanzan las monedas de gelea")
+            self._shop_notice("No te alcanzan las gelitas")
             return
 
         # En cada casillero entra una pila (completando las que ya tenes)
@@ -5780,7 +5810,7 @@ class NewGame:
             "tuto_seen": sorted(self.tuto_seen),
             "hero_name": hero_name.get_name(),
             "death_drops": self._collect_drops_for_save(),
-            "sombra": self.shadow.save() if self.shadow else None,
+            "sombras_mundo": [sh.save() for sh in self.shadows],
             "sombras": int(self.sombras),
             "mochila": list(self.backpack) if self.backpack else None,
         }
@@ -6414,9 +6444,22 @@ class NewGame:
             # si no llevabas nada, la sombra anterior (si habia) se queda
             if any(slots):
 
-                self.shadow = Sombra(
-                    cx, cy, getattr(self, "current_map", "mapa1"), slots
-                )
+                cur_map = getattr(self, "current_map", "mapa1")
+
+                # si ya hay otra skugga justo ahi (moriste en el mismo
+                # lugar), la nueva se corre un poco para no taparse
+                sx = cx
+                for k in range(1, 12):
+                    if not any(
+                        o.map == cur_map
+                        and abs(o.anchor[0] - sx) < 16
+                        and abs(o.anchor[1] - cy) < 10
+                        for o in self.shadows
+                    ):
+                        break
+                    sx = cx + (18 * ((k + 1) // 2)) * (1 if k % 2 else -1)
+
+                self.shadows.append(Sombra(sx, cy, cur_map, slots))
 
         else:
 
@@ -6589,17 +6632,24 @@ class NewGame:
         return True
 
     def open_inventory(self):
-        """Abre la pantalla grande de inventario (congela el juego)."""
+        """Abre la pantalla grande de inventario. NO pausa el juego: todo
+        sigue corriendo detras (los clicks son solo del panel)."""
+
+        if (
+            self.pause_view is not None
+            or self.shop is not None
+            or self.minigame is not None
+            or self.tutorial is not None
+        ):
+            return
 
         self.inventory_panel = InventoryPanel(self.screen, self)
-        self.pause_view = "inventory"
 
         audio.play("pickup", 0.5)
 
     def close_inventory(self):
 
         self.inventory_panel = None
-        self.pause_view = None
 
         audio.play("pickup", 0.4)
 
@@ -6656,6 +6706,25 @@ class NewGame:
 
             return None
 
+
+        # inventario abierto: el juego sigue corriendo. ESC / I lo cierran,
+        # los clicks son solo del panel; el resto de las teclas (moverse,
+        # cambiar de casillero...) pasan normal.
+        if self.inventory_panel is not None and self.pause_view is None:
+
+            result = self.inventory_panel.handle_event(event)
+
+            if result == "close":
+
+                self.close_inventory()
+
+                return None
+
+            if (
+                event.type in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP)
+                and event.button in (1, 2, 3)
+            ):
+                return None
 
         if self.pause_view == "pause":
 
@@ -6759,18 +6828,6 @@ class NewGame:
 
             return None
 
-
-        if self.pause_view == "inventory":
-
-            result = self.inventory_panel.handle_event(
-                event
-            )
-
-            if result == "close":
-
-                self.close_inventory()
-
-            return None
 
 
         if self.pause_view == "enemies":
@@ -7333,6 +7390,7 @@ class NewGame:
             or self.player.grabbed
             or self.shop is not None
             or self.pause_view is not None
+            or self.inventory_panel is not None
             or self.tutorial is not None
             or self.cinematic_lock()
         ):
@@ -7389,6 +7447,20 @@ class NewGame:
 
 
     def update(self, dt):
+
+        # el inventario no pausa, pero se cierra solo si algo lo tapa
+        if self.inventory_panel is not None:
+
+            if (
+                self.state != "playing"
+                or self.tutorial is not None
+                or self.shop is not None
+                or self.minigame is not None
+                or self.pause_view is not None
+            ):
+                self.inventory_panel = None
+            else:
+                self.inventory_panel.update(dt)
 
         self._update_map_zoom(dt)
 
@@ -7543,12 +7615,6 @@ class NewGame:
             elif self.pause_view == "settings":
 
                 self.pause_settings.update(
-                    dt
-                )
-
-            elif self.pause_view == "inventory":
-
-                self.inventory_panel.update(
                     dt
                 )
 
@@ -7919,10 +7985,8 @@ class NewGame:
             self.collision_map.dynamic_blockers.append(self.farolero.hitbox())
 
         # tu sombra congelada tambien es solida: no se la puede atravesar
-        if self._shadow_here():
-            self.collision_map.dynamic_blockers.append(
-                self.shadow.solid_rect()
-            )
+        for sh in self._shadows_here():
+            self.collision_map.dynamic_blockers.append(sh.solid_rect())
 
         # el guerrero y el enano (sala central del mapa 1) tambien son solidos
         if self._m1_here():
@@ -8687,19 +8751,15 @@ class NewGame:
 
         # la sombra va detras del jugador si el esta mas abajo (mas cerca de
         # la camara); si pasas por detras de ella, queda adelante
-        if (
-            self._shadow_here()
-            and self.shadow.rect.bottom <= self.player.rect.bottom + 3
-        ):
-            self.shadow.draw(self.screen, self.camera)
+        for sh in self._shadows_here():
+            if sh.rect.bottom <= self.player.rect.bottom + 3:
+                sh.draw(self.screen, self.camera)
 
-        rem = self.shadow_remains
+        cur_map = getattr(self, "current_map", "mapa1")
 
-        if (
-            rem is not None
-            and rem.map == getattr(self, "current_map", "mapa1")
-        ):
-            rem.draw_sink(self.screen, self.camera)
+        for rem in self.shadow_remains:
+            if rem.map == cur_map:
+                rem.draw_sink(self.screen, self.camera)
 
         self.doors.draw(self.screen, self.camera)
 
@@ -8762,11 +8822,9 @@ class NewGame:
             self.screen, self.camera, self.player, held_id, behind=False
         )
 
-        if (
-            self._shadow_here()
-            and self.shadow.rect.bottom > self.player.rect.bottom + 3
-        ):
-            self.shadow.draw(self.screen, self.camera)
+        for sh in self._shadows_here():
+            if sh.rect.bottom > self.player.rect.bottom + 3:
+                sh.draw(self.screen, self.camera)
 
         if self._m1_here():
             for npc in self.npcs:
@@ -9182,6 +9240,9 @@ class NewGame:
 
             self._draw_debug_items()
         self.emote_wheel.draw(self.screen)
+        if self.inventory_panel is not None and self.pause_view is None:
+            self.inventory_panel.draw()
+
         if self.pause_view == "pause":
             self.pause_menu.pending_enemies = len(
                 (self.discovered_enemies & set(EnemyEncyclopedia.ORDER))
@@ -9191,9 +9252,6 @@ class NewGame:
 
         elif self.pause_view == "settings":
             self.pause_settings.draw()
-
-        elif self.pause_view == "inventory":
-            self.inventory_panel.draw()
 
         elif self.pause_view == "enemies":
             self.enemy_encyclopedia.draw()

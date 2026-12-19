@@ -65,7 +65,7 @@ CURRENCIES = {
     },
     "gelea": {
         "attr": "gel_coins", "icon": "moneda_gelea",
-        "unit": "monedas de gelea",
+        "unit": "gelitas",
         "min": 1, "max": 100, "chips": (1, 5, 10, 25),
     },
 }

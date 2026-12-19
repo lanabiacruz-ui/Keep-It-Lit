@@ -155,10 +155,12 @@ class TalkNPC:
 
             if math.hypot(dx, dy) < LOOK_RADIUS:
 
-                if abs(dx) > 8:
+                # se da vuelta hacia donde estas, en las 4 direcciones:
+                # si estas arriba de el, queda de espaldas (sprite "up")
+                if abs(dx) > abs(dy):
                     face = "left" if dx < 0 else "right"
                 else:
-                    face = "down"
+                    face = "up" if dy < 0 else "down"
 
         self.facing = face
 

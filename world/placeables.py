@@ -1682,7 +1682,7 @@ class PlaceableManager:
             msg = f"Cayeron {spilled} items al piso. " + msg
 
         if coins:
-            msg += f"  (+{coins} monedas de gelea)"
+            msg += f"  (+{coins} gelita{"s" if coins != 1 else ""})"
 
         game.show_message(msg)
 
