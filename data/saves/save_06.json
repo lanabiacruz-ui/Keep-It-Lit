@@ -2,11 +2,11 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-19T13:48:44",
+    "last_played": "2026-12-19T14:04:52",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 987,
-    "y": 164,
+    "x": 977,
+    "y": 158,
     "coins": 81980,
     "gems": 5,
     "gems_green": 1,
@@ -35,16 +35,16 @@
         null
     ],
     "collected": [
-        "cera_02#0",
-        "madera_06#0",
-        "moneda_pasillo_tienda#0",
         "moneda_pasillo_cabana#1",
-        "moneda_sala_central#0",
         "madera_09#0",
-        "moneda_pasillo_tienda#1",
         "aceite_03#0",
+        "moneda_sala_central#0",
+        "moneda_pasillo_tienda#1",
+        "cera_02#0",
         "madera_08#0",
-        "moneda_pasillo_cabana#0"
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_tienda#0",
+        "madera_06#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -318,7 +318,7 @@
             "x": 958,
             "y": 454,
             "map": "mapa1",
-            "ttl": 151.7
+            "ttl": 48.0
         },
         {
             "k": "item",
@@ -326,7 +326,7 @@
             "x": 1002,
             "y": 519,
             "map": "mapa1",
-            "ttl": 151.8
+            "ttl": 48.1
         },
         {
             "k": "item",
@@ -334,7 +334,7 @@
             "x": 959,
             "y": 455,
             "map": "mapa1",
-            "ttl": 151.9
+            "ttl": 48.2
         },
         {
             "k": "item",
@@ -342,7 +342,7 @@
             "x": 1026,
             "y": 437,
             "map": "mapa1",
-            "ttl": 151.9
+            "ttl": 48.2
         },
         {
             "k": "item",
@@ -350,7 +350,7 @@
             "x": 957,
             "y": 513,
             "map": "mapa1",
-            "ttl": 151.9
+            "ttl": 48.2
         },
         {
             "k": "item",
@@ -358,7 +358,7 @@
             "x": 980,
             "y": 510,
             "map": "mapa1",
-            "ttl": 152.1
+            "ttl": 48.4
         },
         {
             "k": "item",
@@ -366,7 +366,7 @@
             "x": 1046,
             "y": 471,
             "map": "mapa1",
-            "ttl": 151.8
+            "ttl": 48.1
         },
         {
             "k": "item",
@@ -374,7 +374,7 @@
             "x": 1032,
             "y": 520,
             "map": "mapa1",
-            "ttl": 151.8
+            "ttl": 48.1
         },
         {
             "k": "item",
@@ -382,7 +382,7 @@
             "x": 1008,
             "y": 517,
             "map": "mapa1",
-            "ttl": 151.6
+            "ttl": 47.9
         },
         {
             "k": "item",
@@ -390,7 +390,7 @@
             "x": 1049,
             "y": 491,
             "map": "mapa1",
-            "ttl": 151.6
+            "ttl": 47.9
         },
         {
             "k": "item",
@@ -398,7 +398,7 @@
             "x": 1010,
             "y": 528,
             "map": "mapa1",
-            "ttl": 151.7
+            "ttl": 48.0
         },
         {
             "k": "item",
@@ -406,7 +406,7 @@
             "x": 1020,
             "y": 482,
             "map": "mapa1",
-            "ttl": 152.0
+            "ttl": 48.3
         },
         {
             "k": "item",
@@ -414,16 +414,7 @@
             "x": 974,
             "y": 532,
             "map": "mapa1",
-            "ttl": 151.6
-        },
-        {
-            "k": "light",
-            "id": "fosforo",
-            "life": 1.0,
-            "x": 939,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 7.2
+            "ttl": 47.9
         },
         {
             "k": "item",

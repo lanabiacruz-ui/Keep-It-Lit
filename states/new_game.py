@@ -71,6 +71,7 @@ from world.shop import (
 from world.placeables import PlaceableManager, hold_delay
 from world.dungeon_map import DungeonMapView
 from ui.hud import Hud
+from ui.inventory_panel import InventoryPanel
 from ui.effects_bar import EffectsBar
 from ui.aim_arrow import AimArrow
 from ui.emote_wheel import EmoteWheel
@@ -660,6 +661,9 @@ class NewGame:
         self.pause_skins = None
         self.pause_achievements = None
         self.pause_view = None
+
+        # pantalla grande de inventario (tecla Recoger sin nada cerca)
+        self.inventory_panel = None
 
         self.effects_bar = EffectsBar((self.width, self.height))
         self.effects_bar.set_alert_image(self.arena.mosquito_art.warning)
@@ -6473,6 +6477,21 @@ class NewGame:
         self._save()
 
 
+    def open_inventory(self):
+        """Abre la pantalla grande de inventario (congela el juego)."""
+
+        self.inventory_panel = InventoryPanel(self.screen, self)
+        self.pause_view = "inventory"
+
+        audio.play("pickup", 0.5)
+
+    def close_inventory(self):
+
+        self.inventory_panel = None
+        self.pause_view = None
+
+        audio.play("pickup", 0.4)
+
     def handle_event(self, event):
 
         # una vez que perdiste no se puede hacer nada (mover, atacar, usar
@@ -6626,6 +6645,19 @@ class NewGame:
 
                 self.pause_view = "pause"
                 self.pause_settings = None
+
+            return None
+
+
+        if self.pause_view == "inventory":
+
+            result = self.inventory_panel.handle_event(
+                event
+            )
+
+            if result == "close":
+
+                self.close_inventory()
 
             return None
 
@@ -7058,6 +7090,13 @@ class NewGame:
 
                     return None
 
+                # nada para agarrar cerca: la misma tecla abre el inventario
+                if kind is None and self.state == "playing":
+
+                    self.open_inventory()
+
+                    return None
+
 
             elif controls.matches("drop", event.key):
 
@@ -7393,6 +7432,12 @@ class NewGame:
             elif self.pause_view == "settings":
 
                 self.pause_settings.update(
+                    dt
+                )
+
+            elif self.pause_view == "inventory":
+
+                self.inventory_panel.update(
                     dt
                 )
 
@@ -8385,65 +8430,15 @@ class NewGame:
         )
 
     def _draw_gems(self):
+        """Antes dibujaba arriba a la derecha las Skugga y las gemas.
+
+        Ahora esos contadores viven en la pantalla de inventario (ver
+        ui/inventory_panel.py), asi que ya no se dibuja nada. Se deja el
+        metodo (y `_gems_bottom` en 0) porque el cartel de objetivos lo
+        consulta para no taparlas.
+        """
 
         self._gems_bottom = 0
-
-        if self._gem_icon is None:
-
-            try:
-                self._gem_icon = get_gem_icon(24)
-            except TypeError:
-                self._gem_icon = get_gem_icon()
-
-        if self._gem_green_icon is None:
-            self._gem_green_icon = get_green_gem_icon()
-
-        if self._sombra_icon is None:
-
-            icon = load_icon("sombra")
-
-            self._sombra_icon = (
-                pygame.transform.smoothscale(icon, (26, 26))
-                if icon is not None else None
-            )
-
-        # las sombras siempre se ven (rojo cuando no queda ninguna)
-        rows = [(self._sombra_icon, self.sombras)]
-
-        if self.gems > 0:
-            rows.append((self._gem_icon, self.gems))
-
-        if self.gems_green > 0:
-            rows.append((self._gem_green_icon, self.gems_green))
-
-        y = GEMS_MARGIN[1]
-
-        for icon, amount in rows:
-
-            x = self.width - GEMS_MARGIN[0]
-
-            if icon is not None:
-
-                self.screen.blit(icon, (x, y))
-
-                x += icon.get_width() + 6
-
-            text = self._font(28).render(
-                str(amount),
-                True,
-                (255, 120, 120)
-                if icon is self._sombra_icon and amount <= 0
-                else (255, 255, 255)
-            )
-
-            self.screen.blit(text, (x, y))
-
-            row_h = icon.get_height() if icon is not None else 28
-
-            y += row_h + 4
-
-        # hasta donde llegan las gemas (el objetivo se dibuja debajo)
-        self._gems_bottom = y
 
     def _draw_debug_items(self):
 
@@ -9085,6 +9080,9 @@ class NewGame:
 
         elif self.pause_view == "settings":
             self.pause_settings.draw()
+
+        elif self.pause_view == "inventory":
+            self.inventory_panel.draw()
 
         elif self.pause_view == "enemies":
             self.enemy_encyclopedia.draw()

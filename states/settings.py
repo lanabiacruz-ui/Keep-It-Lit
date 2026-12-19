@@ -1155,7 +1155,7 @@ class Settings:
                     [key("pickup")],
                     "Recoger",
                     "Toma objetos y luces. Para tomar otra luz, suelta "
-                    "antes la tuya."
+                    "antes la tuya. Sin nada cerca, abre el inventario."
                 ),
                 (
                     [key("drop")],
