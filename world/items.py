@@ -624,7 +624,13 @@ class WorldItem(MatchItem):
 
     def is_near(self, player):
 
-        if self.fly is not None or is_vanishing(self):
+        # lo que sale de la sombra lo levanta el iman solo: no se puede
+        # agarrar a mano mientras viene volando
+        if (
+            self.fly is not None
+            or is_vanishing(self)
+            or getattr(self, "_sh_t", None) is not None
+        ):
             return False
 
         return super().is_near(player)
@@ -743,6 +749,46 @@ class WorldItem(MatchItem):
             )
         )
 
+    def _draw_homing(self, screen, camera):
+
+        """Item que vuela hacia el jugador tirado por el iman: gira y tiene
+        su sombra en el piso, que se achica cuanto mas alto va."""
+
+        sprite = self._get_sprite(camera.zoom)
+
+        lift = self._lift
+        k = min(1.0, lift / 14.0)
+
+        sw = max(4, int(sprite.get_width() * (0.6 - 0.25 * k)))
+
+        shadow = pygame.Surface((sw, max(2, sw // 3)), pygame.SRCALPHA)
+
+        pygame.draw.ellipse(
+            shadow, (0, 0, 0, int(90 - 40 * k)), shadow.get_rect()
+        )
+
+        ground = camera.apply(self.rect)
+
+        screen.blit(
+            shadow,
+            shadow.get_rect(center=(
+                ground.centerx,
+                ground.centery + int(sprite.get_height() * 0.3)
+            ))
+        )
+
+        spr = pygame.transform.rotozoom(
+            sprite, getattr(self, "_sh_ang", 0.0), 1.0
+        )
+
+        screen.blit(
+            spr,
+            spr.get_rect(center=(
+                ground.centerx,
+                ground.centery - int(lift * camera.zoom)
+            ))
+        )
+
     def _draw_vanish(self, screen, camera):
 
         k = 1.0 - max(0.0, self.vanish_t) / GROUND_FADE
@@ -770,6 +816,10 @@ class WorldItem(MatchItem):
         f = self.fly
 
         if f is not None and f["delay"] > 0:
+            return
+
+        if f is None and getattr(self, "_sh_t", None) is not None:
+            self._draw_homing(screen, camera)
             return
 
         if is_vanishing(self):

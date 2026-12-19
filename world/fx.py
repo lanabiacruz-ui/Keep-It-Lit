@@ -14,6 +14,11 @@ COIN_COLORS = {
     10: (255, 105, 90),
 }
 
+# particulas de la sombra rota: negro tinta con un borde violeta claro para
+# que se vean tambien sobre el piso oscuro
+INK = (12, 9, 16)
+INK_RIM = (96, 84, 124)
+
 
 def _step(radius):
     for s in _GLOW_STEPS:
@@ -27,6 +32,7 @@ class FxManager:
     def __init__(self):
 
         self.particles = []
+        self.chips = []
         self.rings = []
         self.popups = []
         self.pulses = []
@@ -51,6 +57,7 @@ class FxManager:
         self._fonts = {}
         self._emit_acc = {}
         self._yshield_cache = {}
+        self._chip_cache = {}
         self._yblock_cd = 0.0
         self._yblock_text_cd = 0.0
 
@@ -714,6 +721,169 @@ class FxManager:
         self._emit_acc[name] = acc
 
 
+    # ---------- sombra ----------
+
+    def _ink(self, x, y, angle, speed, life, size, drag=3.0, grav=0.0):
+
+        # particula negra: se dibuja con color normal (ver draw) porque el
+        # brillo aditivo de las demas la dejaria invisible
+        self._spark(x, y, angle, speed, life, INK,
+                    size=size, drag=drag, grav=grav)
+
+        self.particles[-1]["ink"] = True
+
+    def _chip_sprite(self, icon):
+
+        key = id(icon)
+
+        spr = self._chip_cache.get(key)
+
+        if spr is None:
+
+            w, h = icon.get_size()
+            s = 11.0 / max(1, max(w, h))
+
+            spr = pygame.transform.smoothscale(
+                icon, (max(2, int(w * s)), max(2, int(h * s)))
+            )
+
+            self._chip_cache[key] = spr
+
+        return spr
+
+    def shadow_chips(self, x, y, icons, count):
+
+        """Items chiquitos que saltan despedidos de la sombra (son los
+        mismos items que guardaba)."""
+
+        if not icons:
+            return
+
+        for _ in range(int(count)):
+
+            spr = self._chip_sprite(random.choice(icons))
+
+            a = -math.pi / 2 + random.uniform(-1.2, 1.2)
+            sp = random.uniform(55, 150)
+            life = random.uniform(0.5, 0.85)
+
+            self.chips.append({
+                "x": x + random.uniform(-4, 4),
+                "y": y + random.uniform(-6, 2),
+                "vx": math.cos(a) * sp,
+                "vy": math.sin(a) * sp,
+                "life": life, "max": life,
+                "grav": 280.0, "drag": 1.4,
+                "surf": spr,
+                "rot": random.uniform(0, 360),
+                "spin": random.uniform(-420, 420),
+            })
+
+        if len(self.chips) > 120:
+            del self.chips[:30]
+
+    def shadow_dust(self, x, y, amount):
+
+        # particulas negras que salen con cada golpe: un par al primero y
+        # cada vez mas cuanto mas rota (2, 4, 6, 8, 10)
+        for _ in range(int(amount) * 2):
+
+            self._ink(
+                x + random.uniform(-6, 6), y + random.uniform(-6, 2),
+                random.uniform(0, math.tau), random.uniform(50, 140),
+                random.uniform(0.45, 0.8), size=random.uniform(2.2, 3.8),
+                drag=2.4, grav=140,
+            )
+
+    def shadow_wisp(self, x, y):
+
+        # un hilito de humo negro que sale del piso mientras se hunde
+        self._ink(
+            x + random.uniform(-8, 8), y + random.uniform(-2, 4),
+            -math.pi / 2 + random.uniform(-0.6, 0.6),
+            random.uniform(10, 35), random.uniform(0.6, 1.1),
+            size=random.uniform(1.4, 2.4), drag=1.2, grav=-10,
+        )
+
+    def shadow_blast(self, x, y):
+
+        """Explosion de la sombra: particulas negras en todas direcciones,
+        humo que sube y dos ondas negras."""
+
+        for _ in range(42):
+
+            self._ink(
+                x + random.uniform(-4, 4), y + random.uniform(-4, 4),
+                random.uniform(0, math.tau), random.uniform(90, 300),
+                random.uniform(0.45, 0.95), size=random.uniform(2.0, 4.2),
+                drag=3.4, grav=120,
+            )
+
+        for _ in range(14):
+
+            self._ink(
+                x + random.uniform(-10, 10), y + random.uniform(-6, 6),
+                -math.pi / 2 + random.uniform(-1.1, 1.1),
+                random.uniform(20, 70), random.uniform(0.9, 1.6),
+                size=random.uniform(4.5, 8.0), drag=1.5, grav=-35,
+            )
+
+        self._ring(x, y, 6, 58, 0.5, INK, 5)
+        self._ring(x, y, 4, 44, 0.4, INK_RIM, 2, delay=0.06)
+        self._ring(x, y, 2, 30, 0.3, INK, 3, delay=0.14)
+
+        self.shake(7.0, 0.36)
+
+    def draw_shadow_loot(self, screen, camera, items):
+
+        """Estela y brillo de los items que la sombra escupio y que vuelan
+        hacia el jugador."""
+
+        z = camera.zoom
+
+        for item in items:
+
+            if getattr(item, "_sh_t", None) is None:
+                continue
+
+            color = self.item_color(item)
+
+            trail = getattr(item, "_sh_trail", None) or []
+
+            n = len(trail)
+
+            for i, (tx, ty) in enumerate(trail):
+
+                k = (i + 1) / (n + 1)
+
+                rad = max(3, int((2 + 5 * k) * z))
+
+                tint = tuple(int(v * k * 0.7) for v in color)
+
+                spr = self.glow_sprite(rad, tint)
+
+                sx = int(tx * z - camera.x)
+                sy = int(ty * z - camera.y)
+
+                screen.blit(
+                    spr, spr.get_rect(center=(sx, sy)),
+                    special_flags=pygame.BLEND_RGB_ADD
+                )
+
+            pulse = 0.7 + 0.3 * math.sin(item._sh_t * 14)
+
+            spr = self.glow_sprite(
+                int(12 * z), tuple(int(v * 0.55 * pulse) for v in color)
+            )
+
+            sx = int(item.rect.centerx * z - camera.x)
+            sy = int((item.rect.centery - item._lift) * z - camera.y)
+
+            screen.blit(
+                spr, spr.get_rect(center=(sx, sy)),
+                special_flags=pygame.BLEND_RGB_ADD
+            )
+
     # ---------- iman ----------
 
     def magnet_grab(self, x, y, color):
@@ -851,6 +1021,20 @@ class FxManager:
 
         self.particles = [p for p in self.particles if p["life"] > 0]
 
+        for c in self.chips:
+
+            c["life"] -= dt
+            c["x"] += c["vx"] * dt
+            c["y"] += c["vy"] * dt
+
+            k = max(0.0, 1 - c["drag"] * dt)
+            c["vx"] *= k
+            c["vy"] = c["vy"] * k + c["grav"] * dt
+
+            c["rot"] += c["spin"] * dt
+
+        self.chips = [c for c in self.chips if c["life"] > 0]
+
         for r in self.rings:
             r["t"] += dt
 
@@ -957,6 +1141,18 @@ class FxManager:
             if sx < -40 or sx > sw + 40 or sy < -40 or sy > sh + 40:
                 continue
 
+            if p.get("ink"):
+
+                # negro tinta: color normal, sin brillo, con borde claro
+                r = max(1, int(p["size"] * z * 0.5 * (0.35 + 0.65 * a) + 1))
+
+                pygame.draw.circle(screen, p["color"], (sx, sy), r)
+
+                if r >= 2:
+                    pygame.draw.circle(screen, INK_RIM, (sx, sy), r, 1)
+
+                continue
+
             rad = max(2, int(p["size"] * z * (0.4 + 0.6 * a) * 1.6))
 
             spr = self.glow_sprite(rad * 2, tuple(
@@ -981,6 +1177,21 @@ class FxManager:
             pygame.draw.circle(
                 screen, p["color"], (sx, sy), max(1, int(p["size"] * z * 0.5 * a + 1))
             )
+
+        for c in self.chips:
+
+            a = max(0.0, c["life"] / c["max"])
+
+            spr = pygame.transform.rotozoom(c["surf"], c["rot"], z)
+            spr.set_alpha(int(255 * min(1.0, a * 1.6)))
+
+            sx = int(c["x"] * z - camera.x)
+            sy = int(c["y"] * z - camera.y)
+
+            if sx < -60 or sx > sw + 60 or sy < -60 or sy > sh + 60:
+                continue
+
+            screen.blit(spr, spr.get_rect(center=(sx, sy)))
 
         for p in self.popups:
 

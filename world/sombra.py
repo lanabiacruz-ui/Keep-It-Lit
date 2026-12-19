@@ -24,14 +24,9 @@ SPRITE_NAMES = (
 )
 
 # la celda del personaje es de 190x214 y el cuerpo se dibuja con la misma
-# escala que el jugador: el jugador se dibuja de 74 px de alto en la pantalla
-# (sin multiplicar por el zoom) sobre una celda de 226
+# escala que el jugador (alto del rect / 226)
 CELL_H = 214
 PLAYER_CELL_H = 226
-PLAYER_SCREEN_H = 74
-
-# el jugador apoya los pies 5 px del mundo debajo del centro de su hitbox
-FEET_OFFSET = 5
 
 _originals = None
 
@@ -63,12 +58,24 @@ class Sombra:
 
     HITS = 6
 
-    # hitbox en pixeles del MUNDO (el cuerpo del jugador son 74 px de
-    # pantalla = unos 18 del mundo con el zoom x4)
+    # caja de golpe (en pixeles del MUNDO): el cuerpo, del tamano del jugador
+    # (el jugador se dibuja a 74 px de pantalla = ~18 del mundo con zoom 4)
     WIDTH = 14
-    HEIGHT = 20
+    HEIGHT = 18
+
+    # la sombra se dibuja con la misma altura de pantalla que el jugador
+    DRAW_H = 74
+
+    # los pies quedan un poquito abajo del punto donde moriste
+    FOOT_OFFSET = 4
+
+    # caja solida en los pies (mundo): frena al jugador como a los NPCs
+    SOLID = (14, 8)
 
     SHAKE_TIME = 0.25
+
+    # cuanto tarda en hundirse en el piso cuando se rompe
+    SINK_TIME = 1.1
 
     def __init__(self, x, y, map_name, slots, hits=0):
 
@@ -82,11 +89,17 @@ class Sombra:
 
         self.hits = max(0, int(hits))
 
+        # donde moriste (es lo que se guarda); la caja se apoya sobre los pies
+        self.anchor = (int(x), int(y))
+
         self.rect = pygame.Rect(0, 0, self.WIDTH, self.HEIGHT)
-        self.rect.center = (int(x), int(y))
+        self.rect.midbottom = (int(x), int(y) + self.FOOT_OFFSET)
 
         self.t = 0.0
         self.shake = 0.0
+
+        # None: la sombra esta entera. Si se rompio, cuanto va hundiendose.
+        self.sink_t = None
 
         self._cache = {}
 
@@ -124,6 +137,14 @@ class Sombra:
 
         return self.broken
 
+    def solid_rect(self):
+        """Caja solida en los pies: el jugador no la puede atravesar."""
+
+        r = pygame.Rect(0, 0, *self.SOLID)
+        r.midbottom = (self.rect.centerx, self.rect.bottom)
+
+        return r
+
     def items(self):
         """Todos los items guardados como lista [(id, cantidad), ...]."""
 
@@ -136,11 +157,14 @@ class Sombra:
         if self.shake > 0:
             self.shake = max(0.0, self.shake - dt)
 
+        if self.sink_t is not None:
+            self.sink_t += dt
+
     # ------------------------------------------------------------- dibujo
 
-    def _sprite(self):
+    def _sprite(self, zoom):
 
-        key = self.stage
+        key = (self.stage, zoom)
 
         if key not in self._cache:
 
@@ -150,33 +174,27 @@ class Sombra:
                 self._cache[key] = None
             else:
 
-                # mismo tamaño que el jugador
-                scale = PLAYER_SCREEN_H / PLAYER_CELL_H
+                # igual que el jugador: no se multiplica por el zoom de la
+                # camara (antes salia ~4 veces mas grande)
+                scale = self.DRAW_H / PLAYER_CELL_H
 
                 size = (
                     max(1, int(original.get_width() * scale)),
                     max(1, int(CELL_H * scale)),
                 )
 
-                self._cache[key] = pygame.transform.smoothscale(
-                    original, size
-                )
+                self._cache[key] = pygame.transform.scale(original, size)
 
         return self._cache[key]
 
     def draw(self, screen, camera):
 
-        sprite = self._sprite()
+        sprite = self._sprite(camera.zoom)
 
         if sprite is None:
             return
 
-        # los pies donde los apoyaria el jugador (igual que Player.draw)
-        feet = pygame.Rect(
-            self.rect.centerx, self.rect.centery + FEET_OFFSET, 0, 0
-        )
-
-        dest = camera.apply(feet)
+        dest = camera.apply(self.rect)
 
         ox = 0
 
@@ -194,8 +212,57 @@ class Sombra:
 
         screen.blit(
             img,
-            img.get_rect(midbottom=(dest.x + ox, dest.y))
+            img.get_rect(midbottom=(dest.centerx + ox, dest.bottom))
         )
+
+    # ------------------------------------------------- restos (al romperse)
+
+    def start_sink(self):
+        """Se rompio: los restos empiezan a hundirse en el piso."""
+
+        self.sink_t = 0.0
+
+    @property
+    def sink_done(self):
+
+        return self.sink_t is not None and self.sink_t >= self.SINK_TIME
+
+    def draw_sink(self, screen, camera):
+        """Se hunde desde los pies: lo que queda visible se achica de abajo
+        hacia arriba, como si el piso se la tragara, y se va poniendo
+        transparente. Arranca lento y termina rapido."""
+
+        if self.sink_t is None:
+            return
+
+        sprite = self._sprite(camera.zoom)
+
+        if sprite is None:
+            return
+
+        k = min(1.0, self.sink_t / self.SINK_TIME)
+
+        # curva suave: lento al principio, acelera al final
+        e = k * k * (3.0 - 2.0 * k)
+
+        w, h = sprite.get_size()
+
+        vis = int(round(h * (1.0 - e)))
+
+        if vis <= 0:
+            return
+
+        part = sprite.subsurface((0, 0, w, vis)).copy()
+        part.set_alpha(int(255 * (1.0 - 0.6 * e)))
+
+        dest = camera.apply(self.rect)
+
+        # un temblorcito mientras se hunde
+        wobble = int(round(math.sin(self.sink_t * 50) * 2 * (1.0 - e)))
+
+        # el borde de abajo es el que se va hundiendo: la parte de arriba
+        # queda donde estaba la sombra entera
+        screen.blit(part, (dest.centerx - w // 2 + wobble, dest.bottom - h))
 
     # ------------------------------------------------------------ guardado
 
@@ -203,8 +270,8 @@ class Sombra:
 
         return {
             "map": self.map,
-            "x": int(self.rect.centerx),
-            "y": int(self.rect.centery),
+            "x": int(self.anchor[0]),
+            "y": int(self.anchor[1]),
             "slots": [list(s) if s else None for s in self.slots],
             "hits": int(self.hits),
         }

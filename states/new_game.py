@@ -301,6 +301,14 @@ MAGNET_TRAIL = 7
 
 MAGNET_NEEDS_ITEM = True
 
+# lo que sale de la sombra rota: primero "despierta" flotando y despues lo
+# atrae el jugador como un iman (acelerando, con espiral)
+SHADOW_LOOT_WAKE = 0.3
+SHADOW_LOOT_SPEED0 = 140.0
+SHADOW_LOOT_SPEED1 = 1150.0
+SHADOW_LOOT_CATCH = 10
+SHADOW_LOOT_MAX = 3.5     # si no llega en este tiempo, sale volando
+
 REPEL_RING_COLOR = (120, 235, 130)
 
 FADE_DURATION = 2.4
@@ -423,6 +431,7 @@ def killer_name(source):
 class NewGame:
 
     shadow = None      # sombra congelada (ver world/sombra.py)
+    shadow_remains = None   # sombra rota: sus restos se hunden en el piso
 
     def __init__(
         self,
@@ -1732,26 +1741,11 @@ class NewGame:
 
         target = target_fn(self)
 
-        if target is not None and not self._in_combat_room():
+        if target is not None:
 
             self.guide.draw_arrow(
                 self.screen, self.camera, self.player.rect, target
             )
-
-    def _in_combat_room(self):
-        """Dentro de una sala de combate no se muestra la flecha guia: antes
-        apuntaba al centro de la sala durante toda la oleada, sin sentido."""
-
-        if any(a.state != a.IDLE for a in self.arenas):
-            return True
-
-        point = self.player.rect.center
-
-        return any(
-            zone.id in ("combate", "combate_izq")
-            and zone.rect.collidepoint(point)
-            for zone in ZONES
-        )
 
     def count_stat(self, name, amount=1):
 
@@ -2156,8 +2150,7 @@ class NewGame:
                     "Completa Orkun (zona 1, derecha): 10 oleadas, un "
                     "jefe y una gema verde clara te esperan."
                 ),
-                # sin flecha: a Orkun ya te guio una sola vez el paso
-                # "Entra a una zona de combate"
+                "target": lambda g: zone_center("combate"),
                 "done": lambda g: g.arena.completed,
             },
             {
@@ -2477,31 +2470,56 @@ class NewGame:
 
         return self.item_defs.get(item_id, {}).get("tipo") == "pocion"
 
-    def _free_slot_for(self, item_id):
+    def _free_slot_for(self, item_id, prefer=None):
+
+        return self._slot_for(
+            item_id, self.hud.items, self.hud.counts, prefer
+        )
+
+    def _slot_for(self, item_id, items, counts, prefer=None):
+
+        """Casillero donde entra un item dentro de `items`/`counts` (sin
+        tocarlos). `prefer`: casillero preferido (el de la sombra); si ahi
+        entra, va ahi. Si no, cualquier casillero con lugar o con pila
+        libre. None si no entra nada."""
 
         # las pociones solo entran en los 2 marcos de pociones (sin apilar)
         if self._is_potion(item_id):
 
+            if (
+                prefer is not None
+                and self.hud.SLOTS <= prefer < self.hud.TOTAL_SLOTS
+                and items[prefer] is None
+            ):
+                return prefer
+
             for i in range(self.hud.SLOTS, self.hud.TOTAL_SLOTS):
 
-                if self.hud.items[i] is None:
+                if items[i] is None:
                     return i
 
             return None
 
         limit = self._max_stack(item_id)
 
+        if (
+            prefer is not None
+            and 0 <= prefer < self.hud.SLOTS
+            and (
+                items[prefer] is None
+                or (items[prefer] == item_id and counts[prefer] < limit)
+            )
+        ):
+            return prefer
+
         for i in range(self.hud.SLOTS):
 
-            if (
-                self.hud.items[i] == item_id
-                and self.hud.counts[i] < limit
-            ):
+            if items[i] == item_id and counts[i] < limit:
                 return i
 
         for i in range(self.hud.SLOTS):
 
-            if self.hud.items[i] is None:
+            if items[i] is None:
                 return i
 
         return None
@@ -3961,6 +3979,12 @@ class NewGame:
 
         if not shadow.take_damage():
 
+            # cada golpe tira particulas negras: un par al principio y mas
+            # cuanto mas rota esta
+            cx, cy = shadow.rect.center
+
+            self.fx.shadow_dust(cx, cy, shadow.hits)
+
             left = shadow.remaining
 
             self.show_message(
@@ -3971,58 +3995,298 @@ class NewGame:
 
         self._release_shadow(shadow)
 
+    def _shadow_icons(self, shadow):
+
+        icons = []
+
+        for item_id, _ in shadow.items():
+
+            icon = load_icon(item_id)
+
+            if icon is not None:
+                icons.append(icon)
+
+        return icons
+
+    def _plan_shadow_loot(self, shadow):
+
+        """Reparte lo que guardaba la sombra en tu inventario, de a uno, sin
+        tocarlo todavia. Devuelve (entran, sobran): entran es una lista de
+        (item_id, casillero) y sobran los item_id que no tienen lugar.
+
+        Cada cosa intenta volver a su casillero original; si esta ocupado
+        con otra cosa, busca cualquier otro lugar. Un casillero ocupado no
+        frena al resto: se llena todo lo que se pueda."""
+
+        items = list(self.hud.items)
+        counts = list(self.hud.counts)
+
+        entran = []
+        sobran = []
+
+        for i, slot in enumerate(shadow.slots):
+
+            if not slot:
+                continue
+
+            item_id, count = slot[0], int(slot[1])
+
+            for _ in range(count):
+
+                target = self._slot_for(item_id, items, counts, prefer=i)
+
+                if target is None:
+                    sobran.append(item_id)
+                    continue
+
+                if items[target] is None:
+                    items[target] = item_id
+                    counts[target] = 1
+                else:
+                    counts[target] += 1
+
+                entran.append((item_id, target))
+
+        return entran, sobran
+
+    def _burst_spot(self, cx, cy):
+
+        """Donde cae lo que sale de la sombra al explotar: cerca, para que
+        despues el iman lo levante."""
+
+        for _ in range(12):
+
+            angle = random.uniform(0, math.tau)
+            dist = random.uniform(16, 34)
+
+            x = cx + math.cos(angle) * dist
+            y = cy + math.sin(angle) * dist
+
+            if self.collision_map.point_is_walkable(int(x), int(y)):
+                return (x, y)
+
+        return (cx, cy)
+
     def _release_shadow(self, shadow):
-        """Se rompio: con el inventario vacio los items vuelven solos a sus
-        casilleros; si ya tenes algo, salen todos volando al piso."""
+        """Se rompio: explota con particulas negras y los restos se hunden
+        en el piso. Lo que guardaba sale disparado y el iman lo trae hacia
+        vos. Lo que entra en tu inventario se guarda solo; lo que no entra
+        sale volando con fisicas."""
 
         audio.play("door_break")
 
         cx, cy = shadow.rect.center
 
         self.fx.hit(cx, cy, heavy=True, light=self.light_type)
+        self.fx.shadow_blast(cx, cy)
 
-        empty = all(
-            self.hud.items[i] is None or self.hud.counts[i] <= 0
-            for i in range(self.hud.TOTAL_SLOTS)
-        )
+        entran, sobran = self._plan_shadow_loot(shadow)
 
-        if empty:
+        for item_id, slot in entran:
 
-            for i, slot in enumerate(shadow.slots):
+            it = WorldItem(item_id, cx, cy)
+            it.death_drop = True
 
-                if i >= self.hud.TOTAL_SLOTS or not slot:
-                    continue
+            # sale de la sombra en un arco y despues lo atrae el iman
+            it._sh_target = slot
+            it._sh_t = 0.0
+            it._sh_x = None
+            it._sh_trail = []
+            it._sh_ang = 0.0
+            it._sh_spin = random.choice((-1.0, 1.0))
 
-                self.hud.items[i] = slot[0]
-                self.hud.counts[i] = int(slot[1])
+            it.start_fly(
+                (cx, cy),
+                self._burst_spot(cx, cy),
+                delay=random.uniform(0.0, 0.14),
+                height=random.uniform(22, 38),
+                duration=random.uniform(0.32, 0.46),
+                fancy=True,
+            )
 
-            self.show_message("¡Recuperaste tus cosas!")
+            self.world_items.append(it)
+
+        for item_id in sobran:
+
+            it = WorldItem(item_id, cx, cy)
+            it.death_drop = True
+
+            # no entra: sale volando con fisicas (rebota y da saltitos)
+            it.start_fly(
+                (cx, cy),
+                self._death_landing(cx, cy),
+                delay=random.uniform(0.0, 0.35),
+                height=random.uniform(24, 44),
+                duration=random.uniform(0.5, 0.8),
+                toss=True,
+            )
+
+            self.world_items.append(it)
+
+        if entran and sobran:
+            self.show_message(
+                f"Recuperaste {len(entran)}, {len(sobran)} salieron volando"
+            )
+
+        elif sobran:
+            self.show_message("¡Inventario lleno! Tus cosas salieron volando")
 
         else:
+            self.show_message("¡Recuperaste tus cosas!")
 
-            for item_id, count in shadow.items():
-
-                for _ in range(count):
-
-                    it = WorldItem(item_id, cx, cy)
-
-                    it.death_drop = True
-
-                    it.start_fly(
-                        (cx, cy),
-                        self._death_landing(cx, cy),
-                        delay=random.uniform(0.0, 0.35),
-                        height=random.uniform(24, 44),
-                        duration=random.uniform(0.5, 0.8),
-                    )
-
-                    self.world_items.append(it)
-
-            self.show_message("¡Tus cosas salieron volando!")
+        # los restos se quedan hundiendose en el piso un rato
+        shadow.start_sink()
+        self.shadow_remains = shadow
 
         self.shadow = None
 
         self._save()
+
+    def _shadow_loot_update(self, item, dt):
+
+        """Item que salio de la sombra: flota un ratito y despues vuela hacia
+        el jugador como si lo atrajera un iman, con espiral y estela."""
+
+        if getattr(item, "_sh_x", None) is None:
+            item._sh_x, item._sh_y = (float(v) for v in item.rect.center)
+
+        t = item._sh_t + dt
+        item._sh_t = t
+
+        item._sh_ang = (item._sh_ang + item._sh_spin * 540.0 * dt) % 360.0
+
+        px, py = self.player.rect.center
+        py -= 8   # apunta al pecho, no a los pies
+
+        x, y = item._sh_x, item._sh_y
+
+        dx, dy = px - x, py - y
+        dist = math.hypot(dx, dy)
+
+        if dist <= SHADOW_LOOT_CATCH:
+            self._shadow_loot_absorb(item)
+            return
+
+        if t > SHADOW_LOOT_MAX:
+            # no llego (una pared en el medio): sale volando
+            self._shadow_loot_scatter(item)
+            return
+
+        if t < SHADOW_LOOT_WAKE:
+
+            # despierta: se levanta y gira en el lugar
+            k = t / SHADOW_LOOT_WAKE
+
+            item._lift = 14.0 * math.sin(k * math.pi / 2)
+            item.rect.center = (round(x), round(y))
+
+            return
+
+        # acelera cada vez mas: arranca suave y termina como un disparo
+        u = min(1.0, (t - SHADOW_LOOT_WAKE) / 0.9)
+
+        speed = (
+            SHADOW_LOOT_SPEED0
+            + (SHADOW_LOOT_SPEED1 - SHADOW_LOOT_SPEED0) * (u ** 1.6)
+        )
+
+        nx, ny = dx / dist, dy / dist
+
+        # espiral: un empuje de costado que se apaga al acercarse
+        swirl = (
+            item._sh_spin * 0.6
+            * (1.0 - min(1.0, dist / 160.0))
+            * min(1.0, (t - SHADOW_LOOT_WAKE) / 0.3)
+        )
+
+        mx = nx - ny * swirl
+        my = ny + nx * swirl
+
+        norm = max(0.01, math.hypot(mx, my))
+
+        step = min(speed * dt, dist)
+
+        tx = x + mx / norm * step
+        ty = y + my / norm * step
+
+        walk = self.collision_map.point_is_walkable
+
+        if walk(tx, ty):
+            x, y = tx, ty
+        elif walk(tx, y):
+            x = tx
+        elif walk(x, ty):
+            y = ty
+
+        item._sh_x, item._sh_y = x, y
+
+        # vuela alto cuando esta lejos y baja al llegar
+        item._lift = 3.0 + 11.0 * min(1.0, dist / 140.0)
+
+        trail = item._sh_trail
+        trail.append((x, y - item._lift))
+
+        if len(trail) > MAGNET_TRAIL + 2:
+            del trail[0]
+
+        item.rect.center = (round(x), round(y))
+
+    def _shadow_loot_absorb(self, item):
+
+        """Llego al jugador: se guarda en su inventario. Si ya no hay lugar
+        (se lleno mientras venia), sale volando con fisicas."""
+
+        slot = self._free_slot_for(item.item_id, prefer=item._sh_target)
+
+        if slot is None:
+            self._shadow_loot_scatter(item)
+            return
+
+        if self.hud.items[slot] is None:
+            self.hud.items[slot] = item.item_id
+            self.hud.counts[slot] = 1
+        else:
+            self.hud.counts[slot] += 1
+
+        self.fx.magnet_absorb(
+            item.rect.centerx, item.rect.centery,
+            self.fx.item_color(item)
+        )
+
+        audio.play("pickup")
+
+        item._sh_t = None
+        item._sh_trail = None
+
+        if item in self.world_items:
+            self.world_items.remove(item)
+
+        # cuando llego el ultimo, se guarda el inventario
+        if not any(
+            getattr(i, "_sh_t", None) is not None for i in self.world_items
+        ):
+            self._save()
+
+    def _shadow_loot_scatter(self, item):
+
+        """No hay lugar para lo que venia volando: sale disparado con
+        fisicas desde donde esta."""
+
+        ix, iy = item.rect.center
+
+        item._sh_t = None
+        item._sh_x = None
+        item._sh_trail = None
+        item._lift = 0.0
+
+        item.start_fly(
+            (ix, iy),
+            self._death_landing(ix, iy),
+            delay=0.0,
+            height=random.uniform(22, 36),
+            duration=random.uniform(0.5, 0.75),
+            toss=True,
+        )
 
     def _melee_hits(self, pivot):
 
@@ -4054,6 +4318,18 @@ class NewGame:
 
         if self.shadow is not None:
             self.shadow.update(dt)
+
+        rem = self.shadow_remains
+
+        if rem is not None:
+
+            rem.update(dt)
+
+            if random.random() < dt * 9:
+                self.fx.shadow_wisp(*rem.rect.center)
+
+            if rem.sink_done:
+                self.shadow_remains = None
 
         self.fx.update(dt)
         self.use_anims.update(dt)
@@ -7486,6 +7762,12 @@ class NewGame:
         if self.farolero is not None and self.farolero.visible:
             self.collision_map.dynamic_blockers.append(self.farolero.hitbox())
 
+        # tu sombra congelada tambien es solida: no se la puede atravesar
+        if self._shadow_here():
+            self.collision_map.dynamic_blockers.append(
+                self.shadow.solid_rect()
+            )
+
         # el guerrero y el enano (sala central del mapa 1) tambien son solidos
         if self._m1_here():
             for npc in self.npcs:
@@ -7664,6 +7946,11 @@ class NewGame:
 
             if getattr(item, "fly", None) is not None:
                 item.update_fly(dt)
+                continue
+
+            # item que salio de la sombra: lo atrae el jugador
+            if getattr(item, "_sh_t", None) is not None:
+                self._shadow_loot_update(item, dt)
                 continue
 
             ix, iy = item.rect.center
@@ -8292,8 +8579,21 @@ class NewGame:
         for item in self.world_items:
             item.draw(self.screen, self.camera)
 
-        if self._shadow_here():
+        # la sombra va detras del jugador si el esta mas abajo (mas cerca de
+        # la camara); si pasas por detras de ella, queda adelante
+        if (
+            self._shadow_here()
+            and self.shadow.rect.bottom <= self.player.rect.bottom + 3
+        ):
             self.shadow.draw(self.screen, self.camera)
+
+        rem = self.shadow_remains
+
+        if (
+            rem is not None
+            and rem.map == getattr(self, "current_map", "mapa1")
+        ):
+            rem.draw_sink(self.screen, self.camera)
 
         self.doors.draw(self.screen, self.camera)
 
@@ -8355,6 +8655,12 @@ class NewGame:
         self.held_item.draw(
             self.screen, self.camera, self.player, held_id, behind=False
         )
+
+        if (
+            self._shadow_here()
+            and self.shadow.rect.bottom > self.player.rect.bottom + 3
+        ):
+            self.shadow.draw(self.screen, self.camera)
 
         if self._m1_here():
             for npc in self.npcs:
@@ -8561,6 +8867,8 @@ class NewGame:
                 self.screen, self.camera, self.world_items,
                 self.player.rect.center
             )
+
+        self.fx.draw_shadow_loot(self.screen, self.camera, self.world_items)
 
         self.fx.draw(self.screen, self.camera)
 
