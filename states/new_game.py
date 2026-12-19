@@ -836,6 +836,11 @@ class NewGame:
 
         self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
 
+        # mochila: UN casillero extra que solo se ve y se usa dentro de la
+        # pantalla de inventario (ui/inventory_panel.py). [item_id, cantidad]
+        # o None. Lo que guarda se conserva al perder (no entra en la sombra).
+        self.backpack = self._load_backpack(self.save_data.get("mochila"))
+
         # usos ya gastados de la ganzua que se esta usando (dura varios usos)
         self.ganzua_uses = int(self.save_data.get("ganzua_uses", 0))
 
@@ -5777,6 +5782,7 @@ class NewGame:
             "death_drops": self._collect_drops_for_save(),
             "sombra": self.shadow.save() if self.shadow else None,
             "sombras": int(self.sombras),
+            "mochila": list(self.backpack) if self.backpack else None,
         }
 
         if self.objectives is not None:
@@ -6477,6 +6483,111 @@ class NewGame:
         self._save()
 
 
+    # ---- mochila (un casillero extra, solo dentro del inventario)
+
+    def _load_backpack(self, saved):
+
+        try:
+            item_id, count = saved
+            count = int(count)
+        except (TypeError, ValueError):
+            return None
+
+        if not isinstance(item_id, str) or count <= 0:
+            return None
+
+        return [item_id, count]
+
+    def backpack_store(self, slot):
+        """Pasa el casillero `slot` (solo los 4 normales) a la mochila.
+        Entra todo lo que quepa; devuelve True si se movio algo."""
+
+        hud = self.hud
+
+        if not (0 <= slot < hud.SLOTS):
+            return False
+
+        item_id = hud.items[slot]
+        count = hud.counts[slot]
+
+        if item_id is None or count <= 0:
+            return False
+
+        if self.backpack is None:
+
+            moved = count
+            self.backpack = [item_id, int(moved)]
+
+        elif self.backpack[0] == item_id:
+
+            room = self._max_stack(item_id) - self.backpack[1]
+            moved = min(room, count)
+
+            if moved <= 0:
+                self.show_message("La mochila está llena de eso")
+                return False
+
+            self.backpack[1] += moved
+
+        else:
+
+            self.show_message("La mochila ya guarda otra cosa")
+            return False
+
+        hud.counts[slot] -= moved
+
+        if hud.counts[slot] <= 0:
+            hud.items[slot] = None
+            hud.counts[slot] = 0
+
+        audio.play("pickup", 0.4)
+        self._save()
+
+        return True
+
+    def backpack_take(self):
+        """Saca lo de la mochila a los casilleros. Lo que no entre se queda
+        adentro. Devuelve True si se movio algo."""
+
+        if self.backpack is None:
+            return False
+
+        item_id, count = self.backpack
+        hud = self.hud
+        moved = 0
+
+        while count > 0:
+
+            slot = self._free_slot_for(item_id)
+
+            if slot is None:
+                break
+
+            if hud.items[slot] != item_id:
+                hud.items[slot] = item_id
+                hud.counts[slot] = 0
+
+            add = min(self._max_stack(item_id) - hud.counts[slot], count)
+
+            if add <= 0:
+                break
+
+            hud.counts[slot] += add
+            count -= add
+            moved += add
+
+        if moved <= 0:
+
+            self.show_message("No tienes lugar en los casilleros")
+            return False
+
+        self.backpack = [item_id, count] if count > 0 else None
+
+        audio.play("pickup", 0.4)
+        self._save()
+
+        return True
+
     def open_inventory(self):
         """Abre la pantalla grande de inventario (congela el juego)."""
 
@@ -7044,6 +7155,13 @@ class NewGame:
 
                 self.selected_slot = "equipped"
 
+            elif controls.matches("inventory", event.key):
+
+                if self.state == "playing":
+                    self.open_inventory()
+
+                return None
+
             elif controls.matches("pickup", event.key):
 
                 kind, thing = self._nearest_pickup()
@@ -7087,13 +7205,6 @@ class NewGame:
                     self.pick_up_item(
                         thing
                     )
-
-                    return None
-
-                # nada para agarrar cerca: la misma tecla abre el inventario
-                if kind is None and self.state == "playing":
-
-                    self.open_inventory()
 
                     return None
 

@@ -1,20 +1,23 @@
 """Pantalla grande de inventario (al estilo Hollow Knight).
 
-Se abre con la tecla de "Recoger" (E por defecto) cuando no hay nada cerca
-para agarrar, y congela el juego como el menu de pausa (es una vista mas de
-`NewGame.pause_view`, ver `open_inventory` en states/new_game.py).
+Se abre y se cierra con la tecla "Abrir inventario" (I por defecto, ver
+core/controls.py) y congela el juego como el menu de pausa (es una vista mas
+de `NewGame.pause_view`, ver `open_inventory` en states/new_game.py).
 
 Muestra, todo en un solo lugar:
   * la luz que llevas (cual es, cuanta vida le queda, sus numeros)
   * tus tesoros: monedas, monedas de gelea, gemas, gemas verdes y Skugga
     (las "sombras": cada derrota gasta una y guarda tus cosas)
-  * la mochila: los 4 casilleros y los 2 de pociones
+  * los objetos: los 4 casilleros y los 2 de pociones
+  * la MOCHILA: un casillero extra que solo existe aca. Click en un casillero
+    lo guarda en la mochila; click en la mochila lo devuelve a los casilleros
+    (ver `backpack_store` / `backpack_take` en states/new_game.py)
 
 Antes las gemas y las Skugga estaban siempre en una columna arriba a la
 derecha de la pantalla; ahora viven aca.
 
 No tiene imagenes propias: se dibuja con codigo con los mismos colores de
-los carteles del HUD. Solo lee el estado del juego, no lo modifica.
+los carteles del HUD. Lo unico que modifica es la mochila (con los clicks).
 """
 
 import pygame
@@ -38,6 +41,9 @@ C_POTION = (126, 93, 151)
 C_POTION_EDGE = (68, 47, 84)
 C_BAD = (178, 54, 48)
 C_BAR_BACK = (84, 92, 104)
+C_BACKPACK = (214, 200, 168)
+C_BACKPACK_HOVER = (232, 220, 190)
+C_BACKPACK_EDGE = (96, 80, 54)
 
 # tamano de referencia: todo se escala con el tamano real de la pantalla
 REF_W, REF_H = 1280, 720
@@ -53,6 +59,10 @@ class InventoryPanel:
         self.t = 0.0
         self.close_rect = pygame.Rect(0, 0, 0, 0)
 
+        # se llenan al dibujar (para los clicks de la mochila)
+        self.slot_rects = []
+        self.backpack_rect = pygame.Rect(0, 0, 0, 0)
+
         self._fonts = {}
         self._icons = {}
         self._dim = None
@@ -67,19 +77,31 @@ class InventoryPanel:
 
         if event.type == pygame.KEYDOWN:
 
-            # ESC o la misma tecla que la abrio (Recoger / E)
+            # ESC o la misma tecla que la abrio (Abrir inventario / I)
             if event.key == pygame.K_ESCAPE:
                 return "close"
 
-            if controls.matches("pickup", event.key):
+            if controls.matches("inventory", event.key):
                 return "close"
 
-        if (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and self.close_rect.collidepoint(event.pos)
-        ):
-            return "close"
+        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
+            if self.close_rect.collidepoint(event.pos):
+                return "close"
+
+            # click en la mochila: saca lo que guarda a los casilleros
+            if self.backpack_rect.collidepoint(event.pos):
+                self.game.backpack_take()
+                return None
+
+            # click en un casillero normal: lo guarda en la mochila
+            normal = int(getattr(self.game.hud, "SLOTS", 4))
+
+            for i, rect in enumerate(self.slot_rects[:normal]):
+
+                if rect.collidepoint(event.pos):
+                    self.game.backpack_store(i)
+                    return None
 
         return None
 
@@ -240,9 +262,10 @@ class InventoryPanel:
         self._draw_light(light_rect, s)
         self._draw_treasures(treasure_rect, s)
         self._draw_bag(bag_rect, s)
+        self._draw_backpack(bag_rect, s)
 
         hint = self._text(
-            f"{controls.label('pickup')} o ESC para cerrar",
+            f"{controls.label('inventory')} o ESC para cerrar",
             int(22 * s),
             C_TEXT_SOFT,
         )
@@ -606,12 +629,31 @@ class InventoryPanel:
 
         pad = int(16 * s)
 
-        heading = self._text("Mochila", int(30 * s), C_TEXT)
+        heading = self._text("Objetos", int(30 * s), C_TEXT)
         screen.blit(heading, (rect.left + pad, rect.top + int(10 * s)))
+
+        tip = self._text(
+            "Click en un casillero: guardarlo en la mochila  ·  "
+            "Click en la mochila: sacarlo",
+            int(19 * s),
+            C_TEXT_SOFT,
+            rect.width - heading.get_width() - pad * 3,
+        )
+
+        screen.blit(
+            tip,
+            tip.get_rect(
+                topright=(rect.right - pad, rect.top + int(16 * s))
+            ),
+        )
 
         normal = int(getattr(hud, "SLOTS", 4))
 
-        for i, slot in enumerate(self._slot_rects(rect, s)):
+        self.slot_rects = self._slot_rects(rect, s)
+
+        mouse = pygame.mouse.get_pos()
+
+        for i, slot in enumerate(self.slot_rects):
 
             potion = i >= normal
 
@@ -623,6 +665,17 @@ class InventoryPanel:
 
             item_id = hud.items[i] if i < len(hud.items) else None
             count = hud.counts[i] if i < len(hud.counts) else 0
+
+            # los 4 normales se pueden mandar a la mochila con un click
+            if (
+                i < normal
+                and item_id is not None
+                and slot.collidepoint(mouse)
+            ):
+                pygame.draw.rect(
+                    screen, (255, 255, 255), slot,
+                    width=max(2, int(3 * s)), border_radius=int(12 * s)
+                )
 
             if item_id is not None and count > 0:
 
@@ -665,6 +718,64 @@ class InventoryPanel:
                     ),
                 )
 
+    def _draw_backpack(self, bag_rect, s):
+        """El casillero de la mochila (a la derecha de la tarjeta de
+        objetos). Es un boton: click = sacar lo que guarda."""
+
+        screen = self.screen
+
+        size = int(76 * s)
+
+        self.backpack_rect = pygame.Rect(
+            bag_rect.right - int(16 * s) - size - int(24 * s),
+            bag_rect.top + int(52 * s),
+            size,
+            size,
+        )
+
+        slot = self.backpack_rect
+
+        hover = slot.collidepoint(pygame.mouse.get_pos())
+
+        self._box(
+            screen, slot,
+            C_BACKPACK_HOVER if hover else C_BACKPACK,
+            C_BACKPACK_EDGE, max(2, int(3 * s)), int(12 * s),
+        )
+
+        stored = getattr(self.game, "backpack", None)
+
+        if stored:
+
+            item_id, count = stored
+
+            icon = self._icon(item_id, int(slot.width * 0.8))
+
+            if icon is not None:
+                screen.blit(icon, icon.get_rect(center=slot.center))
+
+            if count > 1:
+
+                shadow = self._text(count, int(26 * s), (30, 34, 40))
+                label = self._text(count, int(26 * s), (255, 255, 255))
+
+                pos = label.get_rect(
+                    bottomright=(
+                        slot.right - int(5 * s),
+                        slot.bottom - int(3 * s),
+                    )
+                )
+
+                screen.blit(shadow, pos.move(1, 1))
+                screen.blit(label, pos)
+
+        name = self._text("Mochila", int(22 * s), C_TEXT, slot.width + int(30 * s))
+
+        screen.blit(
+            name,
+            name.get_rect(midtop=(slot.centerx, slot.bottom + int(3 * s))),
+        )
+
     def _draw_tooltip(self, bag_rect, s):
         """Nombre y descripcion del objeto bajo el mouse."""
 
@@ -673,19 +784,30 @@ class InventoryPanel:
 
         mouse = pygame.mouse.get_pos()
 
-        for i, slot in enumerate(self._slot_rects(bag_rect, s)):
+        slots = list(self._slot_rects(bag_rect, s))
+
+        # el ultimo "casillero" es la mochila
+        slots.append(self.backpack_rect)
+
+        for i, slot in enumerate(slots):
 
             if not slot.collidepoint(mouse):
                 continue
 
-            item_id = hud.items[i] if i < len(hud.items) else None
+            if i == len(slots) - 1:
+                stored = getattr(game, "backpack", None)
+                item_id = stored[0] if stored else None
+            else:
+                item_id = hud.items[i] if i < len(hud.items) else None
 
             if item_id is None or item_id not in game.item_defs:
                 return
 
             d = game.item_defs[item_id]
 
-            potion = i >= int(getattr(hud, "SLOTS", 4))
+            potion = (
+                i != len(slots) - 1 and i >= int(getattr(hud, "SLOTS", 4))
+            )
 
             title = self._text(
                 d.get("nombre", item_id),

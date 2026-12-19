@@ -19,6 +19,7 @@ GROUPS = [
             ("left", "Izquierda"),
             ("right", "Derecha"),
             ("emotes", "Baile"),
+            ("inventory", "Abrir inventario"),
         ],
     ),
     (
@@ -56,6 +57,7 @@ DEFAULTS = {
     "magnet": pygame.K_o,
     "attack_mode": pygame.K_g,
     "emotes": pygame.K_b,
+    "inventory": pygame.K_i,
     "slot1": pygame.K_1,
     "slot2": pygame.K_2,
     "slot3": pygame.K_3,
