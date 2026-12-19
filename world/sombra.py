@@ -24,9 +24,14 @@ SPRITE_NAMES = (
 )
 
 # la celda del personaje es de 190x214 y el cuerpo se dibuja con la misma
-# escala que el jugador (alto del rect / 226)
+# escala que el jugador: el jugador se dibuja de 74 px de alto en la pantalla
+# (sin multiplicar por el zoom) sobre una celda de 226
 CELL_H = 214
 PLAYER_CELL_H = 226
+PLAYER_SCREEN_H = 74
+
+# el jugador apoya los pies 5 px del mundo debajo del centro de su hitbox
+FEET_OFFSET = 5
 
 _originals = None
 
@@ -58,8 +63,10 @@ class Sombra:
 
     HITS = 6
 
-    WIDTH = 54
-    HEIGHT = 74
+    # hitbox en pixeles del MUNDO (el cuerpo del jugador son 74 px de
+    # pantalla = unos 18 del mundo con el zoom x4)
+    WIDTH = 14
+    HEIGHT = 20
 
     SHAKE_TIME = 0.25
 
@@ -131,9 +138,9 @@ class Sombra:
 
     # ------------------------------------------------------------- dibujo
 
-    def _sprite(self, zoom):
+    def _sprite(self):
 
-        key = (self.stage, zoom)
+        key = self.stage
 
         if key not in self._cache:
 
@@ -143,25 +150,33 @@ class Sombra:
                 self._cache[key] = None
             else:
 
-                scale = (self.HEIGHT / PLAYER_CELL_H) * zoom
+                # mismo tamaño que el jugador
+                scale = PLAYER_SCREEN_H / PLAYER_CELL_H
 
                 size = (
                     max(1, int(original.get_width() * scale)),
                     max(1, int(CELL_H * scale)),
                 )
 
-                self._cache[key] = pygame.transform.scale(original, size)
+                self._cache[key] = pygame.transform.smoothscale(
+                    original, size
+                )
 
         return self._cache[key]
 
     def draw(self, screen, camera):
 
-        sprite = self._sprite(camera.zoom)
+        sprite = self._sprite()
 
         if sprite is None:
             return
 
-        dest = camera.apply(self.rect)
+        # los pies donde los apoyaria el jugador (igual que Player.draw)
+        feet = pygame.Rect(
+            self.rect.centerx, self.rect.centery + FEET_OFFSET, 0, 0
+        )
+
+        dest = camera.apply(feet)
 
         ox = 0
 
@@ -179,7 +194,7 @@ class Sombra:
 
         screen.blit(
             img,
-            img.get_rect(midbottom=(dest.centerx + ox, dest.bottom))
+            img.get_rect(midbottom=(dest.x + ox, dest.y))
         )
 
     # ------------------------------------------------------------ guardado

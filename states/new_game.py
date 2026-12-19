@@ -1732,11 +1732,26 @@ class NewGame:
 
         target = target_fn(self)
 
-        if target is not None:
+        if target is not None and not self._in_combat_room():
 
             self.guide.draw_arrow(
                 self.screen, self.camera, self.player.rect, target
             )
+
+    def _in_combat_room(self):
+        """Dentro de una sala de combate no se muestra la flecha guia: antes
+        apuntaba al centro de la sala durante toda la oleada, sin sentido."""
+
+        if any(a.state != a.IDLE for a in self.arenas):
+            return True
+
+        point = self.player.rect.center
+
+        return any(
+            zone.id in ("combate", "combate_izq")
+            and zone.rect.collidepoint(point)
+            for zone in ZONES
+        )
 
     def count_stat(self, name, amount=1):
 
@@ -2141,7 +2156,8 @@ class NewGame:
                     "Completa Orkun (zona 1, derecha): 10 oleadas, un "
                     "jefe y una gema verde clara te esperan."
                 ),
-                "target": lambda g: zone_center("combate"),
+                # sin flecha: a Orkun ya te guio una sola vez el paso
+                # "Entra a una zona de combate"
                 "done": lambda g: g.arena.completed,
             },
             {
