@@ -30,6 +30,7 @@ from world.items import (
     WorldItem,
     get_gem_icon,
     get_green_gem_icon,
+    load_icon,
     load_item_defs,
     load_spawn_zones,
     make_spawn_items,
@@ -75,6 +76,7 @@ from ui.aim_arrow import AimArrow
 from ui.emote_wheel import EmoteWheel
 from ui.chest_minigame import ChestMinigame
 from core import skins as skin_lib
+from world.sombra import Sombra
 
 from ui.shop_ui import ShopUI
 from ui.shop_plan import (
@@ -279,6 +281,9 @@ COIN_VALUES = {
 }
 
 COIN_GAIN_TIME = 2.0
+
+# Skuggas (sombras) con las que empezas (cada derrota gasta una; las misiones dan mas)
+SHADOWS_START = 10
 COIN_GAIN_FADE = 0.5
 
 
@@ -416,6 +421,9 @@ def killer_name(source):
 
 
 class NewGame:
+
+    shadow = None      # sombra congelada (ver world/sombra.py)
+
     def __init__(
         self,
         screen,
@@ -813,6 +821,8 @@ class NewGame:
 
         self.gems_green = int(self.save_data.get("gems_green", 0))
 
+        self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
+
         # usos ya gastados de la ganzua que se esta usando (dura varios usos)
         self.ganzua_uses = int(self.save_data.get("ganzua_uses", 0))
 
@@ -968,6 +978,9 @@ class NewGame:
                     entry.get("map", "mapa1"), []
                 ).append(entry)
 
+        # tu sombra congelada (lo que llevabas cuando moriste)
+        self.shadow = Sombra.from_save(self.save_data.get("sombra"))
+
         drop_items, drop_lights = self.materialize_drops("mapa1")
 
         self.world_items.extend(drop_items)
@@ -1112,6 +1125,7 @@ class NewGame:
 
         self._gem_icon = None
         self._gem_green_icon = None
+        self._sombra_icon = None
 
         ui_dir = (
             Path(__file__).resolve().parent.parent
@@ -2289,6 +2303,16 @@ class NewGame:
 
             audio.play("gem")
 
+        elif item_id == "sombra":
+
+            self.sombras += int(getattr(item, "value", 1))
+
+            audio.play("gem")
+
+            self.show_message(
+                f"+1 Skugga (tienes {self.sombras})", (170, 210, 255)
+            )
+
         else:
 
             slot = self._free_slot_for(item_id)
@@ -2350,6 +2374,24 @@ class NewGame:
 
         if item in self.world_items:
             self.world_items.remove(item)
+
+    def give_shadow_item(self):
+        """Recompensa de mision: una sombra cae al piso cerca tuyo y se
+        suma al contador cuando la agarras."""
+
+        px, py = self.player.rect.center
+
+        it = WorldItem("sombra", px, py)
+
+        it.start_fly(
+            (px, py),
+            self._death_landing(px, py),
+            delay=0.2,
+            height=random.uniform(24, 40),
+            duration=0.6,
+        )
+
+        self.world_items.append(it)
 
     def add_gold_key(self, amount=1):
         """Entrega la llave dorada como item; si no hay lugar, cae al piso."""
@@ -3890,6 +3932,82 @@ class NewGame:
         else:
             self.show_message(f"Faltan {format_time(chest.cooldown)}")
 
+    def _shadow_here(self):
+
+        return (
+            self.shadow is not None
+            and self.shadow.map == getattr(self, "current_map", "mapa1")
+        )
+
+    def _hit_shadow(self, shadow):
+
+        audio.play("door_hit")
+
+        if not shadow.take_damage():
+
+            left = shadow.remaining
+
+            self.show_message(
+                f"Skugga: faltan {left} golpe{'s' if left != 1 else ''}"
+            )
+
+            return
+
+        self._release_shadow(shadow)
+
+    def _release_shadow(self, shadow):
+        """Se rompio: con el inventario vacio los items vuelven solos a sus
+        casilleros; si ya tenes algo, salen todos volando al piso."""
+
+        audio.play("door_break")
+
+        cx, cy = shadow.rect.center
+
+        self.fx.hit(cx, cy, heavy=True, light=self.light_type)
+
+        empty = all(
+            self.hud.items[i] is None or self.hud.counts[i] <= 0
+            for i in range(self.hud.TOTAL_SLOTS)
+        )
+
+        if empty:
+
+            for i, slot in enumerate(shadow.slots):
+
+                if i >= self.hud.TOTAL_SLOTS or not slot:
+                    continue
+
+                self.hud.items[i] = slot[0]
+                self.hud.counts[i] = int(slot[1])
+
+            self.show_message("¡Recuperaste tus cosas!")
+
+        else:
+
+            for item_id, count in shadow.items():
+
+                for _ in range(count):
+
+                    it = WorldItem(item_id, cx, cy)
+
+                    it.death_drop = True
+
+                    it.start_fly(
+                        (cx, cy),
+                        self._death_landing(cx, cy),
+                        delay=random.uniform(0.0, 0.35),
+                        height=random.uniform(24, 44),
+                        duration=random.uniform(0.5, 0.8),
+                    )
+
+                    self.world_items.append(it)
+
+            self.show_message("¡Tus cosas salieron volando!")
+
+        self.shadow = None
+
+        self._save()
+
     def _melee_hits(self, pivot):
 
         if not self.melee.swinging and not self.melee.final_pass:
@@ -3901,6 +4019,9 @@ class NewGame:
         targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
+
+        if self._shadow_here():
+            targets.append(self.shadow)
 
         for target in self.melee.new_hits(targets, pivot):
 
@@ -3914,6 +4035,9 @@ class NewGame:
             )
 
     def _update_fx(self, dt):
+
+        if self.shadow is not None:
+            self.shadow.update(dt)
 
         self.fx.update(dt)
         self.use_anims.update(dt)
@@ -4171,6 +4295,10 @@ class NewGame:
                 self.show_message(
                     f"Faltan {format_time(target.cooldown)}"
                 )
+
+        elif isinstance(target, Sombra):
+
+            self._hit_shadow(target)
 
         else:
 
@@ -5351,6 +5479,8 @@ class NewGame:
             "tuto_seen": sorted(self.tuto_seen),
             "hero_name": hero_name.get_name(),
             "death_drops": self._collect_drops_for_save(),
+            "sombra": self.shadow.save() if self.shadow else None,
+            "sombras": int(self.sombras),
         }
 
         if self.objectives is not None:
@@ -5960,23 +6090,39 @@ class NewGame:
 
             lst.append(it)
 
+        # lo que llevabas queda congelado en tu sombra, justo donde moriste.
+        # La luz que tenias equipada se pierde y NO vuelve.
+        slots = []
+
         for i in range(self.hud.TOTAL_SLOTS):
 
             item_id = self.hud.items[i]
             count = self.hud.counts[i]
 
             if item_id is None or count <= 0:
-                continue
+                slots.append(None)
+            else:
+                slots.append([item_id, int(count)])
 
-            for _ in range(count):
-                launch(WorldItem(item_id, cx, cy), self.world_items)
+        # cada derrota gasta una sombra
+        if self.sombras > 0:
 
-        if self.has_match and self.light_type != "fosforo":
+            self.sombras -= 1
 
-            launch(
-                LightItem(self.light_type, cx, cy, 0.5),
-                self.light_drops
-            )
+            # si no llevabas nada, la sombra anterior (si habia) se queda
+            if any(slots):
+
+                self.shadow = Sombra(
+                    cx, cy, getattr(self, "current_map", "mapa1"), slots
+                )
+
+        else:
+
+            # sin sombras no hay quien guarde tus cosas: caen al piso
+            for item_id, count in [(s[0], s[1]) for s in slots if s]:
+
+                for _ in range(count):
+                    launch(WorldItem(item_id, cx, cy), self.world_items)
 
     def apply_loss(self):
 
@@ -7698,7 +7844,9 @@ class NewGame:
         if is_vanishing(item):
             return False
 
-        if item_id in COIN_VALUES or item_id in ("gema", "gema_verde"):
+        if item_id in COIN_VALUES or item_id in (
+            "gema", "gema_verde", "sombra"
+        ):
             return True
 
         return (
@@ -7937,9 +8085,6 @@ class NewGame:
 
         self._gems_bottom = 0
 
-        if self.gems <= 0 and self.gems_green <= 0:
-            return
-
         if self._gem_icon is None:
 
             try:
@@ -7950,7 +8095,17 @@ class NewGame:
         if self._gem_green_icon is None:
             self._gem_green_icon = get_green_gem_icon()
 
-        rows = []
+        if self._sombra_icon is None:
+
+            icon = load_icon("sombra")
+
+            self._sombra_icon = (
+                pygame.transform.smoothscale(icon, (26, 26))
+                if icon is not None else None
+            )
+
+        # las sombras siempre se ven (rojo cuando no queda ninguna)
+        rows = [(self._sombra_icon, self.sombras)]
 
         if self.gems > 0:
             rows.append((self._gem_icon, self.gems))
@@ -7973,7 +8128,9 @@ class NewGame:
             text = self._font(28).render(
                 str(amount),
                 True,
-                (255, 255, 255)
+                (255, 120, 120)
+                if icon is self._sombra_icon and amount <= 0
+                else (255, 255, 255)
             )
 
             self.screen.blit(text, (x, y))
@@ -8118,6 +8275,9 @@ class NewGame:
 
         for item in self.world_items:
             item.draw(self.screen, self.camera)
+
+        if self._shadow_here():
+            self.shadow.draw(self.screen, self.camera)
 
         self.doors.draw(self.screen, self.camera)
 

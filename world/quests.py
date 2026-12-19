@@ -552,6 +552,10 @@ QUESTS = [
 ]
 
 
+# Las misiones pagan mas monedas (1.5 = 50% mas). Cambia este numero.
+QUEST_COIN_MULT = 1.5
+
+
 class QuestBook:
     """Estado de las misiones de un NPC (se guarda en la partida).
 
@@ -766,10 +770,13 @@ class QuestBook:
                 0, int(game.gel_coins) - int(quest["cantidad"])
             )
 
-        gold = int(quest.get("monedas", 0))
+        gold = int(round(int(quest.get("monedas", 0)) * QUEST_COIN_MULT))
 
         if gold > 0:
             game.add_coins(gold)
+
+        # ademas: 1 sombra por mision (cae al piso como un item)
+        game.give_shadow_item()
 
         extra = ""
 

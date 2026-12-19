@@ -56,7 +56,9 @@ def _never_expires(item):
         return True
 
     # recompensas de jefe (gemas y llave): sin ellas no se avanza
-    if getattr(item, "item_id", None) in ("llave_oro", "gema", "gema_verde"):
+    if getattr(item, "item_id", None) in (
+        "llave_oro", "gema", "gema_verde", "sombra"
+    ):
         return True
 
     # item puesto por el mapa (no soltado): no se pierde para siempre
@@ -455,7 +457,7 @@ class WorldItem(MatchItem):
 
         self.auto = item_id in (
             "moneda", "moneda_5", "moneda_10", "gema", "gema_verde",
-            "llave_oro",
+            "llave_oro", "sombra",
         )
 
         self.fly = None
