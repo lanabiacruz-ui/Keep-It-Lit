@@ -56,11 +56,28 @@ NAME_AREA = pygame.Rect(110, 46, 232, 76)
 REWARD_AREA = pygame.Rect(110, 128, 232, 34)
 PROGRESS_RIGHT = (342, 13)
 
+# el cartel se dibuja achicado para no tapar la pantalla (1.0 = tamano original)
+SCALE = 0.6
+
 NAME_FONT_MAX = 26
 NAME_FONT_MIN = 16
 REWARD_ICON = 28
 REWARD_FONT = 24
 REWARD_GAP = 12
+
+# boton de minimizar (esquina de arriba a la derecha del cartel)
+BTN_SIZE = 20
+BTN_PAD = 6
+
+# cartelito minimizado
+PILL_H = 34
+PILL_HEAD = 26
+
+# nombre que sale al pasar el mouse por encima del premio
+REWARD_NAMES = {
+    "moneda": "monedas",
+    "sombra": "Skuggas",
+}
 
 # color del circulito de respaldo si falta la cabeza
 FALLBACK_HEAD = {
@@ -119,6 +136,18 @@ class QuestBanner:
 
         # clave del NPC -> {"snap": datos, "t": 0..1, "on": bool}
         self.entries = {}
+
+        # claves de los NPC cuyo cartel esta minimizado (cada uno por su
+        # cuenta): pasan a ser una pastilla chica
+        self.minimized_keys = set()
+
+        # clave -> rect en pantalla (para clicks y el cartel de premios)
+        self._rects = {}
+        self._reward_rects = {}
+
+        # para detectar el click sin depender de new_game.py
+        self._was_down = False
+        self._consumed = False
 
     # ------------------------------------------------------------------
     # imagenes
@@ -301,7 +330,7 @@ class QuestBanner:
     # ------------------------------------------------------------------
 
     def _build(self, snap):
-        """Cartel ya escrito (se guarda mientras no cambie nada)."""
+        """Cartel ya escrito y achicado (se guarda mientras no cambie nada)."""
 
         cache_key = (
             snap["key"], snap["title"], snap["have"], snap["need"],
@@ -323,7 +352,7 @@ class QuestBanner:
             head.get_rect(center=SLOT.center),
         )
 
-        # progreso (solo si la mision cuenta de a varios)
+        # el progreso va a la izquierda del boton de minimizar
         if snap["need"] > 1:
 
             progress = _text(
@@ -334,19 +363,33 @@ class QuestBanner:
 
             surf.blit(
                 progress,
-                progress.get_rect(topright=PROGRESS_RIGHT),
+                progress.get_rect(topright=(PROGRESS_RIGHT[0] - 34, PROGRESS_RIGHT[1])),
             )
 
         self._draw_name(surf, snap)
-        self._draw_rewards(surf, snap)
+        rects = self._draw_rewards(surf, snap)
+
+        # achicamos todo junto
+        w, h = surf.get_size()
+        size = (int(w * SCALE), int(h * SCALE))
+
+        small = pygame.transform.smoothscale(surf, size)
+
+        rects = [
+            (pygame.Rect(
+                int(r.x * SCALE), int(r.y * SCALE),
+                max(1, int(r.w * SCALE)), max(1, int(r.h * SCALE)),
+            ), label)
+            for r, label in rects
+        ]
 
         # guardamos pocos: se descartan los viejos
         if len(self._built) > 24:
             self._built.clear()
 
-        self._built[cache_key] = surf
+        self._built[cache_key] = (small, rects)
 
-        return surf
+        return self._built[cache_key]
 
     def _draw_name(self, surf, snap):
 
@@ -407,14 +450,43 @@ class QuestBanner:
                 (NAME_AREA.left, NAME_AREA.bottom - note.get_height()),
             )
 
-    def _draw_rewards(self, surf, snap):
+    def _reward_label(self, item_id, amount):
 
-        font = load_font(REWARD_FONT)
+        name = REWARD_NAMES.get(item_id)
+
+        if name is None:
+            name = str(item_id).replace("_", " ")
+
+        return f"{amount} {name}"
+
+    def _draw_rewards(self, surf, snap):
+        """Dibuja los premios y devuelve [(rect, texto)] de cada uno.
+
+        Si no entran todos en la fila se achican los iconos y numeros, asi
+        nunca se esconde ningun premio.
+        """
+
+        scale = 1.0
+
+        def measure(sc):
+            font = load_font(max(12, int(REWARD_FONT * sc)))
+            icon_w = int(REWARD_ICON * sc)
+            total = 0
+            for item_id, amount in snap["rewards"]:
+                label = _text(font, f"+{amount}", TEXT_COLOR)
+                total += icon_w + 4 + label.get_width() + REWARD_GAP
+            return total - REWARD_GAP
+
+        while scale > 0.6 and measure(scale) > REWARD_AREA.width:
+            scale -= 0.05
+
+        font = load_font(max(12, int(REWARD_FONT * scale)))
+        icon_size = int(REWARD_ICON * scale)
 
         x = REWARD_AREA.left
         cy = REWARD_AREA.centery
 
-        shown = 0
+        out = []
 
         for item_id, amount in snap["rewards"]:
 
@@ -422,38 +494,187 @@ class QuestBanner:
 
             icon = self._icon(item_id)
 
-            width = (REWARD_ICON + 4 if icon else 0) + label.get_width()
-
-            if x + width > REWARD_AREA.right:
-                break
+            start = x
 
             if icon is not None:
+                icon = pygame.transform.smoothscale(
+                    icon, (icon_size, icon_size)
+                )
                 surf.blit(icon, icon.get_rect(midleft=(x, cy)))
-                x += REWARD_ICON + 4
+
+            x += icon_size + 4
 
             surf.blit(label, label.get_rect(midleft=(x, cy)))
 
-            x += label.get_width() + REWARD_GAP
-            shown += 1
+            x += label.get_width()
 
-        if shown < len(snap["rewards"]):
+            out.append((
+                pygame.Rect(start, cy - icon_size // 2, x - start, icon_size),
+                self._reward_label(item_id, amount),
+            ))
 
-            more = _text(font, "...", TEXT_COLOR)
+            x += REWARD_GAP
 
-            surf.blit(more, more.get_rect(midleft=(x, cy)))
+        return out
+
+    # ------------------------------------------------------------------
+    # minimizar
+    # ------------------------------------------------------------------
+
+    def toggle(self, key):
+
+        if key in self.minimized_keys:
+            self.minimized_keys.discard(key)
+        else:
+            self.minimized_keys.add(key)
+
+    def handle_event(self, event):
+        """Click en el boton "-" (o en la pastilla) de UN cartel: solo ese
+        se minimiza o se abre."""
+
+        if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+            return False
+
+        for key, rect in self._rects.items():
+
+            if key in self.minimized_keys:
+                hit = rect
+
+            else:
+                hit = pygame.Rect(0, 0, BTN_SIZE + 6, BTN_SIZE + 6)
+                hit.topright = (rect.right - BTN_PAD + 3, rect.top + BTN_PAD - 3)
+
+            if hit.collidepoint(event.pos):
+                self.toggle(key)
+                self._consumed = True
+                return True
+
+        return False
+
+    def _poll_click(self):
+        """Detecta el click con el mouse por su cuenta (cuando new_game.py
+        no le pasa los eventos). Si handle_event ya lo atendio, no hace nada."""
+
+        down = pygame.mouse.get_pressed()[0]
+
+        if down and not self._was_down and not self._consumed:
+
+            pos = pygame.mouse.get_pos()
+
+            self.handle_event(
+                pygame.event.Event(
+                    pygame.MOUSEBUTTONDOWN, button=1, pos=pos
+                )
+            )
+
+        self._was_down = down
+        self._consumed = False
+
+    def _draw_button(self, screen, rect):
+
+        btn = pygame.Rect(0, 0, BTN_SIZE, BTN_SIZE)
+        btn.topright = (rect.right - BTN_PAD, rect.top + BTN_PAD)
+
+        hover = btn.collidepoint(pygame.mouse.get_pos())
+
+        pygame.draw.rect(
+            screen, (96, 66, 36) if hover else (78, 54, 30),
+            btn, border_radius=5,
+        )
+        pygame.draw.rect(
+            screen, (226, 210, 174), btn, width=2, border_radius=5
+        )
+        pygame.draw.line(
+            screen, (255, 236, 190),
+            (btn.left + 5, btn.centery), (btn.right - 6, btn.centery), 3,
+        )
+
+    def _draw_pill(self, screen, snap, ready, topright):
+        """Version minimizada: cabeza + progreso (o "Lista")."""
+
+        head = pygame.transform.smoothscale(
+            self._head(snap["key"], snap["npc"]), (PILL_HEAD, PILL_HEAD)
+        )
+
+        if ready:
+            txt = _text(load_font(20), "Lista", READY_NOTE_COLOR)
+        elif snap["need"] > 1:
+            txt = _text(
+                load_font(20), f"{snap['have']}/{snap['need']}", PROGRESS_COLOR
+            )
+        else:
+            txt = _text(load_font(20), "Misión", PROGRESS_COLOR)
+
+        w = 8 + PILL_HEAD + 6 + txt.get_width() + 10
+
+        rect = pygame.Rect(0, 0, w, PILL_H)
+        rect.topright = topright
+
+        edge = (37, 51, 40) if ready else (78, 54, 30)
+        fill = (55, 74, 59) if ready else (150, 112, 62)
+
+        pygame.draw.rect(screen, edge, rect, border_radius=12)
+        pygame.draw.rect(screen, fill, rect.inflate(-4, -4), border_radius=10)
+
+        screen.blit(head, head.get_rect(midleft=(rect.left + 8, rect.centery)))
+        screen.blit(txt, txt.get_rect(midleft=(rect.left + 8 + PILL_HEAD + 6, rect.centery)))
+
+        return rect
+
+    def _draw_tooltip(self, screen, text, pos):
+
+        label = _text(load_font(20), text, TEXT_COLOR)
+
+        box = label.get_rect().inflate(14, 8)
+        box.topright = (pos[0] - 6, pos[1] + 14)
+        box.clamp_ip(screen.get_rect())
+
+        pygame.draw.rect(screen, (40, 28, 16), box, border_radius=6)
+        pygame.draw.rect(screen, (226, 210, 174), box, width=1, border_radius=6)
+
+        screen.blit(label, label.get_rect(center=box.center))
 
     def draw(self, screen, top):
         """Dibuja los cartelitos apilados, desde la altura `top`."""
 
         y = top
 
+        # los rects son los del cuadro anterior: sirven para el click
+        self._poll_click()
+
+        self._rects = {}
+        self._reward_rects = {}
+
+        mouse = pygame.mouse.get_pos()
+
+        hovered = None
+
         for key in list(self.entries):
 
             entry = self.entries[key]
 
-            surf = self._build(entry["snap"])
+            snap = entry["snap"]
 
             ease = 1 - (1 - entry["t"]) ** 3
+
+            if key in self.minimized_keys:
+
+                width = 8 + PILL_HEAD + 6 + 60 + 10
+
+                slide = int((width + MARGIN + 12) * (1 - ease))
+
+                rect = self._draw_pill(
+                    screen, snap, snap["ready"],
+                    (self.width - MARGIN + slide, y),
+                )
+
+                self._rects[key] = rect
+
+                y += int((PILL_H + 6) * ease)
+
+                continue
+
+            surf, rewards = self._build(snap)
 
             slide = int((surf.get_width() + MARGIN + 12) * (1 - ease))
 
@@ -463,5 +684,21 @@ class QuestBanner:
 
             screen.blit(surf, rect)
 
+            self._rects[key] = rect
+
+            if ease > 0.99:
+
+                self._draw_button(screen, rect)
+
+                for r, label in rewards:
+                    moved = r.move(rect.topleft)
+                    self._reward_rects[key, label] = moved
+
+                    if moved.inflate(6, 6).collidepoint(mouse):
+                        hovered = label
+
             # al salir, los de abajo suben de a poco
             y += int((surf.get_height() + GAP) * ease)
+
+        if hovered is not None:
+            self._draw_tooltip(screen, hovered, mouse)

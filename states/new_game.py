@@ -2458,6 +2458,47 @@ class NewGame:
         if item in self.world_items:
             self.world_items.remove(item)
 
+    def give_letter_item(self):
+        """Emberbeard te tira la carta: cae al piso cerca tuyo (no se
+        esfuma) y la agarras como cualquier item."""
+
+        px, py = self.player.rect.center
+
+        it = WorldItem("carta", px, py)
+
+        it.start_fly(
+            (px, py),
+            self._death_landing(px, py),
+            delay=0.2,
+            height=random.uniform(24, 40),
+            duration=0.6,
+        )
+
+        self.world_items.append(it)
+
+        self.show_message("Emberbeard te tiró la carta", (255, 230, 170))
+
+    def _has_letter_item(self):
+        """True si llevas la carta; si no, te avisa."""
+
+        if any(i == "carta" for i in self.hud.items):
+            return True
+
+        self.show_message(
+            "No traes la carta de Emberbeard: búscala en el piso",
+            (255, 200, 140),
+        )
+
+        return False
+
+    def _take_letter_item(self):
+
+        for slot, i in enumerate(self.hud.items):
+
+            if i == "carta":
+                self._take_one(slot)
+                return
+
     def give_shadow_item(self):
         """Recompensa de mision: una sombra cae al piso cerca tuyo y se
         suma al contador cuando la agarras."""
@@ -2993,6 +3034,21 @@ class NewGame:
             self.show_message(
                 "Mantén click derecho para ver el mapa"
             )
+            return
+
+        if item_id == "carta":
+
+            # click derecho: leer la carta (es lore). Es una imagen
+            # (assets/maps/ui/carta.png) con el texto escrito encima.
+            if self.tutorial is None:
+
+                from ui.letter_view import LetterView
+                from world.quests import CARTA_TEXT
+
+                self.tutorial = LetterView(
+                    (self.width, self.height), list(CARTA_TEXT)
+                )
+
             return
 
         if item_id == "llave_oro":
@@ -5272,9 +5328,11 @@ class NewGame:
                 and cur["id"] == "carta_urgente"
                 and self.quests.active
                 and not self.quests.letter_done
+                and self._has_letter_item()
             ):
 
                 def got_reply():
+                    self._take_letter_item()
                     self.quests.letter_done = True
                     self.quests.check_ready(self)
 

@@ -50,8 +50,9 @@ NPC_SPOTS = {
     "guerrero": {
         "feet": (841, 489), "scale": 1.15, "facing": "right",
         "sprite": "encapuchado", "light": 80,
-        # da unos pasos cerca de donde esta parado, sin alejarse
-        "wander": True, "area": (836, 445, 64, 80),
+        # monta guardia: casi siempre quieto en su puesto; de vez en
+        # cuando da un pasito cerca y se queda parado un buen rato
+        "wander": True, "area": (829, 481, 30, 18), "idle": (12.0, 25.0),
     },
     # cada uno sobrevive con su propia luz: alumbran como el jugador, pero
     # menos (el fosforo del jugador tiene 100, la vela 200, la antorcha 250)
@@ -89,7 +90,8 @@ class TalkNPC:
     TALK = pygame.Rect(-26, -32, 52, 44)   # zona para hablarle (mundo)
 
     def __init__(self, key, feet, scale=1.0, facing="down", light=0,
-                 sprite=None, wander=False, home=None, area=None):
+                 sprite=None, wander=False, home=None, area=None,
+                 idle=None):
 
         self.key = key
         self.sprite = sprite or key      # nombre de los dibujos
@@ -116,8 +118,10 @@ class TalkNPC:
         self.wander = bool(wander)
         self.home = home         # puerta de su casita (None = no tiene)
         self.area = pygame.Rect(area) if area else WANDER_AREA.copy()
+        # segundos parado entre paseos (por NPC; si no, el general)
+        self.idle = tuple(idle) if idle else WANDER_IDLE
         self.state = "idle"      # idle, walk, to_home, enter, inside, exit
-        self.timer = random.uniform(*WANDER_IDLE)
+        self.timer = random.uniform(*self.idle)
         self.target = None
         self.alpha = 255.0       # se desvanece al entrar a su casita
         self.moving = False
@@ -281,7 +285,9 @@ class TalkNPC:
             x = random.randint(area.left, area.right)
             y = random.randint(area.top, area.bottom)
 
-            if math.hypot(x - self.x, y - self.y) < 30:
+            min_step = min(30, max(area.width, area.height) * 0.6)
+
+            if math.hypot(x - self.x, y - self.y) < min_step:
                 continue
 
             if self._free(x, y, player, game):
@@ -377,7 +383,7 @@ class TalkNPC:
 
             elif arrived or self.stuck_t > 1.2:
                 self.state = "idle"
-                self.timer = random.uniform(*WANDER_IDLE)
+                self.timer = random.uniform(*self.idle)
 
         elif st == "enter":
 
@@ -630,7 +636,8 @@ def make_npcs():
         TalkNPC(
             key, spot["feet"], spot["scale"], spot["facing"],
             spot.get("light", 0), spot.get("sprite"),
-            spot.get("wander", False), spot.get("home"), spot.get("area")
+            spot.get("wander", False), spot.get("home"), spot.get("area"),
+            spot.get("idle")
         )
         for key, spot in NPC_SPOTS.items()
     ]

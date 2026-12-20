@@ -551,6 +551,11 @@ class QuestBook:
                 "Recibiste una carta para Ostragar", (255, 230, 170)
             )
 
+            give = getattr(game, "give_letter_item", None)
+
+            if give is not None:
+                give()
+
     def _finish(self, game):
 
         quest = self.current()
@@ -713,6 +718,30 @@ OSTRAGAR_SUSPECT = [
 ]
 
 # Lo que responde cuando le llevas la carta de Emberbeard (mision 4). Corto.
+# Lo que dice la carta de Emberbeard (item "carta", click derecho): un
+# parrafo por elemento, se escribe sobre assets/maps/ui/carta.png
+CARTA_TEXT = [
+    "Querido Ostragar, guardián de la zona y de mi paciencia:",
+
+    "Sé que no hablamos desde que la Mecha se fue. Antes éramos dos "
+    "Céreos que se reían del frío. Ahora tú vigilas una puerta y yo "
+    "cuento mis rodillas.",
+
+    "Te escribo por dos cosas. La primera: llegó un mocoso con la luz "
+    "encendida, y no es cualquier mocoso. Algo me dice que es de los que "
+    "llegan lejos. Trátalo bien. O al menos trátalo.",
+
+    "La segunda: mis rodillas crujen peor que nunca. Préstame tu foco "
+    "una noche, solo para calentarlas. Te lo devuelvo, lo juro por mi "
+    "cera.",
+
+    "Y si ves a Umbralgar, dile que me debe una Mecha.",
+
+    "Tuyo siempre, Emberbeard.",
+
+    "P. D.: si leíste esto antes de entregarla, no se lo cuentes a nadie.",
+]
+
 OSTRAGAR_CARTA_REPLY = [
     "¿Una carta del viejo? A ver... Ajá. Ajá. Pues no.",
 

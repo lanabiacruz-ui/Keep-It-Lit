@@ -57,7 +57,7 @@ def _never_expires(item):
 
     # recompensas de jefe (gemas y llave): sin ellas no se avanza
     if getattr(item, "item_id", None) in (
-        "llave_oro", "gema", "gema_verde", "sombra"
+        "llave_oro", "gema", "gema_verde", "sombra", "carta"
     ):
         return True
 

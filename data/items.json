@@ -154,6 +154,13 @@
       }
     ]
   },
+  "carta": {
+    "nombre": "Carta de Emberbeard",
+    "descripcion": "Una carta del viejo para Ostragar. Click derecho: leerla. Se entrega hablando con Ostragar.",
+    "requiere_fosforo": false,
+    "max_pila": 1,
+    "efectos": []
+  },
   "mapa": {
     "nombre": "Mapa",
     "descripcion": "Mantén click derecho con el mapa elegido para ver la dungeon: te marca dónde estás, qué cofres están listos (y cuánto falta para el próximo) y en qué oleada vas en cada zona. No se gasta.",
