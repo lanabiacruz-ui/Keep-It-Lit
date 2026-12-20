@@ -57,6 +57,9 @@ class CollisionMap:
             pygame.Rect(1044, 504, 208, 32),
 
             pygame.Rect(932, 612, 24, 296),
+
+            # nicho de la caja del mago (se abre con tools/abrir_nicho.py)
+            pygame.Rect(1086, 460, 52, 45),
         ]
 
         self.obstacles = [

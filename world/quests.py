@@ -1,7 +1,7 @@
 """Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
 enano, 14 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
-Tumbaldo da 14 misiones, una a la vez, en orden (por ahora estan las 9
+Tumbaldo da 14 misiones, una a la vez, en orden (por ahora estan las 10
 primeras). Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
 partida (clave "quests").
@@ -28,6 +28,9 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
               y dejarla (se la lleva con lo que tiene adentro)
               "racha":    `cantidad` cofres seguidos sin fallar el minijuego
               (fallar o salir del minijuego corta la racha)
+              "evento":   la completa el JUEGO por codigo (no hay contador):
+                          el codigo llama a book.complete_event(game, id).
+                          Lleva `evento` (el id) y `cantidad` 1.
   oferta      paginas que dice al proponerla
   recordatorio  frases (una al azar) si vuelves sin terminar; {tengo},
               {falta} y {total} se reemplazan por los numeros
@@ -38,6 +41,16 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
   inversion   monedas que se pagan al aceptar (si no alcanzan, no la ofrece)
   tras        funcion: la mision no se ofrece hasta que sea True; si no,
               dice una frase de `espera`
+  requiere    lo mismo pero con datos, para no escribir funciones:
+              {"orkun_wave": 7}   haber ganado la oleada 7 de Orkun (zona 1)
+              {"stonun_wave": 4}  idem en Stonun (zona 2)
+              {"objetivo": 4}     haber cumplido los 4 primeros objetivos
+              {"mision": "id"}    haber cumplido esa mision de este libro
+              (se pueden juntar varias; todas tienen que cumplirse)
+  al_aceptar  nombre de un metodo del juego que se llama al aceptarla
+              (ej. "start_caja_mago")
+  recordatorio_si  lista de (atributo_del_juego, [frases]): si ese atributo
+              es True se usan esas frases en vez de `recordatorio`
   esconder    lista de {"pos": (x, y), "pista": "..."}: al aceptar, el `item`
               queda escondido en uno de esos lugares (al azar). `{pista}` se
               usa en `recordatorio`; `perdido` es la frase si el item se
@@ -127,14 +140,63 @@ FINAL_CHAT = [
 # --- disponibles desde el inicio y los premios son exactos (sin multiplicador).
 TUMBALDO_TOTAL = 14
 
+# ATAJO DE PRUEBAS (F11 con los trucos activados): salta a esta mision de
+# Tumbaldo sin haber hecho las anteriores ni cumplido su requisito.
+DEBUG_JUMP_QUEST = 10
+
 # --- ayudas de las misiones 6, 7 y 8 (tras / bolsa)
 
 def _tras_ok(quest, game):
     """Si la mision tiene `tras`, solo se ofrece cuando esa condicion se cumple."""
 
+    # atajo de pruebas: saltar a una mision se salta tambien su requisito
+    if getattr(game, "quest_debug_skip", False):
+        return True
+
     cond = quest.get("tras")
 
-    return True if cond is None else bool(cond(game))
+    if cond is not None and not cond(game):
+        return False
+
+    return _requiere_ok(quest.get("requiere"), game)
+
+
+def _requiere_ok(req, game):
+    """True si se cumple todo lo que pide el campo `requiere` de una mision
+    (ver la lista en el encabezado). Una clave desconocida NO bloquea: asi
+    una partida o una mision nueva nunca queda trabada por un typo."""
+
+    if not req:
+        return True
+
+    for key, value in req.items():
+
+        if key in ("orkun_wave", "stonun_wave"):
+
+            tag = "ZONA 1" if key == "orkun_wave" else "ZONA 2"
+            met = getattr(game, "_req_met", None)
+
+            if met is not None and not met(tag, int(value)):
+                return False
+
+        elif key == "objetivo":
+
+            if not _objetivo_hecho(game, int(value)):
+                return False
+
+        elif key == "mision":
+
+            books = getattr(game, "quest_books", None) or {}
+
+            hecha = any(
+                value in [q["id"] for q in b.quests[:b.index]]
+                for b in books.values()
+            )
+
+            if not hecha:
+                return False
+
+    return True
 
 
 def _objetivo_hecho(game, n):
@@ -539,6 +601,55 @@ QUESTS = [
         ],
     },
 
+    {
+        "id": "caja_mago",
+        "titulo": "La caja del mago",
+        "tipo": "evento",
+        "evento": "caja_mago",
+        "cantidad": 1,
+        "requiere": {"orkun_wave": 7},
+        "al_aceptar": "start_caja_mago",
+        "monedas": 900,
+        "items": {"pocion_ascua": 1},
+        "sombras": 2,
+        "espera": [
+            "Esto necesita fuego de verdad. Vuelve cuando hayas ganado la "
+            "oleada 7 de Orkun y tengas la antorcha.",
+        ],
+        "oferta": [
+            "Me regalaron una caja. Con una nota que decía «no la abras». "
+            "Desde entonces la miro. Hace semanas que la miro. A veces ella "
+            "me mira a mí.",
+
+            "Hoy no aguanto más. Pero si la abro yo y explota, ¿quién te va "
+            "a dar misiones? Nadie. Por eso la vas a abrir tú.",
+
+            "Está en el nicho, a la derecha de mi casita. Y trae la "
+            "antorcha: no sé qué hay adentro, pero si tiene patas, quiero "
+            "que le dispares.",
+        ],
+        "recordatorio": [
+            "La caja está en el nicho, a la derecha de mi casita. Ábrela. Yo "
+            "me quedo aquí. Muy lejos. Muy tranquilo.",
+
+            "¿Todavía no la abriste? Cobarde. Bueno, yo tampoco. Por eso "
+            "te la dejé a ti.",
+        ],
+        "recordatorio_si": [
+            ("caja_mago_pelea", ["¡Dispárales con la antorcha!"]),
+        ],
+        "gracias": [
+            "¿Eran escarabajos? ¿Con tijeras? Sabía que esa caja traía "
+            "problemas. Bueno, no lo sabía, pero lo sospechaba.",
+
+            "Quedó un papel dentro de la caja. No lo toqué. Bueno, lo toqué "
+            "con la mirada. Ve a recogerlo, y no me cuentes qué dice.",
+
+            "Toma tus 900 monedas, una poción de ascua y dos Skuggas. Y "
+            "gracias. Lo digo en serio, que no suelo.",
+        ],
+    },
+
 ]
 
 
@@ -588,6 +699,9 @@ class QuestBook:
         self.use_base = dict(saved.get("use_base", {}) or {})
         self.letter_done = bool(saved.get("letter_done", False))
 
+        # mision "evento": el juego ya la dio por cumplida
+        self.event_done = bool(saved.get("event_done", False))
+
         # lugar elegido para el objeto escondido (indice de `esconder`)
         spot = saved.get("spot")
         self.spot = spot if isinstance(spot, int) else None
@@ -608,6 +722,7 @@ class QuestBook:
             "suspect": self.suspect_told,
             "use_base": dict(self.use_base),
             "letter_done": self.letter_done,
+            "event_done": self.event_done,
             "spot": self.spot,
         }
 
@@ -645,7 +760,7 @@ class QuestBook:
         if quest is None:
             return 0, 0
 
-        need = int(quest["cantidad"])
+        need = int(quest.get("cantidad", 1))
 
         if quest["tipo"] == "entregar":
             have = self._count_item(game, quest["item"])
@@ -677,6 +792,9 @@ class QuestBook:
 
         elif quest["tipo"] == "carta":
             have = 1 if self.letter_done else 0
+
+        elif quest["tipo"] == "evento":
+            have = 1 if self.event_done else 0
 
         else:
             have = int(game.stats.get(quest["stat"], 0)) - self.base
@@ -819,7 +937,15 @@ class QuestBook:
                 "Se perdió otra vez, pero ya está de nuevo en su sitio. {pista}",
             ).format(pista=pista)
         else:
-            line = random.choice(quest["recordatorio"]).format(
+            frases = quest["recordatorio"]
+
+            for attr, lines in quest.get("recordatorio_si") or ():
+
+                if getattr(game, attr, False):
+                    frases = lines
+                    break
+
+            line = random.choice(frases).format(
                 tengo=have, falta=need - have, total=need, pista=pista
             )
 
@@ -880,7 +1006,18 @@ class QuestBook:
         elif quest["tipo"] == "carta":
             self.letter_done = False
 
+        elif quest["tipo"] == "evento":
+            self.event_done = False
+
         game.show_message(f"Misión: {quest['titulo']}", (255, 214, 120))
+
+        hook = quest.get("al_aceptar")
+
+        if hook:
+            fn = getattr(game, hook, None)
+
+            if fn is not None:
+                fn()
 
         if quest.get("esconder"):
             self.spot = None
@@ -947,6 +1084,7 @@ class QuestBook:
         self.spot = None
         self.use_base = {}
         self.letter_done = False
+        self.event_done = False
         self._warned = False
 
         sk = f" y +{shadows} Skuggas" if shadows > 1 else (
@@ -991,6 +1129,45 @@ class QuestBook:
             given += 1
 
         return given
+
+    def complete_event(self, game, event_id):
+        """El juego avisa que paso `event_id`. Si es lo que pide la mision
+        en curso (tipo "evento"), queda cumplida. Devuelve True si cuenta."""
+
+        quest = self.current()
+
+        if (
+            quest is None
+            or not self.active
+            or quest["tipo"] != "evento"
+            or quest.get("evento") != event_id
+            or self.event_done
+        ):
+            return False
+
+        self.event_done = True
+        self.check_ready(game)
+
+        return True
+
+    def jump_to(self, game, number):
+        """ATAJO DE PRUEBAS: deja la mision `number` (1, 2, ...) lista para
+        aceptar, sin haber hecho las anteriores. Cancela la que tengas."""
+
+        number = max(1, min(len(self.quests), int(number)))
+
+        self.index = number - 1
+        self.active = False
+        self.base = 0
+        self.spot = None
+        self.use_base = {}
+        self.letter_done = False
+        self.event_done = False
+        self._warned = False
+        self.met = True
+
+        # se salta tambien el requisito (oleada, objetivo...)
+        game.quest_debug_skip = True
 
     def racha_fallo(self, game):
         """Un cofre fallado (o salir del minijuego) corta la racha: se vuelve

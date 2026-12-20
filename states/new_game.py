@@ -7334,6 +7334,28 @@ class NewGame:
                 # al reves de F8 (debug): resta monedas, sin bajar de 0
                 self.coins = max(0, self.coins - DEBUG_COINS)
 
+            elif event.key == pygame.K_F11 and trucos_activados():
+
+                # PRUEBA: salta a la mision DEBUG_JUMP_QUEST de Tumbaldo
+                # (world/quests.py) sin jugar las anteriores ni cumplir su
+                # requisito. Hablale para que te la ofrezca.
+                from world import quests as _quests_mod
+
+                book = getattr(self, "quest_books", {}).get(
+                    _quests_mod.NPC_KEY
+                )
+
+                if book is not None:
+
+                    book.jump_to(self, _quests_mod.DEBUG_JUMP_QUEST)
+
+                    self.show_message(
+                        "PRUEBA: mision "
+                        f"{_quests_mod.DEBUG_JUMP_QUEST} de Tumbaldo lista"
+                    )
+
+                    self._save()
+
             elif (
                 event.key == pygame.K_F10
                 and trucos_activados()

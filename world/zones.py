@@ -17,7 +17,8 @@ ZONES = [
 # Zonas de aviso: el pasillo que da a la puerta gris de cada sala de combate.
 # Al pisarlas se muestra el nombre de la zona ANTES de entrar.
 APPROACH_ZONES = [
-    Zone("aviso_combate", "Orkun - Zona 1", pygame.Rect(1104, 456, 110, 124)),
+    # empieza en x 1138 para no tapar el nicho de la caja del mago (1086-1137)
+    Zone("aviso_combate", "Orkun - Zona 1", pygame.Rect(1138, 456, 76, 124)),
     Zone("aviso_combate_izq", "Stonun - Zona 2", pygame.Rect(690, 456, 110, 124)),
 ]
 
