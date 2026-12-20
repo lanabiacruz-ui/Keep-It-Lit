@@ -5883,6 +5883,12 @@ class Arena:
         self.chest = RewardChest(pos[0], pos[1])
         self.state = self.CLEAR
 
+        # misiones de Tumbaldo: cuenta las oleadas ganadas
+        count = getattr(game, "count_stat", None)
+
+        if count is not None:
+            count("oleadas_ganadas")
+
         if not self._is_boss_wave():
             audio.play("wave_clear")
 

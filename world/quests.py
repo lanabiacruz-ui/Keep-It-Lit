@@ -1,7 +1,7 @@
 """Misiones de los NPCs de la sala central del mapa 1: Emberbeard (el viejo
 enano, 14 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
-Emberbeard da 14 misiones, una a la vez, en orden (por ahora estan las 5
+Emberbeard da 14 misiones, una a la vez, en orden (por ahora estan las 8
 primeras). Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
 partida (clave "quests").
@@ -24,6 +24,10 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
               "equipar":  llevar equipada la luz `luz` (ej. "vela")
               "carta":    llevarle una carta a Ostragar y volver (el texto
                           de su respuesta es OSTRAGAR_CARTA_REPLY)
+              "bolsa":    llenar una bolsa colocada con `cantidad` objetos
+              y dejarla (se la lleva con lo que tiene adentro)
+              "racha":    `cantidad` cofres seguidos sin fallar el minijuego
+              (fallar o salir del minijuego corta la racha)
   oferta      paginas que dice al proponerla
   recordatorio  frases (una al azar) si vuelves sin terminar; {tengo},
               {falta} y {total} se reemplazan por los numeros
@@ -31,6 +35,9 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
   monedas     premio en monedas (exactas en Emberbeard)
   sombras     premio en Skuggas (por defecto 1)
   items       premio en objetos, ej. {"ganzua": 1}
+  inversion   monedas que se pagan al aceptar (si no alcanzan, no la ofrece)
+  tras        funcion: la mision no se ofrece hasta que sea True; si no,
+              dice una frase de `espera`
 
 Los textos del juego van en español neutro (tuteo, nada de voseo).
 Los dibujos y la voz de Emberbeard salen de world/npcs.py y ui/npc_dialog.py.
@@ -115,6 +122,76 @@ FINAL_CHAT = [
 # --- (las demas se agregan al final de esta lista, en orden). Todas estan
 # --- disponibles desde el inicio y los premios son exactos (sin multiplicador).
 EMBERBEARD_TOTAL = 14
+
+# --- ayudas de las misiones 6, 7 y 8 (tras / bolsa)
+
+def _tras_ok(quest, game):
+    """Si la mision tiene `tras`, solo se ofrece cuando esa condicion se cumple."""
+
+    cond = quest.get("tras")
+
+    return True if cond is None else bool(cond(game))
+
+
+def _objetivo_hecho(game, n):
+    """True cuando ya cumpliste los primeros `n` objetivos (O1, O2, ...) del
+    cartel de objetivos. Si saltaste el tutorial, tambien cuenta."""
+
+    obj = getattr(game, "objectives", None)
+
+    if obj is None:
+        return False
+
+    return (
+        bool(getattr(obj, "finished", False))
+        or int(getattr(obj, "index", 0)) >= n
+    )
+
+
+def _bolsa_llena(game):
+    """(bolsa, unidades): la bolsa colocada con mas cosas adentro."""
+
+    manager = getattr(game, "placeables", None)
+
+    best, best_units = None, 0
+
+    for obj in getattr(manager, "objects", None) or []:
+
+        if getattr(obj, "kind", None) != "bolsa":
+            continue
+
+        cont = getattr(obj, "container", None)
+
+        if cont is None:
+            continue
+
+        units = int(cont.total())
+
+        if units > best_units:
+            best, best_units = obj, units
+
+    return best, best_units
+
+
+def _quitar_bolsa(game):
+    """Se lleva del mapa la bolsa con mas cosas (y lo que tiene adentro)."""
+
+    bolsa, _ = _bolsa_llena(game)
+
+    if bolsa is None:
+        return
+
+    manager = game.placeables
+
+    if bolsa in manager.objects:
+        manager.objects.remove(bolsa)
+
+    if getattr(manager, "open_obj", None) is bolsa:
+        manager.open_obj = None
+
+    if getattr(manager, "dragging", None) is bolsa:
+        manager.dragging = None
+
 
 QUESTS = [
 
@@ -274,6 +351,106 @@ QUESTS = [
         ],
     },
 
+    {
+        "id": "inversion_tumbaldo",
+        "titulo": "La inversión de Tumbaldo",
+        "tipo": "contar",
+        "stat": "oleadas_ganadas",
+        "cantidad": 2,
+        "inversion": 100,
+        "monedas": 400,
+        "sombras": 2,
+        "tras": lambda g: _objetivo_hecho(g, 1),
+        "espera": [
+            "Todavía no. Aprende primero a moverte por aquí y vuelve después.",
+        ],
+        "oferta": [
+            "Tengo 100 monedas que no sirven de nada guardadas. Dame 100, gana "
+            "2 oleadas en una zona de combate y vuelve. Te devuelvo 400.",
+
+            "No es un robo, es una inversión. Si mueres en el intento, las "
+            "monedas no vuelven. Así funcionan las inversiones.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} oleadas. Mis 100 monedas están esperando "
+            "su turno.",
+
+            "Faltan {falta} oleadas. El dinero no se multiplica sentado en una "
+            "silla.",
+        ],
+        "gracias": [
+            "¡Ahí están! Te devuelvo 400, tal como dije. Ya ves que este viejo "
+            "sabe invertir.",
+        ],
+    },
+
+    {
+        "id": "mudanza",
+        "titulo": "Mudanza",
+        "tipo": "bolsa",
+        "cantidad": 30,
+        "monedas": 600,
+        "items": {"faro": 1},
+        "sombras": 2,
+        "tras": lambda g: _objetivo_hecho(g, 3),
+        "espera": [
+            "Todavía no tengo nada que mudar. Ocúpate primero de lo básico.",
+        ],
+        "oferta": [
+            "Me mudo. Llena una bolsa con 30 objetos y déjamela. Lo que hay "
+            "adentro se muda conmigo.",
+
+            "Cuenta bien: 30 objetos entre todas sus casillas. No me gustan "
+            "los papeles a medias.",
+        ],
+        "recordatorio": [
+            "La bolsa tiene {tengo} de {total} objetos. Así no me alcanza para "
+            "mudarme.",
+
+            "Faltan {falta} objetos. Recuerda: lo que sueltas con Q va a la "
+            "bolsa si estás a su lado.",
+        ],
+        "gracias": [
+            "Perfecto, ya tengo casa nueva. Te doy un faro, de los que alumbran "
+            "de verdad.",
+
+            "Toma tus 600 monedas y las dos Skuggas. La bolsa se queda conmigo, "
+            "y lo de adentro también.",
+        ],
+    },
+
+    {
+        "id": "manos_cirujano",
+        "titulo": "Manos de cirujano",
+        "tipo": "racha",
+        "stat": "chests_opened",
+        "cantidad": 7,
+        "monedas": 700,
+        "items": {"ganzua": 3},
+        "sombras": 2,
+        "tras": lambda g: int(g.stats.get("chests_opened", 0)) >= 1,
+        "espera": [
+            "Antes abre un cofre. Después hablamos de manos firmes.",
+        ],
+        "oferta": [
+            "Mis manos ya no son las de antes. Abre 7 cofres seguidos sin "
+            "fallar el minijuego y te doy 700 monedas y 3 ganzúas.",
+
+            "Un fallo y se corta la racha. Así de cruel es el oficio.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} cofres seguidos. Respira antes de cada "
+            "golpe.",
+
+            "Faltan {falta}. Si fallas, empiezas de cero, y no tengo paciencia "
+            "para repetir.",
+        ],
+        "gracias": [
+            "Manos firmes, sí señor. Toma tus 700 monedas, tus 3 ganzúas y dos "
+            "Skuggas.",
+        ],
+    },
+
 ]
 
 
@@ -402,6 +579,9 @@ class QuestBook:
                 and getattr(game, "light_type", None) == quest["luz"]
             ) else 0
 
+        elif quest["tipo"] == "bolsa":
+            have = _bolsa_llena(game)[1]
+
         elif quest["tipo"] == "carta":
             have = 1 if self.letter_done else 0
 
@@ -507,6 +687,17 @@ class QuestBook:
         # mision nueva
         if not self.active:
 
+            if not _tras_ok(quest, game):
+                return [random.choice(quest["espera"])], None
+
+            inv = int(quest.get("inversion", 0))
+
+            if inv > 0 and int(getattr(game, "coins", 0)) < inv:
+                return [
+                    f"Necesitas {inv} monedas para invertir. "
+                    "Vuelve cuando las tengas."
+                ], None
+
             return list(quest["oferta"]), lambda: self._start(game)
 
         # mision en curso
@@ -534,7 +725,13 @@ class QuestBook:
         self.active = True
         self._warned = False
 
-        if quest["tipo"] == "contar":
+        # la inversion: las monedas se pagan al aceptar y el premio las devuelve
+        inv = int(quest.get("inversion", 0))
+
+        if inv > 0:
+            game.coins = max(0, int(game.coins) - inv)
+
+        if quest["tipo"] in ("contar", "racha"):
             self.base = int(game.stats.get(quest["stat"], 0))
 
         elif quest["tipo"] == "usar":
@@ -574,6 +771,9 @@ class QuestBook:
             game.gel_coins = max(
                 0, int(game.gel_coins) - int(quest["cantidad"])
             )
+
+        elif quest["tipo"] == "bolsa":
+            _quitar_bolsa(game)
 
         gold = int(round(int(quest.get("monedas", 0)) * self.coin_mult))
 
@@ -647,6 +847,18 @@ class QuestBook:
             given += 1
 
         return given
+
+    def racha_fallo(self, game):
+        """Un cofre fallado (o salir del minijuego) corta la racha: se vuelve
+        a contar desde cero."""
+
+        quest = self.current()
+
+        if quest is None or not self.active or quest["tipo"] != "racha":
+            return
+
+        self.base = int(game.stats.get(quest["stat"], 0))
+        self._warned = False
 
     # ---- aviso cuando la mision queda lista
 

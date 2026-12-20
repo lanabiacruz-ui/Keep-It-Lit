@@ -5043,6 +5043,11 @@ class NewGame:
 
         chest = self.minigame_chest
 
+        # fallar (o salir) del minijuego corta la racha de la mision de cofres
+        if not success:
+            for book in getattr(self, "quest_books", {}).values():
+                book.racha_fallo(self)
+
         if chest is not None:
 
             chest.busy = False
