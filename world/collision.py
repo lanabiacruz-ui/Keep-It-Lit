@@ -20,6 +20,9 @@ class CollisionMap:
         self.dynamic_blockers = []
         self.static_blockers = []
 
+        # Rects de los NPCs (el viejo camina): los slimes los usan de pared.
+        self.npc_blockers = []
+
         # --------------------------------------------------
         # COLISIONES DEL MAPA 1
         # --------------------------------------------------

@@ -107,7 +107,7 @@ from ui.npc_dialog import NPCDialog, NPC_DIALOGS
 from world.npcs import make_npcs
 from world.quests import (
     QuestBook, NPC_KEY as QUEST_NPC, OSTRAGAR_KEY, MAP2_TITLE,
-    make_ostragar_book,
+    make_ostragar_book, OSTRAGAR_CARTA_REPLY,
 )
 from ui.objectives import Objectives
 from states.pause_menu import PauseMenu
@@ -518,7 +518,8 @@ class NewGame:
         set_item_walkable(lambda rect: self.collision_map.can_move(rect))
 
         # misiones de Tumbaldo, el viejo enano (world/quests.py)
-        self.quests = QuestBook(self.save_data.get("quests"))
+        # (clave "quests_v2": las misiones de Emberbeard cambiaron por completo)
+        self.quests = QuestBook(self.save_data.get("quests_v2"))
 
         # misiones de Ostragar, el guerrero (10, dificiles)
         self.quests_ostragar = make_ostragar_book(
@@ -690,6 +691,7 @@ class NewGame:
             "purchases": 0,
             "fireballs": 0,
             "kills": 0,
+            "slimes": 0,
         }
 
         if isinstance(saved_stats, dict):
@@ -698,6 +700,13 @@ class NewGame:
                 self.stats[key] = int(saved_stats.get(key, 0))
 
         self.zones_seen = set(self.save_data.get("zones_seen", []))
+
+        # cuantas veces usaste cada objeto (misiones de "usar")
+        _uc = self.save_data.get("use_counts", {})
+        self.use_counts = (
+            {str(k): int(v) for k, v in _uc.items()}
+            if isinstance(_uc, dict) else {}
+        )
 
         hero_name.set_name(self.save_data.get("hero_name", ""))
 
@@ -3048,6 +3057,8 @@ class NewGame:
 
         self._take_one(slot)
 
+        self.use_counts[item_id] = self.use_counts.get(item_id, 0) + 1
+
         self.count_stat("items_used")
 
         self.tuto_flags.add("used")
@@ -5221,6 +5232,34 @@ class NewGame:
 
         book = self.quest_books.get(npc.key)
 
+        # la carta de Emberbeard (mision 4): Ostragar responde y listo
+        if npc.key == OSTRAGAR_KEY:
+
+            cur = self.quests.current()
+
+            if (
+                cur is not None
+                and cur["id"] == "carta_urgente"
+                and self.quests.active
+                and not self.quests.letter_done
+            ):
+
+                def got_reply():
+                    self.quests.letter_done = True
+                    self.quests.check_ready(self)
+
+                audio.play(NPC_DIALOGS[npc.key]["greet"])
+
+                self.tutorial = NPCDialog(
+                    (self.width, self.height),
+                    npc.key,
+                    pages=list(OSTRAGAR_CARTA_REPLY),
+                )
+
+                self.tutorial.on_close = got_reply
+
+                return
+
         if book is not None:
 
             npc.met = True
@@ -5798,7 +5837,8 @@ class NewGame:
 
             "yunque": self.anvil.save(),
 
-            "quests": self.quests.save_data(),
+            "quests_v2": self.quests.save_data(),
+            "use_counts": dict(self.use_counts),
             "quests_ostragar": self.quests_ostragar.save_data(),
 
             "enemies_seen": sorted(self.discovered_enemies),
@@ -7991,13 +8031,26 @@ class NewGame:
         # el guerrero y el enano (sala central del mapa 1) tambien son solidos
         if self._m1_here():
             for npc in self.npcs:
-                self.collision_map.dynamic_blockers.append(npc.hitbox())
+
+                box = npc.hitbox()
+
+                if box.width > 0:
+                    self.collision_map.dynamic_blockers.append(box)
+
+            solids = [
+                r for r in (npc.solid_rect() for npc in self.npcs)
+                if r.width > 0
+            ]
 
             # ...y los items que vuelan rebotan contra ellos (world/items.py)
-            set_item_solids([npc.solid_rect() for npc in self.npcs])
+            set_item_solids(solids)
+
+            # ...y los slimes tampoco los atraviesan (el viejo camina)
+            self.collision_map.npc_blockers = solids
 
         else:
             set_item_solids([])
+            self.collision_map.npc_blockers = []
 
         # el Farolero tambien es solido mientras dura la escena del rescate
         if self.map2_rescue is not None:
@@ -8118,7 +8171,7 @@ class NewGame:
 
             for npc in self.npcs:
 
-                npc.update(dt, self.player)
+                npc.update(dt, self.player, self)
 
                 # "!" / "?" de las misiones (se esconde cuando le puedes hablar)
                 book = self.quest_books.get(npc.key)
@@ -8128,6 +8181,9 @@ class NewGame:
                         None if npc.can_talk(self.player)
                         else book.marker(self)
                     )
+
+                    # avisa cuando una mision (visitar, vela...) queda lista
+                    book.check_ready(self)
 
         self._update_drop_hold(dt)
 

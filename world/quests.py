@@ -1,7 +1,8 @@
-"""Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
-enano, 15 misiones) y Ostragar (el guardián, 10 misiones dificiles).
+"""Misiones de los NPCs de la sala central del mapa 1: Emberbeard (el viejo
+enano, 14 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
-Tumbaldo da 15 misiones, una a la vez, en orden. Cuando la cumples, vuelves a
+Emberbeard da 14 misiones, una a la vez, en orden (por ahora estan las 5
+primeras). Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
 partida (clave "quests").
 
@@ -14,16 +15,25 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
                           Máquina de gelea; no lleva `item`)
               "contar":   hacer algo `cantidad` veces desde que aceptas
                           (stat = "kills" enemigos derrotados,
+                           "slimes" slimes derrotados,
                            "chests_opened" cofres abiertos)
+              "usar":     usar (click derecho) cada objeto de la lista
+                          `usar`, una vez cada uno, desde que aceptas
+              "visitar":  pisar cada zona de la lista `zonas` (ids de
+                          world/zones.py: tienda, cofres, combate...)
+              "equipar":  llevar equipada la luz `luz` (ej. "vela")
+              "carta":    llevarle una carta a Ostragar y volver (el texto
+                          de su respuesta es OSTRAGAR_CARTA_REPLY)
   oferta      paginas que dice al proponerla
   recordatorio  frases (una al azar) si vuelves sin terminar; {tengo},
               {falta} y {total} se reemplazan por los numeros
   gracias     paginas que dice al pagarte
-  monedas     premio en monedas
+  monedas     premio en monedas (exactas en Emberbeard)
+  sombras     premio en Skuggas (por defecto 1)
   items       premio en objetos, ej. {"ganzua": 1}
 
 Los textos del juego van en español neutro (tuteo, nada de voseo).
-Los dibujos y la voz de Tumbaldo salen de world/npcs.py y ui/npc_dialog.py.
+Los dibujos y la voz de Emberbeard salen de world/npcs.py y ui/npc_dialog.py.
 """
 
 import random
@@ -39,15 +49,15 @@ OSTRAGAR_KEY = "guerrero"
 MAP2_NAME = "Umbralgar"
 MAP2_TITLE = "Umbralgar - El Abismo Eterno"
 
-# --- lo que Tumbaldo cuenta UNA vez (en la primera charla, despues de
+# --- lo que Emberbeard cuenta UNA vez (en la primera charla, despues de
 # --- presentarse, o en la proxima si la partida ya estaba empezada): la
 # --- Mecha (el "gato"), el monstruo que se la llevo, el objetivo y el camino.
 # --- Tono serio y en español neutro. Es corta a proposito para no aburrir.
 # --- En este mundo no hay humanos: nadie dice "gato", todos dicen "Mecha".
 # --- Los Céreos son humanoides de cera: su luz es la felicidad y la
-# --- oscuridad es el mal. Tumbaldo NO sabe por que Umbralgar se la llevo.
+# --- oscuridad es el mal. Emberbeard NO sabe por que Umbralgar se la llevo.
 # --- Todos los que murieron murieron luchando por su Mecha o por
-# --- recuperarla. Tumbaldo es un habitante mas, NO la guia del juego: no le
+# --- recuperarla. Emberbeard es un habitante mas, NO la guia del juego: no le
 # --- dice al jugador cual es su objetivo; cuenta lo que vio y lo que sabe
 # --- (Umbralgar se fue por la puerta violeta, la puerta final) y cada uno
 # --- decide si va por su Mecha.
@@ -74,7 +84,7 @@ LORE = [
 # --- viene LORE y la primera mision en la misma charla)
 INTRO = [
     "¡OHHH! ¡Mira, alguien con la luz encendida por aquí! Pasa, pasa. Soy "
-    "Tumbaldo, o Tumbaro, algo con \"Tum\". Soy de cera, como Ostragar, "
+    "Emberbeard, o Emberbird, algo con \"Ember\". Soy de cera, como Ostragar, "
     "Escupin y todos aquí. Somos Céreos.",
 
     "Veo que entendiste rápido que sin luz morimos. Yo no llevo ninguna: "
@@ -101,460 +111,169 @@ FINAL_CHAT = [
 ]
 
 
+# --- Las misiones de Emberbeard son 14 en total. Por ahora estan las primeras 5
+# --- (las demas se agregan al final de esta lista, en orden). Todas estan
+# --- disponibles desde el inicio y los premios son exactos (sin multiplicador).
+EMBERBEARD_TOTAL = 14
+
 QUESTS = [
 
     {
-        "id": "madera",
-        "titulo": "Madera para las rodillas",
-        "tipo": "entregar",
-        "item": "madera",
+        "id": "mercaderia",
+        "titulo": "Prueba la mercadería",
+        "tipo": "usar",
+        "usar": ["madera", "cera", "aceite"],
         "cantidad": 3,
-        "monedas": 20,
+        "monedas": 150,
+        "sombras": 2,
         "oferta": [
-            "Mis rodillas crujen más que la puerta del fondo, y la única "
-            "cura es el calor. Tráeme 3 maderas y haré una fogata de lujo.",
+            "Soy viejo, pero no tonto: no pruebo nada que no haya probado "
+            "otro. Usa 1 madera, 1 cera y 1 aceite, y dime qué tal.",
 
-            "Hay madera tirada por todo el bosque. Es gratis y no muerde. "
-            "Casi nunca.",
+            "Se usan con click derecho. Si explotan, no fue idea mía. "
+            "Casi nunca explotan.",
         ],
         "recordatorio": [
-            "Madera, madera... Llevas {tengo} de {total}. Mis rodillas "
-            "están tiritando. Bueno, crujiendo. ¡Es lo mismo!",
+            "Llevas {tengo} de {total} cosas probadas. Madera, cera y "
+            "aceite: una de cada una. Mis rodillas esperan.",
 
-            "Aún te faltan {falta}. No tengo prisa. Bueno, sí: me "
-            "congelo.",
+            "Faltan {falta}. ¡Usarlas, no coleccionarlas! Eso es de "
+            "gente con tiempo.",
         ],
         "gracias": [
-            "¡Ahhh, qué calorcito! Mis rodillas te mandan un abrazo. Yo "
-            "también, pero con menos ganas.",
+            "¡Probado y aprobado! O reprobado, no me acuerdo qué quería "
+            "decir yo. Toma tu paga.",
 
-            "Toma, por las molestias. Y no se lo cuentes a nadie: "
-            "me da vergüenza ser generoso.",
+            "Y dos Skuggas, que nunca vienen mal. Bueno, a veces vienen "
+            "mal. Pero igual.",
         ],
     },
 
     {
-        "id": "hongo_azul",
-        "titulo": "Un hongo azul",
-        "tipo": "entregar",
-        "item": "hongo_azul",
+        "id": "mapa_viejo",
+        "titulo": "Mapa para el viejo",
+        "tipo": "visitar",
+        "zonas": ["tienda", "cofres", "combate"],
+        "cantidad": 3,
+        "monedas": 250,
+        "items": {"mapa": 1},
+        "sombras": 2,
+        "oferta": [
+            "Me perdí. Otra vez. Visita la tienda, la sala de cofres y "
+            "Orkun, y así sabrás por dónde ir sin mí.",
+
+            "Cuando vuelvas te doy un mapa. Lo dibujé yo. Bueno, lo "
+            "encontré. Igual funciona.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} lugares. Tienda, sala de cofres y "
+            "Orkun. Los tres, no los favoritos.",
+
+            "Aún faltan {falta}. Camina, que las piernas no se gastan. "
+            "Las mías sí, pero las tuyas no.",
+        ],
+        "gracias": [
+            "¡Conoces todo el lugar! Ahora ya no necesitas a este pobre "
+            "viejo. Qué triste. Toma tu mapa.",
+
+            "Mantén click derecho para verlo. Y si te pierdes igual, "
+            "no me lo cuentes.",
+        ],
+    },
+
+    {
+        "id": "luz_verdad",
+        "titulo": "Luz de verdad",
+        "tipo": "equipar",
+        "luz": "vela",
         "cantidad": 1,
-        "monedas": 40,
+        "monedas": 350,
+        "items": {"cera": 2},
+        "sombras": 2,
         "oferta": [
-            "Ahora lo importante: los hongos. El azul es dulce como... "
-            "como algo dulce. Se me olvidó qué.",
+            "Ese fósforo da más pena que luz. Compra la vela en la "
+            "tienda y llévala equipada.",
 
-            "Tráeme uno. Lo venden en la tienda. O eso me dijo un tipo "
-            "que también vendía puentes.",
+            "Una luz de verdad se nota. Se nota tanto que hasta yo la "
+            "veo. Y eso que veo poco.",
         ],
         "recordatorio": [
-            "¿Y mi hongo azul? Lo huelo desde aquí. Mentira, no huelo "
-            "nada. Pero tráelo.",
+            "No veo la vela por ningún lado. Se compra en la tienda y "
+            "se equipa sola al agarrarla.",
 
-            "Un hongo, uno solo. Soy un viejo de gustos simples y "
-            "paladar exigente.",
+            "Con el fósforo no vas a ninguna parte. Bueno, a ninguna "
+            "parte con luz.",
         ],
         "gracias": [
-            "¡Un hongo azul! Mmm... dulce. Ya me acordé: como la miel. "
-            "O como mi juventud. Sí, dulce y un poco mentirosa.",
+            "¡Ahora sí! Qué luz tan bonita. Casi tanto como la mía, que "
+            "es de aura.",
 
-            "Eres de fiar, campeón. Aquí tienes tus monedas, bien "
-            "ganadas. Y bien contadas. Dos veces.",
+            "Toma, un par de ceras para tu vela. Y tus monedas. Y tus "
+            "Skuggas. Soy un viejo generoso.",
         ],
     },
 
     {
-        "id": "gelea",
-        "titulo": "Gelea para pegar cosas",
-        "tipo": "entregar",
-        "item": "gelea",
-        "cantidad": 3,
-        "monedas": 55,
-        "oferta": [
-            "Mi sobrino dice que la gelea de los slimes sirve para pegar "
-            "cosas. Mi sobrino no existe, pero igual quiero 3.",
-
-            "Los slimes las sueltan al caer. Pegajosa, fría y poco "
-            "elegante. Como mi primer baile.",
-        ],
-        "recordatorio": [
-            "Tienes {tengo} de {total} gelatinas. Faltan {falta}. ¡Y "
-            "no se las comas! Ya me pasó.",
-
-            "Los slimes no se van a derrotar solos. Bueno, quizá sí, pero "
-            "tardan.",
-        ],
-        "gracias": [
-            "¡Perfecto! Con esto voy a pegar... eh... algo. Ya se me "
-            "ocurrirá. Siempre se me ocurre tarde.",
-
-            "Mira cómo brilla tu paga. Casi tanto como mi calva. "
-            "Casi.",
-        ],
-    },
-
-    {
-        "id": "enemigos",
-        "titulo": "Silencio para la siesta",
-        "tipo": "contar",
-        "stat": "kills",
-        "cantidad": 10,
-        "monedas": 70,
-        "oferta": [
-            "Los bichos de afuera no me dejan dormir la siesta. Ruidosos, "
-            "feos y sin respeto por la edad.",
-
-            "Derrota a 10 de ellos y te pago bien. ¡Y no me cuentes los "
-            "detalles! Soy sensible.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} bichos. ¡Un poquito más de ruido "
-            "ahí afuera y me da un soponcio!",
-
-            "Faltan {falta}. Ve con cuidado: tu luz es lo único que "
-            "tienes. Bueno, tú y tus manos.",
-        ],
-        "gracias": [
-            "¡Silencio! ¡Por fin! Se oye una mosca. Bueno, creo que es "
-            "una mosca. Por si acaso, no la mates.",
-
-            "Eres más valiente que mi tocayo Tumbaro. Aunque él nunca "
-            "existió. Toma tus monedas.",
-        ],
-    },
-
-    {
-        "id": "cofres",
-        "titulo": "Secretos de cofre",
-        "tipo": "contar",
-        "stat": "chests_opened",
-        "cantidad": 2,
-        "monedas": 80,
-        "items": {"ganzua": 1},
-        "oferta": [
-            "Los cofres guardan tesoros. Y yo guardo curiosidad. Abre 2 "
-            "cofres y cuéntame qué había.",
-
-            "Spoiler: seguro había hongos. Siempre hay hongos. Es el "
-            "sentido de la vida.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} cofres. Yo, desde aquí, "
-            "temblando de curiosidad.",
-
-            "Faltan {falta}. Si el minijuego te cuesta, respira. Y si "
-            "no, respira igual.",
-        ],
-        "gracias": [
-            "¿Había hongos? ¿No? Bah. Los cofres de hoy en día no son lo "
-            "que eran.",
-
-            "Toma tu paga y una ganzúa, para abrir más cofres sin sudar. "
-            "Es mi regalo. Y ya me siento sentimental.",
-        ],
-    },
-
-    {
-        "id": "cera",
-        "titulo": "Cera para el bigote",
-        "tipo": "entregar",
-        "item": "cera",
-        "cantidad": 2,
-        "monedas": 60,
-        "oferta": [
-            "Mi bigote perdió el estilo. Antes era majestuoso, ahora "
-            "parece un cepillo cansado. Necesito cera. Dos, por si acaso.",
-
-            "La venden en la tienda, y los slimes... no, los slimes no. "
-            "Pregúntale a la tienda.",
-        ],
-        "recordatorio": [
-            "Cera: llevas {tengo} de {total}. Mi bigote espera. "
-            "Con dignidad, pero espera.",
-
-            "Faltan {falta}. Un bigote sin cera es como una cueva sin "
-            "eco: triste y silenciosa.",
-        ],
-        "gracias": [
-            "¡Mira esto! Majestuoso otra vez. Parezco un duque. Un duque "
-            "de las cuevas, pero duque.",
-
-            "Toma tu paga. Y ni una palabra sobre el bigote. Es "
-            "natural. Totalmente natural.",
-        ],
-    },
-
-    {
-        "id": "aceite",
-        "titulo": "Aceite para las bisagras",
-        "tipo": "entregar",
-        "item": "aceite",
-        "cantidad": 2,
-        "monedas": 70,
-        "oferta": [
-            "La puerta del fondo y mis rodillas compiten a ver quién "
-            "cruje más. Voy perdiendo. Necesito aceite para los dos.",
-
-            "Tráeme 2. Uno para la puerta y otro para mí. Bueno, "
-            "los dos para mí.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} aceites. ¡Escúchame! Cric, cric. "
-            "Suena a que faltan {falta}.",
-
-            "Sin aceite no hay silencio. Y sin silencio no hay siesta. "
-            "Esto es serio.",
-        ],
-        "gracias": [
-            "¡Ni un crujido! ...Espera, ahí hay uno. No, era una "
-            "rama. Qué susto.",
-
-            "Gracias, campeón. Eres más útil que una bisagra nueva. Y "
-            "más bonito.",
-        ],
-    },
-
-    {
-        "id": "compras",
-        "titulo": "Clientes para Escupin",
-        "tipo": "contar",
-        "stat": "purchases",
-        "cantidad": 3,
-        "monedas": 80,
-        "oferta": [
-            "El vendedor de la tienda está tristísimo. Nadie le compra. "
-            "Bueno, tú sí, pero poco.",
-
-            "Haz 3 compras en la tienda. Aunque sea madera. Así Escupin "
-            "come caliente. O lo que sea que come.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} compras. Ese pobre vendedor "
-            "mira la puerta cada cinco minutos.",
-
-            "Faltan {falta}. ¡Gasta, gasta! Las monedas no abrigan a "
-            "nadie en el bolsillo.",
-        ],
-        "gracias": [
-            "Escupin me mandó un abrazo. Con los ojos, que es lo que "
-            "tiene. Está contentísimo.",
-
-            "Aquí tienes tu paga. Y no la gastes toda en madera. Bueno, "
-            "gástala toda en madera. Es buena madera.",
-        ],
-    },
-
-    {
-        "id": "usar_items",
-        "titulo": "Probador de objetos",
-        "tipo": "contar",
-        "stat": "items_used",
-        "cantidad": 5,
-        "monedas": 80,
-        "oferta": [
-            "Yo no confío en nada que no haya visto funcionar. Ni en las "
-            "escaleras. Ni en los hongos amarillos. ¡Sobre todo en esos!",
-
-            "Usa 5 objetos y cuéntame cómo salió. Yo anoto. Con memoria. "
-            "O sea, no anoto nada.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} objetos usados. Sigue probando "
-            "cosas, eres mi cobaya... mi científico favorito.",
-
-            "Faltan {falta}. ¡Usa, usa! Para eso se hicieron, "
-            "dicen.",
-        ],
-        "gracias": [
-            "Fascinante. No entendí nada, pero fascinante. Apunta: "
-            "los objetos funcionan.",
-
-            "Has demostrado que hay vida después de abrir el inventario. "
-            "Toma tus monedas, científico.",
-        ],
-    },
-
-    {
-        "id": "enemigos_20",
-        "titulo": "Limpieza a fondo",
-        "tipo": "contar",
-        "stat": "kills",
-        "cantidad": 20,
-        "monedas": 110,
-        "oferta": [
-            "Los bichos volvieron. Como la humedad y mi cuñado. Esta "
-            "vez van 20, que me han contado.",
-
-            "Derrota a 20 y te pago el doble de lo que debería. Mi "
-            "contador dice que estoy loco. No tengo contador.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total}. Esos bichos no se van a "
-            "derrotar solos. Bueno, tú tampoco, pero ayudas.",
-
-            "Faltan {falta}. Respira, apunta, golpea. Y no te mueras, "
-            "por favor. Me da pereza buscar otro ayudante.",
-        ],
-        "gracias": [
-            "¡Silencio total! Se oyen mis rodillas y nada más. "
-            "Qué paz. Qué ruido.",
-
-            "Eres una leyenda en esta cueva. En mi cabeza. Que es "
-            "bastante grande, en realidad.",
-        ],
-    },
-
-    {
-        "id": "resina",
-        "titulo": "Resina de la buena",
-        "tipo": "entregar",
-        "item": "resina",
-        "cantidad": 2,
-        "monedas": 90,
-        "oferta": [
-            "Tengo un proyecto secreto. Es una silla. Una silla muy "
-            "pegajosa. Para eso necesito resina.",
-
-            "Tráeme 2. Y no preguntes. O pregunta, pero no te "
-            "voy a responder. Me da pena el diseño.",
-        ],
-        "recordatorio": [
-            "Tienes {tengo} de {total} resinas. Falta poco para la "
-            "silla. Y para mi futuro pegado a ella.",
-
-            "Faltan {falta}. Esa silla no se pega sola. Todavía no "
-            "inventan eso.",
-        ],
-        "gracias": [
-            "¡Terminé la silla! Me senté y no me puedo parar. "
-            "Tranquilo, es un chiste. Creo.",
-
-            "Gracias, mi mejor ayudante. Toma tu paga, y mira, un "
-            "poco de resina de mi parte. Es broma. Era pegajosa.",
-        ],
-    },
-
-    {
-        "id": "hongos_dos",
-        "titulo": "Hongos para la cena",
-        "tipo": "entregar",
-        "item": "hongo_azul",
-        "cantidad": 2,
-        "monedas": 100,
-        "oferta": [
-            "Esta noche cena de gala. Invitados: yo, mis rodillas y tu "
-            "silueta, si te animas. Menú: hongos.",
-
-            "Tráeme 2 hongos azules. De postre habrá más hongos. "
-            "Es un menú muy coherente.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} hongos. La mesa está puesta. "
-            "Con una piedra. Pero está puesta.",
-
-            "Faltan {falta}. Sin hongos no hay cena. Y sin cena no "
-            "hay fiesta. Y sin fiesta... bueno, hay siesta.",
-        ],
-        "gracias": [
-            "¡La cena de gala fue un éxito! Comí yo solo, pero fue "
-            "un éxito colectivo.",
-
-            "Toma tus monedas, invitado de honor. Ya te "
-            "guardé la silla. La de resina, claro.",
-        ],
-    },
-
-    {
-        "id": "cofres_4",
-        "titulo": "Cazador de tesoros",
-        "tipo": "contar",
-        "stat": "chests_opened",
-        "cantidad": 4,
-        "monedas": 120,
-        "items": {"polvora": 1},
-        "oferta": [
-            "Un buen aventurero abre cofres como respira: sin pensar. "
-            "Yo respiro con dificultad, pero tú no tienes excusa.",
-
-            "Abre 4 cofres más. Si sale un hongo amarillo, no me lo "
-            "cuentes. Me da envidia.",
-        ],
-        "recordatorio": [
-            "Llevas {tengo} de {total} cofres. Yo aquí, esperando, "
-            "como una piedra con bigote.",
-
-            "Faltan {falta}. Dicen que el minijuego se vuelve fácil "
-            "cuando dejas de pensar. O al revés.",
-        ],
-        "gracias": [
-            "¡4 cofres! Mi sobrino imaginario está orgulloso. Yo "
-            "también, pero con más estilo.",
-
-            "Toma tu paga y un poco de pólvora. No la prendas "
-            "cerca de mi bigote. Fue un día largo.",
-        ],
-    },
-
-    {
-        "id": "gelea_5",
-        "titulo": "Fiesta de gelatina",
-        "tipo": "entregar",
-        "item": "gelea",
-        "cantidad": 5,
-        "monedas": 130,
-        "oferta": [
-            "Se acerca mi cumpleaños. Cumplo muchos. Tantos que perdí "
-            "la cuenta y la tarta. Haré una de gelea.",
-
-            "Tráeme 5 geleas. Los slimes las sueltan al caer. Una "
-            "tarta verde, ¿qué puede salir mal?",
-        ],
-        "recordatorio": [
-            "Tienes {tengo} de {total} geleas. La tarta va a medio "
-            "hacer. Como mis planes.",
-
-            "Faltan {falta}. Si me falta gelea, la tarta será de "
-            "madera. Y nadie quiere eso.",
-        ],
-        "gracias": [
-            "¡La mejor tarta de mi vida! Un poco dura. Y verde. "
-            "Y se movía. Pero la mejor.",
-
-            "Gracias por venir a mi cumpleaños. No se lo digas "
-            "a nadie, pero eres mi persona favorita aquí.",
-        ],
-    },
-
-    {
-        "id": "madera_final",
-        "titulo": "La gran fogata",
-        "tipo": "entregar",
-        "item": "madera",
-        "cantidad": 5,
-        "monedas": 200,
+        "id": "carta_urgente",
+        "titulo": "La carta urgente",
+        "tipo": "carta",
+        "cantidad": 1,
+        "monedas": 450,
         "items": {"hongo_amarillo": 1},
+        "sombras": 2,
         "oferta": [
-            "Último encargo, te lo prometo. Esta vez la prometo "
-            "de verdad: quiero una fogata enorme para una gran fiesta.",
+            "Tengo una carta urgentísima para Ostragar. Está a cinco "
+            "pasos, pero mis rodillas dicen que son cinco kilómetros.",
 
-            "Soy yo, mis rodillas y quizá tú, si te quedas. Tráeme 5 "
-            "maderas y ya eres invitado de honor.",
+            "Llévasela y vuelve con su respuesta. No la leas. Bueno, "
+            "léela, pero no me cuentes qué dice.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} maderas. La fiesta empieza cuando "
-            "traigas el resto. ¡Hay pastel! Bueno, hay hongos.",
+            "¿Ya le diste la carta a Ostragar? Está a cinco pasos. "
+            "Cuéntalos si quieres.",
 
-            "Faltan {falta}. Mientras más madera, más grande la fiesta. "
-            "Es matemática. De la mía.",
+            "Sin su respuesta no sé si gané o perdí. Ve, ve.",
         ],
         "gracias": [
-            "¡Qué fogatón! Mis rodillas bailan. Bueno, crujen con ritmo.",
+            "¿Eso dijo? Típico de Ostragar. Es un guardián, no un "
+            "poeta.",
 
-            "Gracias, de verdad. Eres lo mejor que le ha pasado a esta "
-            "cueva desde que se inventó la luz. Toma un hongo "
-            "amarillo: es mi tesoro.",
+            "Toma tu premio: un hongo amarillo, monedas y dos Skuggas. "
+            "El hongo, mejor no lo huelas.",
         ],
     },
+
+    {
+        "id": "slimes_compania",
+        "titulo": "Slimes de compañía",
+        "tipo": "contar",
+        "stat": "slimes",
+        "cantidad": 5,
+        "monedas": 450,
+        "items": {"resina": 2},
+        "sombras": 2,
+        "oferta": [
+            "Dicen que los slimes son buena compañía. Yo prefiero la "
+            "soledad. Derrota a 5 y te pago.",
+
+            "Son pegajosos, saltarines y no pagan impuestos. "
+            "Imperdonable.",
+        ],
+        "recordatorio": [
+            "Llevas {tengo} de {total} slimes. Faltan {falta}. Ve con "
+            "cuidado: rebotan.",
+
+            "Cada slime menos es una siesta más tranquila para mí.",
+        ],
+        "gracias": [
+            "¡Silencio al fin! Se oye una mosca. O un slime que quedó. "
+            "Mejor no averiguar.",
+
+            "Toma tus monedas, dos resinas y dos Skuggas. No gastes todo "
+            "en dulces.",
+        ],
+    },
+
 ]
 
 
@@ -565,17 +284,25 @@ QUEST_COIN_MULT = 1.5
 class QuestBook:
     """Estado de las misiones de un NPC (se guarda en la partida).
 
-    Sin argumentos es el libro de Tumbaldo; Ostragar usa make_ostragar_book.
+    Sin argumentos es el libro de Emberbeard; Ostragar usa make_ostragar_book.
     """
 
     def __init__(self, saved=None, quests=None, intro=None, final=None,
-                 lore=None, name="Tumbaldo", suspect=None):
+                 lore=None, name="Emberbeard", suspect=None,
+                 coin_mult=None):
 
         self.quests = QUESTS if quests is None else quests
         self.intro = INTRO if intro is None else intro
         self.final = FINAL_CHAT if final is None else final
         self.lore = LORE if lore is None and quests is None else (lore or [])
         self.name = name
+
+        # multiplicador de monedas: Emberbeard paga exacto; Ostragar usa
+        # QUEST_COIN_MULT
+        if coin_mult is None:
+            coin_mult = 1.0 if quests is None else QUEST_COIN_MULT
+
+        self.coin_mult = float(coin_mult)
 
         # paginas de "sospecha" (solo Ostragar): se dicen una vez cuando
         # te ve con la antorcha
@@ -592,6 +319,10 @@ class QuestBook:
         self.base = int(saved.get("base", 0))
         self.met = bool(saved.get("met", False))
 
+        # misiones "usar" (cuanto habias usado al aceptar) y "carta"
+        self.use_base = dict(saved.get("use_base", {}) or {})
+        self.letter_done = bool(saved.get("letter_done", False))
+
         self._warned = False        # ya avisamos "lista" en esta sesion
         self._said = 0
 
@@ -606,6 +337,8 @@ class QuestBook:
             "met": self.met,
             "lore": self.lore_told,
             "suspect": self.suspect_told,
+            "use_base": dict(self.use_base),
+            "letter_done": self.letter_done,
         }
 
     # ---- consulta
@@ -650,6 +383,28 @@ class QuestBook:
         elif quest["tipo"] == "entregar_gel":
             have = int(getattr(game, "gel_coins", 0))
 
+        elif quest["tipo"] == "usar":
+            counts = getattr(game, "use_counts", {})
+
+            have = sum(
+                1 for it in quest["usar"]
+                if int(counts.get(it, 0)) - int(self.use_base.get(it, 0)) >= 1
+            )
+
+        elif quest["tipo"] == "visitar":
+            seen = getattr(game, "zones_seen", set())
+
+            have = sum(1 for z in quest["zonas"] if z in seen)
+
+        elif quest["tipo"] == "equipar":
+            have = 1 if (
+                getattr(game, "has_match", False)
+                and getattr(game, "light_type", None) == quest["luz"]
+            ) else 0
+
+        elif quest["tipo"] == "carta":
+            have = 1 if self.letter_done else 0
+
         else:
             have = int(game.stats.get(quest["stat"], 0)) - self.base
 
@@ -665,7 +420,7 @@ class QuestBook:
         return have >= need
 
     def marker(self, game):
-        """Lo que se ve sobre la cabeza de Tumbaldo: "!" si tiene una mision
+        """Lo que se ve sobre la cabeza de Emberbeard: "!" si tiene una mision
         nueva, "?" si ya cumpliste la actual, None si estas en medio."""
 
         if self.all_done:
@@ -782,7 +537,19 @@ class QuestBook:
         if quest["tipo"] == "contar":
             self.base = int(game.stats.get(quest["stat"], 0))
 
+        elif quest["tipo"] == "usar":
+            counts = getattr(game, "use_counts", {})
+            self.use_base = {it: int(counts.get(it, 0)) for it in quest["usar"]}
+
+        elif quest["tipo"] == "carta":
+            self.letter_done = False
+
         game.show_message(f"Misión: {quest['titulo']}", (255, 214, 120))
+
+        if quest["tipo"] == "carta":
+            game.show_message(
+                "Recibiste una carta para Ostragar", (255, 230, 170)
+            )
 
     def _finish(self, game):
 
@@ -803,13 +570,17 @@ class QuestBook:
                 0, int(game.gel_coins) - int(quest["cantidad"])
             )
 
-        gold = int(round(int(quest.get("monedas", 0)) * QUEST_COIN_MULT))
+        gold = int(round(int(quest.get("monedas", 0)) * self.coin_mult))
 
         if gold > 0:
             game.add_coins(gold)
 
-        # ademas: 1 sombra por mision (cae al piso como un item)
-        game.give_shadow_item()
+        # ademas: Skuggas por mision (caen al piso como un item). Por defecto
+        # 1; las misiones de Emberbeard dan 2
+        shadows = max(0, int(quest.get("sombras", 1)))
+
+        for _ in range(shadows):
+            game.give_shadow_item()
 
         extra = ""
 
@@ -825,10 +596,16 @@ class QuestBook:
         self.index += 1
         self.active = False
         self.base = 0
+        self.use_base = {}
+        self.letter_done = False
         self._warned = False
 
+        sk = f" y +{shadows} Skuggas" if shadows > 1 else (
+            " y +1 Skugga" if shadows == 1 else ""
+        )
+
         game.show_message(
-            f"Misión cumplida: {quest['titulo']} (+{gold} monedas){extra}",
+            f"Misión cumplida: {quest['titulo']} (+{gold} monedas{sk}){extra}",
             (150, 255, 160),
         )
 
@@ -870,14 +647,14 @@ class QuestBook:
 
     def check_ready(self, game):
         """Se llama cuando cambia una estadistica: avisa una sola vez que ya
-        se puede volver con Tumbaldo."""
+        se puede volver con Emberbeard."""
 
         if self._warned or not self.active:
             return
 
         quest = self.current()
 
-        if quest is None or quest["tipo"] != "contar":
+        if quest is None or quest["tipo"] in ("entregar", "entregar_gel"):
             return
 
         if self.is_ready(game):
@@ -889,7 +666,7 @@ class QuestBook:
             )
 
 # =========================================================================
-# OSTRAGAR, el guerrero (10 misiones dificiles, mas monedas que Tumbaldo).
+# OSTRAGAR, el guerrero (10 misiones dificiles, mas monedas que Emberbeard).
 # Las 3 ultimas piden MONEDAS DE GELEA (las que hace la Maquina de gelea).
 # Pomposo, dramatico y, en el fondo, cobarde con las arañas.
 # =========================================================================
@@ -912,6 +689,18 @@ OSTRAGAR_INTRO = [
     "Tengo encargos para ti. Te mantendrán ocupado.",
 ]
 
+# Lo que recuerda de ti (una sola vez, justo despues de presentarse). Corto
+# a proposito: son paginas breves para no aburrir. Dice "Mecha", no "gato".
+OSTRAGAR_LORE = [
+    "Espera... Ahora lo recuerdo. Tú eras el líder, antes de este pueblo.",
+
+    "Lo supe por tu casa. Era mejor que las nuestras y tenía más tecnología.",
+
+    "Y por tu Mecha. La cuidabas como nadie. Eso no se olvida.",
+
+    "Pero eso fue antes. Aquí mando yo. Hazte útil.",
+]
+
 # Cuando te ve con la antorcha por primera vez (una sola vez): sospecha,
 # pero no se da cuenta de nada.
 OSTRAGAR_SUSPECT = [
@@ -921,6 +710,14 @@ OSTRAGAR_SUSPECT = [
 
     "No importa. Será una casualidad. Tú no te atreverías a romper "
     "las reglas, ¿verdad? Claro que no. Sigue con tus encargos.",
+]
+
+# Lo que responde cuando le llevas la carta de Emberbeard (mision 4). Corto.
+OSTRAGAR_CARTA_REPLY = [
+    "¿Una carta del viejo? A ver... Ajá. Ajá. Pues no.",
+
+    "Dile que no, sea lo que sea. Y que las rodillas se curan con "
+    "reposo, no con cartas.",
 ]
 
 OSTRAGAR_FINAL = [
@@ -1230,6 +1027,7 @@ def make_ostragar_book(saved=None):
         quests=OSTRAGAR_QUESTS,
         intro=OSTRAGAR_INTRO,
         final=OSTRAGAR_FINAL,
+        lore=OSTRAGAR_LORE,
         name="Ostragar",
         suspect=OSTRAGAR_SUSPECT,
     )

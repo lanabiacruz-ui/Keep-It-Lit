@@ -6,6 +6,7 @@ from core.audio_manager import audio
 STEP_INTERVAL = 0.34
 CRACKLE_INTERVAL = 1.15
 CRACKLE_RANGE = 420.0
+CRACKLE_VOLUME = 0.30     # volumen del crepitar de la fogata (1.0 = como antes)
 HEART_INTERVAL = 0.95
 HEART_LIFE = 0.2
 
@@ -376,7 +377,7 @@ class SoundWatcher:
                 best = max(best, (1.0 - dist / CRACKLE_RANGE) ** 1.2)
 
         if best > 0.02:
-            play("crackle", best)
+            play("crackle", best * CRACKLE_VOLUME)
 
 
 watcher = SoundWatcher()

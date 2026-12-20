@@ -2,12 +2,12 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-19T15:25:06",
+    "last_played": "2026-12-20T00:07:08",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 912,
-    "y": 143,
-    "coins": 81918,
+    "x": 945,
+    "y": 159,
+    "coins": 81919,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
@@ -15,13 +15,10 @@
     "vida": 1.0,
     "escudo": 0.0,
     "inventory": [
-        [
-            "madera",
-            3
-        ],
+        null,
         [
             "cera",
-            1
+            2
         ],
         [
             "gelea",
@@ -38,12 +35,15 @@
         null
     ],
     "collected": [
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_tienda#1",
+        "moneda_sala_central#0",
         "madera_08#0",
         "moneda_pasillo_cabana#1",
+        "cera_02#0",
         "moneda_pasillo_tienda#0",
-        "moneda_sala_central#0",
-        "moneda_pasillo_cabana#0",
-        "moneda_pasillo_tienda#1"
+        "madera_05#0",
+        "moneda_sala_central#1"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -239,7 +239,7 @@
             "t": "fogata",
             "x": 940,
             "y": 425,
-            "fuel": 0.0
+            "fuel": 401.43
         }
     ],
     "enemies_seen": [
@@ -263,7 +263,7 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2195,
+        "items_used": 2199,
         "chests_opened": 95,
         "purchases": 137,
         "fireballs": 3734,
@@ -634,7 +634,7 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 48,
+    "shop_visits": 49,
     "hero_name": "",
     "door_damage": {},
     "first_match": false,
@@ -646,14 +646,16 @@
         "active": true,
         "base": 369,
         "met": true,
-        "lore": false
+        "lore": true,
+        "suspect": false
     },
     "quests_ostragar": {
         "index": 0,
         "active": true,
         "base": 369,
         "met": true,
-        "lore": false
+        "lore": false,
+        "suspect": false
     },
     "sombra": null,
     "sombras": 3,

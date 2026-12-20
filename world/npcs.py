@@ -1,6 +1,9 @@
 """NPCs de la sala central del mapa 1: el guerrero (izquierda, con el dibujo
-del encapuchado) y el viejo enano (derecha). Son parecidos al jugador, no se
-mueven, son solidos y se les habla con la tecla de uso (igual que al vendedor).
+del encapuchado) y el viejo enano (derecha). Son parecidos al jugador, son
+solidos y se les habla con la tecla de uso (igual que al vendedor). El guerrero
+da unos pasos cerca de su lugar; el viejo (Emberbeard) camina un poco por el
+centro del mapa y de vez en cuando entra a su casita (la puerta oscura) un rato
+y vuelve a salir.
 
 Para agregar otro NPC: dibujos {sprite}_up/down/left/right.png en
 assets/maps/npcs, una linea en NPC_SPOTS (aca) y sus textos en NPC_DIALOGS
@@ -8,6 +11,10 @@ assets/maps/npcs, una linea en NPC_SPOTS (aca) y sus textos en NPC_DIALOGS
 `sprite` es el nombre de los dibujos (si no se pone, es la misma clave).
 
 Para moverlos: cambia `feet` (x, y del mundo, donde pisan) en NPC_SPOTS.
+Para que uno camine: `wander` = True y, si quieres, `area` = (x, y, ancho, alto)
+por donde da sus pasos. Con `home` = (x, y) (la puerta de su casita) tambien
+entra y sale de ahi. Las constantes WANDER_* de mas abajo son la
+zona por donde camina, su velocidad y cuanto espera o se queda adentro.
 Para cambiarles el tamaño: `scale` (1.0 = el alto del jugador).
 Para que alumbren: `light` = radio de su luz (el fosforo del jugador tiene 100,
 la vela 200 y la antorcha 250); 0 = no alumbra.
@@ -16,6 +23,7 @@ Los dibujos salen de tools/make_npc_sprites.py -> assets/maps/npcs/*.png
 """
 
 import math
+import random
 from pathlib import Path
 
 import pygame
@@ -42,14 +50,31 @@ NPC_SPOTS = {
     "guerrero": {
         "feet": (841, 489), "scale": 1.15, "facing": "right",
         "sprite": "encapuchado", "light": 80,
+        # da unos pasos cerca de donde esta parado, sin alejarse
+        "wander": True, "area": (836, 445, 64, 80),
     },
     # cada uno sobrevive con su propia luz: alumbran como el jugador, pero
     # menos (el fosforo del jugador tiene 100, la vela 200, la antorcha 250)
     "enano": {
         "feet": (1041, 464), "scale": 0.78, "facing": "left",
         "sprite": "enano", "light": 80,
+        # camina por el centro y entra a su casita (la puerta oscura de la
+        # derecha de la sala central). `home` es donde pisa frente a la puerta
+        "wander": True, "home": (1050, 441),
     },
 }
+
+# ---- el viejo camina (solo si el NPC tiene "wander")
+WANDER_AREA = pygame.Rect(955, 415, 95, 110)    # cerca de su casita (mundo)
+WANDER_FAR_AREA = pygame.Rect(880, 425, 160, 175)   # paseos largos, a veces
+WANDER_FAR_CHANCE = 0.12     # probabilidad de un paseo largo
+DOOR_EDGE_X = 1068           # borde del agujero oscuro de su casita (mundo)
+DOOR_DEPTH = 30              # cuanto camina hacia adentro del agujero
+DOOR_SPEED = 24.0            # velocidad al entrar o salir (px por segundo)
+WANDER_SPEED = 26.0          # px por segundo (es un viejo: va despacio)
+WANDER_IDLE = (2.0, 5.0)     # segundos que se queda parado entre paseos
+WANDER_INSIDE = (8.0, 16.0)  # segundos que se queda adentro de su casita
+WANDER_HOME_CHANCE = 0.30    # probabilidad de ir a casa tras pasear un poco
 
 # a que distancia (mundo) se da vuelta para mirarte
 LOOK_RADIUS = 80
@@ -64,7 +89,7 @@ class TalkNPC:
     TALK = pygame.Rect(-26, -32, 52, 44)   # zona para hablarle (mundo)
 
     def __init__(self, key, feet, scale=1.0, facing="down", light=0,
-                 sprite=None):
+                 sprite=None, wander=False, home=None, area=None):
 
         self.key = key
         self.sprite = sprite or key      # nombre de los dibujos
@@ -85,6 +110,27 @@ class TalkNPC:
         self._phase = (self.x * 0.013) % 6.28
         self._src = {}
         self._scaled = {}
+        self._rot = {}
+
+        # caminata (solo con wander=True)
+        self.wander = bool(wander)
+        self.home = home         # puerta de su casita (None = no tiene)
+        self.area = pygame.Rect(area) if area else WANDER_AREA.copy()
+        self.state = "idle"      # idle, walk, to_home, enter, inside, exit
+        self.timer = random.uniform(*WANDER_IDLE)
+        self.target = None
+        self.alpha = 255.0       # se desvanece al entrar a su casita
+        self.moving = False
+        self.walk_t = 0.0
+        self.last_facing = facing
+        self.stuck_t = 0.0
+        self.trips = 0           # paseos desde la ultima vez que fue a casa
+
+    @property
+    def inside(self):
+        """True mientras esta adentro de su casita (no se ve ni choca)."""
+
+        return self.state == "inside"
 
     # ---- datos
 
@@ -98,6 +144,9 @@ class TalkNPC:
 
     def hitbox(self):
 
+        if self.inside:
+            return pygame.Rect(0, 0, 0, 0)
+
         r = pygame.Rect(0, 0, *self.HITBOX)
         r.midbottom = (int(self.x), int(self.y))
 
@@ -106,6 +155,9 @@ class TalkNPC:
     def solid_rect(self):
         """El cuerpo contra el que rebotan los items (mundo): mas ancho y
         alto que la caja de los pies, que es solo para frenar al jugador."""
+
+        if self.inside:
+            return pygame.Rect(0, 0, 0, 0)
 
         w = max(12, int(self.screen_height * 0.19))
 
@@ -120,6 +172,9 @@ class TalkNPC:
 
     def can_talk(self, player):
 
+        if self.inside:
+            return False
+
         return player.rect.colliderect(self.talk_rect())
 
     def light_source(self, zoom=1.0):
@@ -131,24 +186,38 @@ class TalkNPC:
         desplazamiento hacia arriba (el pecho) se divide por el zoom, y la luz
         queda justo sobre el cuerpo con cualquier zoom de la camara."""
 
-        if self.light < 2:
+        if self.light < 2 or self.inside:
             return None
 
         flicker = 1.0 + 0.03 * math.sin(self._t * 5.0 + self._phase)
 
         up = self.screen_height * 0.45 / max(0.05, float(zoom))
 
-        return (self.x, self.y - up, self.light * flicker)
+        fade = max(0.0, min(1.0, self.alpha / 255.0))
+
+        return (self.x, self.y - up, self.light * flicker * fade)
 
     # ---- logica
 
-    def update(self, dt, player=None):
+    def update(self, dt, player=None, game=None):
 
         self._t += dt
 
-        face = self.default_facing
+        self.moving = False
 
-        if player is not None:
+        if self.wander and game is not None:
+            self._update_wander(dt, player, game)
+
+        if self.moving:
+            self.walk_t += dt
+
+        # parado: mira hacia donde estaba yendo (o hacia ti si estas cerca)
+        face = self.last_facing if self.wander else self.default_facing
+
+        if self.moving:
+            face = self.facing
+
+        elif player is not None:
 
             dx = player.rect.centerx - self.x
             dy = player.rect.centery - self.y
@@ -163,6 +232,199 @@ class TalkNPC:
                     face = "up" if dy < 0 else "down"
 
         self.facing = face
+
+    # ---- caminata del viejo
+
+    def _free(self, x, y, player, game):
+        """True si puede pararse en (x, y): piso libre, sin slimes ni jugador."""
+
+        probe = pygame.Rect(0, 0, *self.HITBOX)
+        probe.midbottom = (int(x), int(y))
+
+        if not game.collision_map.can_move(probe):
+            return False
+
+        wide = probe.inflate(14, 14)
+
+        for s in game.slimes.slimes:
+
+            if not s.dead and not s.gone and wide.colliderect(s.rect):
+                return False
+
+        # tampoco se mete en el otro NPC
+        for other in getattr(game, "npcs", ()):
+
+            if other is not self and not other.inside:
+
+                if wide.colliderect(other.hitbox().inflate(20, 20)):
+                    return False
+
+        if player is not None:
+
+            cur = self.hitbox()
+
+            if wide.colliderect(player.rect) and not cur.inflate(14, 14).colliderect(player.rect):
+                return False
+
+        return True
+
+    def _pick_spot(self, player, game):
+
+        for _ in range(14):
+
+            area = (
+                WANDER_FAR_AREA
+                if self.home is not None and random.random() < WANDER_FAR_CHANCE
+                else self.area
+            )
+
+            x = random.randint(area.left, area.right)
+            y = random.randint(area.top, area.bottom)
+
+            if math.hypot(x - self.x, y - self.y) < 30:
+                continue
+
+            if self._free(x, y, player, game):
+                return (x, y)
+
+        return None
+
+    def _step_toward(self, dt, player, game):
+        """Un paso hacia self.target. Devuelve True si llego."""
+
+        tx, ty = self.target
+        dx, dy = tx - self.x, ty - self.y
+        dist = math.hypot(dx, dy)
+
+        if dist < 2.0:
+            return True
+
+        step = min(dist, WANDER_SPEED * dt)
+        mx, my = dx / dist * step, dy / dist * step
+
+        moved = False
+
+        for nx, ny in ((self.x + mx, self.y + my),
+                       (self.x + mx, self.y),
+                       (self.x, self.y + my)):
+
+            if (nx, ny) != (self.x, self.y) and self._free(nx, ny, player, game):
+                self.x, self.y = nx, ny
+                moved = True
+                break
+
+        if moved:
+            self.stuck_t = 0.0
+            self.moving = True
+
+            if abs(dx) > abs(dy):
+                self.facing = "left" if dx < 0 else "right"
+            else:
+                self.facing = "up" if dy < 0 else "down"
+
+            self.last_facing = self.facing
+        else:
+            self.stuck_t += dt
+
+        return False
+
+    def _update_wander(self, dt, player, game):
+
+        # si le estas hablando (o estas pegado a el) se queda quieto
+        if (
+            player is not None
+            and self.state in ("idle", "walk", "to_home")
+            and self.can_talk(player)
+        ):
+            return
+
+        st = self.state
+
+        if st == "idle":
+
+            self.timer -= dt
+
+            if self.timer > 0:
+                return
+
+            go_home = self.home is not None and self.trips >= 2 and (
+                self.trips >= 5 or random.random() < WANDER_HOME_CHANCE
+            )
+
+            if go_home:
+                self.target = self.home
+                self.state = "to_home"
+            else:
+                spot = self._pick_spot(player, game)
+
+                if spot is None:
+                    self.timer = 1.0
+                    return
+
+                self.target = spot
+                self.state = "walk"
+                self.trips += 1
+
+            self.stuck_t = 0.0
+
+        elif st in ("walk", "to_home"):
+
+            arrived = self._step_toward(dt, player, game)
+
+            if arrived and st == "to_home":
+                self.state = "enter"
+                self.facing = self.last_facing = "right"    # hacia el agujero
+
+            elif arrived or self.stuck_t > 1.2:
+                self.state = "idle"
+                self.timer = random.uniform(*WANDER_IDLE)
+
+        elif st == "enter":
+
+            # camina hacia adentro del agujero oscuro: el dibujo se recorta
+            # en el borde (ver draw), asi se va metiendo de verdad
+            self.x += DOOR_SPEED * dt
+            self.moving = True
+            self.facing = self.last_facing = "right"
+
+            k = (self.x - self.home[0]) / float(DOOR_DEPTH)
+            self.alpha = max(0.0, 255.0 * (1.0 - k))     # solo para su luz
+
+            if self.x >= self.home[0] + DOOR_DEPTH:
+                self.state = "inside"
+                self.moving = False
+                self.alpha = 0.0
+                self.timer = random.uniform(*WANDER_INSIDE)
+
+        elif st == "inside":
+
+            self.timer -= dt
+
+            # no sale si hay alguien parado en la puerta
+            if self.timer <= 0 and self._free(
+                self.home[0], self.home[1], player, game
+            ):
+                self.x = self.home[0] + DOOR_DEPTH
+                self.y = self.home[1]
+                self.state = "exit"
+                self.facing = self.last_facing = "left"
+
+        elif st == "exit":
+
+            # sale caminando del agujero (se va viendo a medida que sale)
+            self.x -= DOOR_SPEED * dt
+            self.moving = True
+            self.facing = self.last_facing = "left"
+
+            k = (self.x - self.home[0]) / float(DOOR_DEPTH)
+            self.alpha = max(0.0, min(255.0, 255.0 * (1.0 - k)))
+
+            if self.x <= self.home[0]:
+                self.x = float(self.home[0])
+                self.state = "idle"
+                self.alpha = 255.0
+                self.timer = random.uniform(1.0, 2.5)
+                self.trips = 0
 
     # ---- dibujo
 
@@ -264,20 +526,60 @@ class TalkNPC:
         ):
             return
 
+        if self.inside:
+            return
+
         level = int(round(math.sin(self._t * 2.0 + self._phase) * 2))
 
         img = self._sprite(self.facing, height, level)
+
+        # al caminar: saltito en cada paso y un balanceo de un lado a otro
+        hop = 0
+
+        if self.moving:
+
+            wave = math.sin(self.walk_t * 9.0)
+            hop = int(round(abs(wave) * 3))
+            angle = int(round(wave * 4))
+
+            if angle:
+                rkey = (self.facing, height, level, angle)
+                rot = self._rot.get(rkey)
+
+                if rot is None:
+                    rot = pygame.transform.rotate(img, angle)
+                    self._rot[rkey] = rot
+
+                img = rot
 
         shadow_w = max(6, int(img.get_width() * 0.55))
         shadow = pygame.Surface((shadow_w, max(3, shadow_w // 3)), pygame.SRCALPHA)
 
         pygame.draw.ellipse(shadow, (0, 0, 0, 80), shadow.get_rect())
 
+        # entrando o saliendo: solo se ve lo que esta a la izquierda del
+        # borde del agujero oscuro
+        clip_old = None
+
+        if self.state in ("enter", "exit"):
+
+            edge = camera.apply(
+                pygame.Rect(DOOR_EDGE_X, int(self.y), 1, 1)
+            ).left
+
+            clip_old = screen.get_clip()
+            screen.set_clip(
+                clip_old.clip(pygame.Rect(0, 0, max(0, edge), screen.get_height()))
+            )
+
         screen.blit(shadow, shadow.get_rect(center=(ax, ay - 2)))
 
-        screen.blit(img, img.get_rect(midbottom=(ax, ay)))
+        screen.blit(img, img.get_rect(midbottom=(ax, ay - hop)))
 
-        if self.marker:
+        if clip_old is not None:
+            screen.set_clip(clip_old)
+
+        if self.marker and self.state not in ("enter", "exit"):
             self._draw_marker(screen, ax, ay - img.get_height() - 4)
 
     def _draw_marker(self, screen, x, y):
@@ -327,7 +629,8 @@ def make_npcs():
     return [
         TalkNPC(
             key, spot["feet"], spot["scale"], spot["facing"],
-            spot.get("light", 0), spot.get("sprite")
+            spot.get("light", 0), spot.get("sprite"),
+            spot.get("wander", False), spot.get("home"), spot.get("area")
         )
         for key, spot in NPC_SPOTS.items()
     ]

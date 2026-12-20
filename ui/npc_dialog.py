@@ -62,18 +62,18 @@ NPC_DIALOGS = {
     },
 
     "enano": {
-        "name": "Tumbaldo",
+        "name": "Emberbeard",
         "greet": "enano_saludo",
         "char_height": 150,
         "type_speed": 38.0,
         "blips": ("enano_a", "enano_b", "enano_c"),
-        # Tumbaldo: viejo de buen corazon, sabio y de tono serio; aprendio solo
+        # Emberbeard: viejo de buen corazon, sabio y de tono serio; aprendio solo
         # a generar su propia luz con el aura. Tiene las rodillas crujientes. Da misiones (world/quests.py):
         # lo que dice al hablarle sale de ahi; "intro" y "repeat" quedan como
         # respaldo por si algo falla.
         "intro": [
-            "¡Ah, una cara nueva! Pasa, pasa. Soy Tumbaldo. O Tumbaro. "
-            "Algo con \"Tum\", seguro.",
+            "¡Ah, una cara nueva! Pasa, pasa. Soy Emberbeard. O Emberbird. "
+            "Algo con \"Ember\", seguro.",
 
             "Llevo más años aquí que piedras tiene esta cueva, y mis "
             "rodillas lo saben. ¡Crujen más que la puerta del fondo!",

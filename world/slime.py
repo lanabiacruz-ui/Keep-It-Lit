@@ -655,6 +655,17 @@ class Slime:
             and not hits_no_slime_zone(self.rect, map2)
         )
 
+    def _npc_blocked(self, probe, collision_map):
+        """True si `probe` se mete en un NPC (el viejo): no lo atraviesan.
+        Si ya lo estaba tocando, puede salir."""
+
+        for r in getattr(collision_map, "npc_blockers", ()):
+
+            if probe.colliderect(r) and not self.rect.colliderect(r):
+                return True
+
+        return False
+
     def _try_move(self, dx, dy, collision_map):
 
         moved = False
@@ -664,7 +675,11 @@ class Slime:
             probe = self.rect.copy()
             probe.centerx = round(self.pos.x + dx)
 
-            if collision_map.can_move(probe) and not self._zone_blocked(probe):
+            if (
+                collision_map.can_move(probe)
+                and not self._zone_blocked(probe)
+                and not self._npc_blocked(probe, collision_map)
+            ):
                 self.pos.x += dx
                 self.rect = probe
                 moved = True
@@ -677,7 +692,11 @@ class Slime:
             probe = self.rect.copy()
             probe.centery = round(self.pos.y + dy)
 
-            if collision_map.can_move(probe) and not self._zone_blocked(probe):
+            if (
+                collision_map.can_move(probe)
+                and not self._zone_blocked(probe)
+                and not self._npc_blocked(probe, collision_map)
+            ):
                 self.pos.y += dy
                 self.rect = probe
                 moved = True
@@ -1897,6 +1916,9 @@ class SlimeManager:
                     slime.dropped = True
 
                     achievements.add_counter("slimes")
+
+                    # misiones (Emberbeard: "Slimes de compañía")
+                    game.count_stat("slimes")
 
                     if slime.variant == "brillante":
                         achievements.unlock("slime_brillante")
