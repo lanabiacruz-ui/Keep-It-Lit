@@ -1,5 +1,5 @@
 """Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
-enano, 15 misiones) y Ostragar (el guerrero, 10 misiones dificiles).
+enano, 15 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
 Tumbaldo da 15 misiones, una a la vez, en orden. Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
@@ -39,41 +39,47 @@ OSTRAGAR_KEY = "guerrero"
 MAP2_NAME = "Umbralgar"
 MAP2_TITLE = "Umbralgar - El Abismo Eterno"
 
-# --- lo que Tumbaldo cuenta UNA vez (en la primera charla, o en la proxima si
-# --- la partida ya estaba empezada): el camino por Orkun, el nombre del mapa 2
-# --- y el gato.
+# --- lo que Tumbaldo cuenta UNA vez (en la primera charla, despues de
+# --- presentarse, o en la proxima si la partida ya estaba empezada): la
+# --- Mecha (el "gato"), el monstruo que se la llevo, el objetivo y el camino.
+# --- Tono serio y en español neutro. Es corta a proposito para no aburrir.
+# --- En este mundo no hay humanos: nadie dice "gato", todos dicen "Mecha".
+# --- Los Céreos son humanoides de cera: su luz es la felicidad y la
+# --- oscuridad es el mal. Tumbaldo NO sabe por que Umbralgar se la llevo.
+# --- Todos los que murieron murieron luchando por su Mecha o por
+# --- recuperarla. Tumbaldo es un habitante mas, NO la guia del juego: no le
+# --- dice al jugador cual es su objetivo; cuenta lo que vio y lo que sabe
+# --- (Umbralgar se fue por la puerta violeta, la puerta final) y cada uno
+# --- decide si va por su Mecha.
 LORE = [
-    "Escucha, mocoso, y con las orejas limpias. De las dos salas, la que te "
-    "conviene es Orkun, la de la derecha. Stonun, la de la izquierda, es "
-    "mucho peor: ahí ni entras sin una llave dorada, y esa llave la suelta "
-    "el jefe de Orkun.",
+    "Escucha con atención. Tu Mecha daba luz y alegría a todo este lugar. "
+    "Los Céreos somos de cera: nuestra luz es la felicidad y la oscuridad "
+    "es el mal. Un día se la llevó " + MAP2_NAME + ", el monstruo oscuro.",
 
-    "Y no es solo cuestión de comodidad: Orkun es la única forma de llegar "
-    "al otro lado, a la cueva de verdad. Se llama " + MAP2_NAME + ", el "
-    "Abismo Eterno. Una cueva tan enorme que dicen que tiene su propio "
-    "clima. Y sus propias goteras.",
+    "No sé por qué lo hizo. Sin la Mecha perdimos la memoria y el lugar "
+    "se embrujó: así nacieron los monstruos. Todos los que murieron, "
+    "Cenizo entre ellos, murieron luchando por su Mecha o por recuperarla.",
 
-    "¿Por qué te lo cuento? Porque yo vi pasar al monstruo por esa cueva. Y "
-    "llevaba algo en brazos: tu gato. Sí, tu gato. Lo vi con estos ojos que "
-    "todavía ven, aunque no siempre lo que quiero.",
+    "Lo vi alejarse hacia las cuevas, rumbo a otros pueblos, por la puerta "
+    "violeta del fondo. No sé qué hay detrás. Solo sé que esa puerta no "
+    "se cruza con cualquier luz.",
 
-    "Si quieres encontrarlo, no hay otra manera: cruza por " + MAP2_NAME + 
-    ". Ahí se lo llevó. Así que empieza por Orkun, junta fuerzas... y "
-    "monedas, que las cuevas cobran peaje.",
+    "Dicen que quien vence a los monstruos de Orkun, a la derecha, se hace "
+    "digno de la antorcha. Yo nunca conseguí una. Cada quien decide si va "
+    "por su Mecha. Mientras lo piensas, ¿me ayudas con unos encargos? Pago "
+    "en monedas.",
 ]
 
 # --- lo primero que dice la primera vez que le hablas (despues de esto
-# --- te ofrece la primera mision en la misma charla)
+# --- viene LORE y la primera mision en la misma charla)
 INTRO = [
-    "¡Ah, una cara nueva! Pasa, pasa. Soy Tumbaldo. O Tumbaro. Algo con "
-    "\"Tum\", seguro. Mis rodillas lo saben mejor que yo.",
+    "¡OHHH! ¡Mira, alguien con la luz encendida por aquí! Pasa, pasa. Soy "
+    "Tumbaldo, o Tumbaro, algo con \"Tum\". Soy de cera, como Ostragar, "
+    "Escupin y todos aquí. Somos Céreos.",
 
-    "Llevo tantos años aquí que las piedras me piden consejo. Yo les "
-    "respondo con mucha sabiduría. Y ellas con mucho silencio. Buena gente.",
-
-    "Oye, tienes cara de buena persona. Y de tener las manos libres. ¿Me "
-    "echarías una mano con unos encargos? Pago en monedas. Los hongos "
-    "serían mejor, pero me los como.",
+    "Veo que entendiste rápido que sin luz morimos. Yo no llevo ninguna: "
+    "con mucho tiempo aprendí a generar mi propia luz con el aura. "
+    "Ostragar, en cambio, sí tiene un foco.",
 ]
 
 # --- cuando ya no quedan misiones: charla suelta, una por vez
@@ -82,7 +88,7 @@ FINAL_CHAT = [
     "Pequeña. Y de madera. Pero con cariño.",
 
     "Ya no me quedan encargos. Me quedan rodillas crujientes y muchas "
-    "historias. ¿Quieres oír la de mi primer hongo? Es corta: me lo comí.",
+    "historias. Cuando vuelvas, te cuento alguna.",
 
     "¿Sabes? Al principio pensé \"qué mocoso\". Ahora pienso \"qué mocoso "
     "tan útil\". Es un cumplido. De los míos.",
@@ -546,7 +552,7 @@ QUESTS = [
 
             "Gracias, de verdad. Eres lo mejor que le ha pasado a esta "
             "cueva desde que se inventó la luz. Toma un hongo "
-            "amarillo: es mi tesoro. Y ya no tengo hambre.",
+            "amarillo: es mi tesoro.",
         ],
     },
 ]
@@ -563,7 +569,7 @@ class QuestBook:
     """
 
     def __init__(self, saved=None, quests=None, intro=None, final=None,
-                 lore=None, name="Tumbaldo"):
+                 lore=None, name="Tumbaldo", suspect=None):
 
         self.quests = QUESTS if quests is None else quests
         self.intro = INTRO if intro is None else intro
@@ -571,7 +577,13 @@ class QuestBook:
         self.lore = LORE if lore is None and quests is None else (lore or [])
         self.name = name
 
+        # paginas de "sospecha" (solo Ostragar): se dicen una vez cuando
+        # te ve con la antorcha
+        self.suspect = suspect or []
+
         saved = saved if isinstance(saved, dict) else {}
+
+        self.suspect_told = bool(saved.get("suspect", False))
 
         self.lore_told = bool(saved.get("lore", False))
 
@@ -593,6 +605,7 @@ class QuestBook:
             "base": self.base,
             "met": self.met,
             "lore": self.lore_told,
+            "suspect": self.suspect_told,
         }
 
     # ---- consulta
@@ -692,6 +705,26 @@ class QuestBook:
                     inner()
 
             on_close = close_lore
+
+        # te ve con la antorcha: sospecha que rompes las reglas (pero no se
+        # da cuenta de nada). Una sola vez, y no en la primera charla.
+        if (
+            self.suspect
+            and not self.suspect_told
+            and self.met
+            and getattr(game, "light_type", None) == "antorcha"
+        ):
+            pages = list(self.suspect) + pages
+
+            inner_s = on_close
+
+            def close_suspect():
+                self.suspect_told = True
+
+                if inner_s is not None:
+                    inner_s()
+
+            on_close = close_suspect
 
         return pages, on_close
 
@@ -862,37 +895,49 @@ class QuestBook:
 # =========================================================================
 
 OSTRAGAR_INTRO = [
-    "¡Alto, viajero! Te habla Ostragar, Azote de Sombras, Escudo del Valle "
-    "y Tercer Mejor Guerrero de toda esta sala.",
+    "Alto. Soy Ostragar, guardián de esta zona. Aquí solo pasa "
+    "quien tiene permiso, y el permiso es una llave que entrega "
+    "Crownspike. Tú no la tienes.",
 
-    "Escucha, que este consejo vale oro: a Stonun, la sala de la "
-    "izquierda, no se entra así nomás. Necesitas una llave. Una llave "
-    "dorada, para ser exactos.",
+    "Hazme caso, pequeñín, y ríndete. Aquí nunca habrá una Mecha "
+    "para ti. Muy pocos han logrado pasar a las cuevas del otro "
+    "lado. No lo intentes.",
 
-    "Esa llave la suelta el jefe de Orkun, la sala de la derecha. Así que "
-    "ve primero por Orkun: es lo más sensato. Y lo sensato es lo que hacen "
-    "los valientes. O los que quieren llegar a viejos.",
+    "Para cruzar necesitas la aceptación de los dos reyes de este "
+    "pueblo. Y ellos obedecen a Umbralgar, porque es más fuerte. "
+    "Pídeles permiso y jamás lo tendrás.",
 
-    "Yo, por supuesto, no le temo a nada. Pero a veces la prudencia es la "
-    "forma más elegante del miedo... ¡digo, del coraje!",
+    "Rebélate y no te lo permitiré: Umbralgar me paga para defender "
+    "esto. Mientras tanto, si vas a quedarte, al menos hazte útil. "
+    "Tengo encargos para ti. Te mantendrán ocupado.",
+]
 
-    "Y como vas a necesitar monedas para sobrevivir, te ofrezco encargos "
-    "de guerrero. Difíciles, nada de cosas de viejitos. Pero pago bien.",
+# Cuando te ve con la antorcha por primera vez (una sola vez): sospecha,
+# pero no se da cuenta de nada.
+OSTRAGAR_SUSPECT = [
+    "Espera. Esa luz que llevas... es una antorcha. ¿De dónde la "
+    "sacaste? Nadie que no haya vencido a los monstruos de Orkun "
+    "debería tenerla.",
+
+    "No importa. Será una casualidad. Tú no te atreverías a romper "
+    "las reglas, ¿verdad? Claro que no. Sigue con tus encargos.",
 ]
 
 OSTRAGAR_FINAL = [
-    "¡Has completado todos mis encargos! Te nombro Segundo Mejor Guerrero "
-    "de esta sala. El primero soy yo. El tercero... bueno, ya no hay "
-    "tercero.",
+    "Terminaste todos los encargos. Fuiste útil. Es lo único que se "
+    "espera de alguien como tú.",
 
-    "Si ves una aurantula, avísame con calma... y mucha distancia. Es una "
-    "broma. Mayormente.",
+    "No quedan más encargos. Vuelve a donde perteneces: a mirar esa "
+    "puerta desde lejos.",
 
-    "Cuenta la leyenda que una vez casi di un paso adelante. Casi. Pero "
-    "tú sí los das todos, y eso me inspira. Desde aquí.",
+    "Cada día me cuesta menos creer que te rendiste. Qué sensato de "
+    "tu parte.",
 
-    "Sigo vigilando esta sala. Muy tranquilo. Muy, muy tranquilo. ¿Oíste "
-    "algo? No, nada. Sigue tu camino, héroe.",
+    "Últimamente te noto distinto. Más fuerte. Es mi imaginación, "
+    "siempre lo es. Sigue tu camino.",
+
+    "Sigo vigilando esta zona. Nadie pasa. Nadie. ¿Oíste algo? No, "
+    "nada.",
 ]
 
 
@@ -906,25 +951,25 @@ OSTRAGAR_QUESTS = [
         "cantidad": 30,
         "monedas": 150,
         "oferta": [
-            "Primera prueba: derrota a 30 enemigos. Treinta. No uno ni "
-            "dos: treinta. Los guerreros de verdad cuentan sus victorias.",
+            "Derrota a 30 enemigos. Treinta. Es lo mínimo que se le pide a "
+            "quien quiere servir de algo.",
 
-            "Yo ya perdí la cuenta. De lo mucho que he derrotado. En mis "
-            "sueños. Ve y no mires atrás.",
+            "No esperes gloria: aquí la gloria es mía. Tú limítate a "
+            "contar.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total}. ¡Aún te faltan {falta}! La gloria "
-            "no se consigue sentado. Lo digo desde mi lugar. Sentado.",
+            "Llevas {tengo} de {total}. Faltan {falta}. ¿Ya te cansaste? "
+            "Era de esperar.",
 
-            "¡Sigue, sigue! Faltan {falta}. Yo te animo con mucha energía. "
-            "Desde aquí, con mucha energía.",
+            "Sigue, sigue. Faltan {falta}. Yo observo desde aquí. Es más "
+            "difícil de lo que parece.",
         ],
         "gracias": [
-            "¡Treinta bajas! Casi tan impresionante como mis propias "
-            "hazañas. Casi. Toma tus monedas.",
+            "Treinta. Aceptable. Para alguien como tú, incluso admirable. "
+            "Toma tus monedas.",
 
-            "Ya no eres un pequeñín cualquiera: eres un pequeñín con "
-            "historial. Sigamos.",
+            "No te lo tomes a pecho: sigues siendo un pequeñín. Pero un "
+            "pequeñín útil.",
         ],
     },
 
@@ -936,25 +981,23 @@ OSTRAGAR_QUESTS = [
         "cantidad": 12,
         "monedas": 180,
         "oferta": [
-            "Un guerrero domina el fuego. Lanza 12 bolas de fuego. Doce. "
-            "Y no apuntes a mi lado, que soy sensible al calor.",
+            "Lanza 12 bolas de fuego. Doce. Y no me apuntes a mí: no me "
+            "gusta que me apunten los inferiores.",
 
-            "El fuego ilumina, quema y asusta a las arañas. Dicen. Yo no "
-            "lo sé, claro. Nunca me ha hecho falta.",
+            "El fuego asusta a las arañas. A mí no me asusta nada, claro.",
         ],
         "recordatorio": [
             "Llevas {tengo} de {total} bolas de fuego. Faltan {falta}. "
-            "¡Que se enteren hasta en la cueva más lejana!",
+            "Apunta mejor.",
 
-            "El fuego no se lanza solo. Faltan {falta}. Yo, por mi parte, "
-            "supervisaré. Desde lejos.",
+            "El fuego no se lanza solo. Faltan {falta}. Y no, no te "
+            "ayudaré.",
         ],
         "gracias": [
-            "¡Qué espectáculo! Casi me tiembla la armadura. De "
-            "emoción, que quede claro.",
+            "Pasable. Casi me impresiona. Casi. Toma tus monedas.",
 
-            "Tu fuego es digno de una canción. Que alguien la escriba. Yo "
-            "no, que estoy ocupado vigilando.",
+            "Tu fuego es un juguete comparado con el mío. Pero ilumina. "
+            "Sigue así.",
         ],
     },
 
@@ -966,25 +1009,22 @@ OSTRAGAR_QUESTS = [
         "cantidad": 6,
         "monedas": 220,
         "oferta": [
-            "Los tesoros de la cueva no se van a abrir solos. Abre 6 "
-            "cofres. Seis. Y que ninguno te muerda.",
+            "Abre 6 cofres. Seis. Yo no me rebajo a esas tareas, pero a ti "
+            "te sientan bien.",
 
-            "Mi regla de oro: abrir cofres con la mano... de otro. Pero tú "
-            "sí que puedes. Eres joven y de dedos rápidos.",
+            "Que ninguno te muerda. Aunque sería entretenido.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} cofres. Faltan {falta}. La "
-            "fortuna favorece a los audaces. Y a los que mandan a otros.",
+            "Llevas {tengo} de {total} cofres. Faltan {falta}. Las manos "
+            "pequeñas sirven para algo.",
 
-            "¡Más cofres! Faltan {falta}. Yo cubro tu retaguardia. A una "
-            "distancia muy prudente.",
+            "Más cofres. Faltan {falta}. No te distraigas con el paisaje.",
         ],
         "gracias": [
-            "¡Seis cofres! Seguro encontraste mucho más que yo. Que no "
-            "he buscado. Porque no era necesario.",
+            "Seis cofres. Bien. Quédate con tu botín: es todo lo que "
+            "conseguirás por aquí.",
 
-            "Toma tu paga, saqueador. Y no le cuentes a nadie que te "
-            "mandé yo. Quedaría como... delegar.",
+            "Toma tu paga. Y recuerda quién te la da.",
         ],
     },
 
@@ -996,25 +1036,22 @@ OSTRAGAR_QUESTS = [
         "cantidad": 3,
         "monedas": 260,
         "oferta": [
-            "Todo buen asalto necesita un buen estruendo. Tráeme 3 "
-            "pólvoras. Para estudiarlas. Con fines estratégicos.",
+            "Tráeme 3 pólvoras. Es para una estrategia mía, que no "
+            "entenderías.",
 
-            "Y que no las toque el fuego antes de entregármelas. A mí "
-            "me da igual, pero a ti no.",
+            "Y cuidado con el fuego. No quiero que explotes: todavía me "
+            "eres útil.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} pólvoras. Faltan {falta}. "
-            "¡Ojo con el fuego! Lo digo por ti. Y por mi armadura.",
+            "Tienes {tengo} de {total} pólvoras. Faltan {falta}. Date "
+            "prisa.",
 
-            "Pólvora, pólvora... Faltan {falta}. Cuanto más fuerte el "
-            "estruendo, más lejos de mí queda el peligro.",
+            "Pólvora, pólvora... Faltan {falta}. No me hagas esperar.",
         ],
         "gracias": [
-            "¡Excelente! Con esto armaré una estrategia magnífica. "
-            "Ya se me ocurrirá. Siempre se me ocurre antes de que sea "
-            "tarde. Casi siempre.",
+            "Excelente. Hasta un pequeñín puede cumplir una orden sencilla.",
 
-            "Aquí tienes tus monedas, guerrero en ascenso.",
+            "Aquí tienes tus monedas. Gástalas en algo de provecho.",
         ],
     },
 
@@ -1026,26 +1063,23 @@ OSTRAGAR_QUESTS = [
         "cantidad": 60,
         "monedas": 320,
         "oferta": [
-            "Ahora lo difícil de verdad: derrota a 60 enemigos. Sesenta. "
-            "Un ejército entero. Mi sueño dorado.",
+            "Derrota a 60 enemigos. Sesenta. Un ejército entero. No creo "
+            "que puedas.",
 
-            "Si tienes miedo, respira hondo. Si sigue el miedo, corre. "
-            "Pero corre hacia adelante. Mejor... corre hacia ellos.",
+            "Pero inténtalo: así no pensarás en tonterías, como cruzar "
+            "donde no debes.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total}. Faltan {falta}. Cada baja suma. "
-            "Cada baja es un paso hacia la leyenda. Mi leyenda también, "
-            "por añadidura.",
+            "Llevas {tengo} de {total}. Faltan {falta}. Cada baja te hace "
+            "más fuerte, pero no te hagas ideas.",
 
-            "No te rindas: faltan {falta}. Yo contaría contigo, pero "
-            "tengo la guardia.",
+            "Faltan {falta}. Sigue ocupado. Es lo mejor para todos.",
         ],
         "gracias": [
-            "¡Sesenta! ¡Eres una máquina de combate! Mi segunda máquina "
-            "favorita, después de la que hace gelatinas.",
+            "¡Sesenta! Casi me sorprendes. Sigues siendo muy poca cosa, "
+            "pero... sorprendes.",
 
-            "Mereces cada moneda. Y un aplauso. Aplaudo sin que se "
-            "oiga, para no espantar a las arañas.",
+            "Toma tu paga. Y no olvides cuál es tu lugar.",
         ],
     },
 
@@ -1057,24 +1091,22 @@ OSTRAGAR_QUESTS = [
         "cantidad": 2,
         "monedas": 380,
         "oferta": [
-            "Un guerrero necesita ira. Tráeme 2 pociones de ira. Para "
-            "mi colección. No para beberlas. No las necesito. No.",
+            "Tráeme 2 pociones de ira. Las necesito. No para beberlas, "
+            "claro: un guardián como yo no las necesita.",
 
-            "Se dice que dan fuerza descomunal. No lo sé de primera mano. "
-            "Pregúntale a un amigo. Que no existe.",
+            "Ve a buscarlas. Y no tardes: me aburro con facilidad.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total}. Faltan {falta}. ¡Tráelas rápido, "
-            "que se me acaba la paciencia! Y la ira.",
+            "Tienes {tengo} de {total}. Faltan {falta}. ¿Tanto cuesta?",
 
-            "Pociones, pociones... Faltan {falta}. Ya estoy un poco "
-            "enojado. Practico para el combate.",
+            "Pociones, pociones... Faltan {falta}. Mi paciencia tiene un "
+            "límite.",
         ],
         "gracias": [
-            "¡Maravilloso! Las guardaré con mucho cuidado. En un lugar "
-            "seguro. Lejos de mi vista. Por precaución.",
+            "Bien. Las guardaré. Por precaución.",
 
-            "Aquí tienes tu paga. Bien ganada y bien cobrada.",
+            "Toma tu paga. Últimamente caminas distinto: más firme. Qué más "
+            "da.",
         ],
     },
 
@@ -1086,88 +1118,77 @@ OSTRAGAR_QUESTS = [
         "cantidad": 3,
         "monedas": 340,
         "oferta": [
-            "Todo guerrero necesita buenas provisiones. Tráeme 3 hongos "
-            "amarillos. Dicen que dan valor. Yo no lo necesito, claro. Es "
-            "para mi colección.",
+            "Tráeme 3 hongos amarillos. Dicen que dan valor. Yo no lo "
+            "necesito, claro. Es para mi colección.",
 
-            "No se los ofrezcas a Tumbaldo, que se los come. Yo los "
-            "guardo. En lugar seguro. Y a la vista.",
+            "Yo los guardo. En lugar seguro. Y a la vista.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} hongos amarillos. Faltan {falta}. "
-            "Que no se te pierdan por el camino.",
+            "Tienes {tengo} de {total} hongos amarillos. Faltan {falta}.",
 
-            "Hongos, hongos... Faltan {falta}. Mi valentía no se "
-            "alimenta sola.",
+            "Hongos, hongos... Faltan {falta}. No me hagas repetirlo.",
         ],
         "gracias": [
-            "¡Hongos amarillos! Mmm... huelen a coraje. O a hongo. Es lo "
-            "mismo.",
+            "Bien. Mi colección te lo agradece.",
 
-            "Aquí tienes tus monedas. Y un consejo: nunca dejes la "
-            "espada lejos. Yo sí la dejo, pero eso es otra historia.",
+            "Cada encargo te vuelve más fuerte, y eso empieza a "
+            "inquietarme. Pero no: tú no te atreverías.",
         ],
     },
 
-    # ---- las 3 ultimas: monedas de gelea (hay que fabricarlas en la maquina)
-
     {
         "id": "o_gel_3",
-        "titulo": "Moneda de slime I",
+        "titulo": "Gelitas I",
         "tipo": "entregar_gel",
         "cantidad": 3,
         "monedas": 500,
         "oferta": [
-            "Ahora viene lo serio: monedas de slime. Tráeme 3 "
-            "gelitas. Se hacen en la máquina de gelea con la gelatina "
-            "de los slimes. Paciencia, que tardan.",
+            "Tráeme 3 gelitas. Se hacen en la máquina de gelea con la "
+            "gelatina de los slimes. Es un trabajo lento. Perfecto para ti.",
 
-            "Las gelitas son raras y valiosas. Los guerreros "
-            "de verdad las coleccionan. Yo, por ejemplo, tengo cero. "
-            "Por eso las pido.",
+            "Son raras y valiosas. Yo, por supuesto, no tengo ninguna. Por "
+            "eso las pido.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
-            "La máquina trabaja sola mientras tú peleas.",
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. La máquina "
+            "trabaja sola mientras tú peleas.",
 
-            "Monedas de slime, monedas de slime... Faltan {falta}. "
-            "Recuerda: las pides con la gelatina que sueltan los slimes.",
+            "Gelitas, gelitas... Faltan {falta}. Recuerda: se hacen con la "
+            "gelatina de los slimes.",
         ],
         "gracias": [
-            "¡Tres monedas de slime! Mira cómo brillan. Casi tanto como "
-            "mi armadura. Casi.",
+            "Tres gelitas. Brillan. Casi tanto como mi armadura. Casi.",
 
-            "Toma tus monedas de oro. Te las has ganado a pulso, y con "
-            "mucha gelatina.",
+            "Toma tus monedas. Y esa mirada que traes... no me gusta. ¿Qué "
+            "tramas? Nada, seguro. Eres demasiado pequeño.",
         ],
     },
 
     {
         "id": "o_gel_5",
-        "titulo": "Moneda de slime II",
+        "titulo": "Gelitas II",
         "tipo": "entregar_gel",
         "cantidad": 5,
         "monedas": 750,
         "oferta": [
-            "Sigues con ganas, ¿eh? Ahora quiero 5 gelitas. "
-            "Cinco. Más gelatina, más máquina, más paciencia.",
+            "Ahora quiero 5 gelitas. Cinco. Más paciencia, más máquina. Es "
+            "lo único que se te da bien.",
 
-            "Es el trabajo de un verdadero guerrero. Y de un buen "
-            "ayudante de la máquina. Pero sobre todo de un guerrero.",
+            "No me mires así. Solo te doy trabajo. Estar ocupado es lo "
+            "mejor para ti.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
-            "No malgastes ninguna en el yunque... si puedes evitarlo.",
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. No las "
+            "malgastes en el yunque.",
 
-            "Faltan {falta}. Cuantas más gelatinas derrotes, más monedas "
-            "tendrás. Es matemática de guerrero.",
+            "Faltan {falta}. Cuanto más trabajas, menos piensas. Es "
+            "perfecto.",
         ],
         "gracias": [
-            "¡Cinco monedas de slime! Me siento con ganas de cantar. "
-            "No lo haré. La armadura se oye demasiado.",
+            "Cinco gelitas. Buen trabajo, pequeñín.",
 
-            "Aquí tienes tu paga. Y mi respeto, que vale más que el oro. "
-            "Un poco menos, pero vale.",
+            "Aquí tienes tu paga. Cada vez te veo más fuerte. Cuidado con "
+            "lo que haces: estoy atento.",
         ],
     },
 
@@ -1179,27 +1200,23 @@ OSTRAGAR_QUESTS = [
         "monedas": 1200,
         "items": {"ganzua": 2},
         "oferta": [
-            "La última prueba: 8 gelitas. Ocho. El tributo "
-            "final. Quien lo cumple es un guerrero legendario. O muy "
-            "terco. Es casi lo mismo.",
+            "La última: 8 gelitas. Ocho. El tributo final. Cúmplelo y no "
+            "tendré más que pedirte.",
 
-            "Nadie lo ha logrado, que yo sepa. Tampoco lo he intentado, "
-            "pero es un detalle. Hazlo y te pago como a un héroe.",
+            "Nadie lo ha logrado. Tú tampoco lo harás, pero será "
+            "entretenido. Y útil.",
         ],
         "recordatorio": [
-            "Tienes {tengo} de {total} gelitas. Faltan {falta}. "
-            "El tributo final no se cumple en un día. Ni en dos.",
+            "Tienes {tengo} de {total} gelitas. Faltan {falta}. El tributo "
+            "final no se cumple en un día.",
 
-            "Faltan {falta}. Paciencia, coraje y mucha gelatina. Las "
-            "tres cosas que un guerrero necesita. Y una armadura.",
+            "Faltan {falta}. Paciencia. Es lo único que te pido.",
         ],
         "gracias": [
-            "¡Lo lograste! ¡El tributo final! Esto merece una canción. "
-            "Y un banquete. Y un descanso.",
+            "Lo lograste. Increíble. Hasta yo lo reconozco. Toma tu premio.",
 
-            "Toma tu premio, héroe. Y recuerda que Ostragar siempre "
-            "estuvo a tu lado. Mirando. Con admiración. Desde la "
-            "distancia.",
+            "Ya no tengo más encargos. Descansa. Y recuerda: aquí no hay "
+            "Mecha para ti.",
         ],
     },
 ]
@@ -1214,4 +1231,5 @@ def make_ostragar_book(saved=None):
         intro=OSTRAGAR_INTRO,
         final=OSTRAGAR_FINAL,
         name="Ostragar",
+        suspect=OSTRAGAR_SUSPECT,
     )

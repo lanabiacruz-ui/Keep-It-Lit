@@ -25,28 +25,21 @@ NPC_DIALOGS = {
         "char_height": 230,
         "type_speed": 46.0,
         "blips": ("guerrero_a", "guerrero_b", "guerrero_c"),
-        # Ostragar: pomposo y dramatico, se presenta con titulos
-        # inventados... y en el fondo le tiene panico a las arañas.
+        # Ostragar: guardian arrogante y soberbio, trata al jugador con
+        # desprecio. Umbralgar le paga por defender la zona. Sus misiones
+        # (world/quests.py) son para distraerte. Lo que dice al hablarle sale
+        # de ahi; "intro" y "repeat" quedan como respaldo por si algo falla.
         "intro": [
-            "¡Alto, viajero! Te habla Ostragar, Azote de Sombras, Escudo "
-            "del Valle y Tercer Mejor Guerrero de toda esta sala.",
+            "Alto. Soy Ostragar, guardián de esta zona. Aquí solo pasa "
+            "quien tiene permiso. Tú no lo tienes.",
 
-            "¿Que quien fue el primero y el segundo? Eh... no vienen al "
-            "caso. ¡Lo importante es que yo no le temo a nada!",
-
-            "Absolutamente a nada. Ni a las arañas. ...¿Oíste algo? No, "
-            "no es nada. Sigue tu camino, yo cubro esta sala. Desde aquí. "
-            "Sin moverme.",
+            "Hazme caso, pequeñín, y ríndete. Aquí nunca habrá una Mecha "
+            "para ti.",
         ],
         "repeat": [
-            "¡Ostragar sigue en guardia! Y muy tranquilo. Muy, muy "
-            "tranquilo.",
-            "Si ves una aurantula, avísame con calma... y mucha "
-            "distancia.",
-            "Cuenta la leyenda que una vez casi di un paso adelante. "
-            "Casi.",
-            "¡Pórtate con honor! Y si algo te persigue, corre hacia mí. "
-            "Yo... corro contigo.",
+            "Sigo vigilando. Nadie pasa. Nadie.",
+            "¿Todavía aquí? Ríndete, pequeñín.",
+            "No me hagas repetirlo: no vas a cruzar.",
         ],
         "theme": dict(
             text=(28, 42, 78),
@@ -74,8 +67,8 @@ NPC_DIALOGS = {
         "char_height": 150,
         "type_speed": 38.0,
         "blips": ("enano_a", "enano_b", "enano_c"),
-        # Tumbaldo: viejo cascarrabias de buen corazon, olvidadizo, obsesionado
-        # con los hongos y con sus rodillas. Da misiones (world/quests.py):
+        # Tumbaldo: viejo de buen corazon, sabio y de tono serio; aprendio solo
+        # a generar su propia luz con el aura. Tiene las rodillas crujientes. Da misiones (world/quests.py):
         # lo que dice al hablarle sale de ahi; "intro" y "repeat" quedan como
         # respaldo por si algo falla.
         "intro": [
@@ -87,8 +80,7 @@ NPC_DIALOGS = {
         ],
         "repeat": [
             "¡Mi mejor cliente! Bueno, el único. Pero el mejor.",
-            "Hablaba de algo importante... ¿qué era? Seguro eran los "
-            "hongos.",
+            "Hablaba de algo importante... ¿qué era?",
             "En mis tiempos todo era más oscuro. Y más barato.",
         ],
         "theme": dict(
