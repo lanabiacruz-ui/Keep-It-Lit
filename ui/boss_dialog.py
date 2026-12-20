@@ -3,10 +3,10 @@
 Usa ui/tutorial.py (Tutorial): el personaje aparece a la derecha y el globo
 a su lado, pero cada jefe con SUS colores, SU voz y SU forma de hablar:
 
-  GolemDialog   Golem Colosal (zona 2). Enorme, grave, imponente: verde
+  GolemDialog   Verdigrim, el Golem (zona 2). Enorme, grave, imponente: verde
                 piedra y oscuridad. Cada pagina cae como un golpe de roca
                 (temblor, polvo verde y un "tum" grave).
-  PinaDialog    Piña Colosal (zona 1). Habla en idioma piña: no se entiende
+  PinaDialog    Ananthra, la piña (zona 1). Habla en idioma piña: no se entiende
                 nada ("budi bududu badududu"), solo da risa. Voz de chillido
                 de goma, rapidita y saltarina.
 
@@ -32,20 +32,20 @@ COMBAT_DIR = ROOT_DIR / "assets" / "maps" / "combate"
 
 # ----------------------------------------------------------------- textos
 
-GOLEM_NAME = "Golem Colosal"
+GOLEM_NAME = "Verdigrim"
 
 # Presentacion completa (la primera vez). En su sala el jugador lleva
 # antorcha (no fosforo), asi que el golem habla de la antorcha.
 GOLEM_PAGES = [
     "ALTO. Esta tierra es mía.",
 
-    "Soy el GOLEM COLOSAL. Fui montaña antes de ser guardián. Los reinos se "
+    "Soy VERDIGRIM. Fui montaña antes de ser guardián. Los reinos se "
     "hicieron polvo... y yo sigo en pie.",
 
     "Cada antorcha que cruzó esa puerta terminó apagada bajo mi puño. "
     "Cada una. Sin excepción.",
 
-    "Venciste a la piña. Qué orgullo tan pequeño. Ella era barro y semilla. "
+    "Venciste a Ananthra. Qué orgullo tan pequeño. Ella era barro y semilla. "
     "Yo soy la ROCA que sostiene este mundo.",
 
     "Tu antorcha no es más que una chispa en mi eternidad. "
@@ -63,7 +63,7 @@ GOLEM_TAUNTS = [
 ]
 
 
-PINA_NAME = "Piña Colosal"
+PINA_NAME = "Ananthra"
 
 # Idioma piña: no se entiende, es para reirse
 PINA_PAGES = [
@@ -213,7 +213,7 @@ class BossDialog(Tutorial):
 
 
 class GolemDialog(BossDialog):
-    """El Golem Colosal: enorme, lento y grave."""
+    """Verdigrim, el Golem: enorme, lento y grave."""
 
     THEME = GOLEM_THEME
 
@@ -310,7 +310,7 @@ class GolemDialog(BossDialog):
 
 
 class PinaDialog(BossDialog):
-    """La Piña Colosal: habla idioma piña. Nadie entiende nada."""
+    """Ananthra, la piña: habla idioma piña. Nadie entiende nada."""
 
     THEME = PINA_THEME
 

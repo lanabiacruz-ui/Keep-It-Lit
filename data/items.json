@@ -345,5 +345,12 @@
     "requiere_fosforo": false,
     "max_pila": 1,
     "efectos": []
+  },
+  "farol_cenizo": {
+    "nombre": "Farol de Cenizo",
+    "descripcion": "El farol que perdió Cenizo. Llévaselo a Emberbeard. Solo puedes llevar 1 por casilla.",
+    "requiere_fosforo": false,
+    "max_pila": 1,
+    "efectos": []
   }
 }

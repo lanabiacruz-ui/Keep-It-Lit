@@ -1,7 +1,7 @@
-"""Misiones de los NPCs de la sala central del mapa 1: Emberbeard (el viejo
+"""Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
 enano, 14 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
-Emberbeard da 14 misiones, una a la vez, en orden (por ahora estan las 8
+Tumbaldo da 14 misiones, una a la vez, en orden (por ahora estan las 9
 primeras). Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
 partida (clave "quests").
@@ -32,15 +32,19 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
   recordatorio  frases (una al azar) si vuelves sin terminar; {tengo},
               {falta} y {total} se reemplazan por los numeros
   gracias     paginas que dice al pagarte
-  monedas     premio en monedas (exactas en Emberbeard)
+  monedas     premio en monedas (exactas en Tumbaldo)
   sombras     premio en Skuggas (por defecto 1)
   items       premio en objetos, ej. {"ganzua": 1}
   inversion   monedas que se pagan al aceptar (si no alcanzan, no la ofrece)
   tras        funcion: la mision no se ofrece hasta que sea True; si no,
               dice una frase de `espera`
+  esconder    lista de {"pos": (x, y), "pista": "..."}: al aceptar, el `item`
+              queda escondido en uno de esos lugares (al azar). `{pista}` se
+              usa en `recordatorio`; `perdido` es la frase si el item se
+              perdio y vuelve a su lugar
 
 Los textos del juego van en español neutro (tuteo, nada de voseo).
-Los dibujos y la voz de Emberbeard salen de world/npcs.py y ui/npc_dialog.py.
+Los dibujos y la voz de Tumbaldo salen de world/npcs.py y ui/npc_dialog.py.
 """
 
 import random
@@ -56,15 +60,15 @@ OSTRAGAR_KEY = "guerrero"
 MAP2_NAME = "Umbralgar"
 MAP2_TITLE = "Umbralgar - El Abismo Eterno"
 
-# --- lo que Emberbeard cuenta UNA vez (en la primera charla, despues de
+# --- lo que Tumbaldo cuenta UNA vez (en la primera charla, despues de
 # --- presentarse, o en la proxima si la partida ya estaba empezada): la
 # --- Mecha (el "gato"), el monstruo que se la llevo, el objetivo y el camino.
 # --- Tono serio y en español neutro. Es corta a proposito para no aburrir.
 # --- En este mundo no hay humanos: nadie dice "gato", todos dicen "Mecha".
 # --- Los Céreos son humanoides de cera: su luz es la felicidad y la
-# --- oscuridad es el mal. Emberbeard NO sabe por que Umbralgar se la llevo.
+# --- oscuridad es el mal. Tumbaldo NO sabe por que Umbralgar se la llevo.
 # --- Todos los que murieron murieron luchando por su Mecha o por
-# --- recuperarla. Emberbeard es un habitante mas, NO la guia del juego: no le
+# --- recuperarla. Tumbaldo es un habitante mas, NO la guia del juego: no le
 # --- dice al jugador cual es su objetivo; cuenta lo que vio y lo que sabe
 # --- (Umbralgar se fue por la puerta violeta, la puerta final) y cada uno
 # --- decide si va por su Mecha.
@@ -91,7 +95,7 @@ LORE = [
 # --- viene LORE y la primera mision en la misma charla)
 INTRO = [
     "¡OHHH! ¡Mira, alguien con la luz encendida por aquí! Pasa, pasa. Soy "
-    "Emberbeard, o Emberbird, algo con \"Ember\". Soy de cera, como Ostragar, "
+    "Tumbaldo, o Tumbado, algo con \"Tum\". Soy de cera, como Ostragar, "
     "Escupin y todos aquí. Somos Céreos.",
 
     "Veo que entendiste rápido que sin luz morimos. Yo no llevo ninguna: "
@@ -118,10 +122,10 @@ FINAL_CHAT = [
 ]
 
 
-# --- Las misiones de Emberbeard son 14 en total. Por ahora estan las primeras 5
+# --- Las misiones de Tumbaldo son 14 en total. Por ahora estan las primeras 5
 # --- (las demas se agregan al final de esta lista, en orden). Todas estan
 # --- disponibles desde el inicio y los premios son exactos (sin multiplicador).
-EMBERBEARD_TOTAL = 14
+TUMBALDO_TOTAL = 14
 
 # --- ayudas de las misiones 6, 7 y 8 (tras / bolsa)
 
@@ -191,6 +195,50 @@ def _quitar_bolsa(game):
 
     if getattr(manager, "dragging", None) is bolsa:
         manager.dragging = None
+
+
+# Lugares (mapa 1) donde puede quedar escondido el farol de Cenizo. Es un lugar
+# al azar de esta lista cada vez que aceptas la mision. NUNCA dentro de las
+# salas de combate (Orkun y Stonun). `pista` es lo que dice el viejo cuando
+# vuelves sin el farol.
+FAROL_LUGARES = [
+    {
+        "pos": (570, 204),
+        "pista": "Cenizo cree que lo perdió en un rincón de la sala de cofres.",
+    },
+    {
+        "pos": (1022, 166),
+        "pista": "Cenizo cree que lo perdió en un rincón de la tienda.",
+    },
+    {
+        "pos": (1486, 140),
+        "pista": "Cenizo cree que lo perdió entre unos barriles, en el cuarto "
+                 "de la derecha de la tienda.",
+    },
+    {
+        "pos": (1672, 24),
+        "pista": "Cenizo cree que lo perdió al final de un pasillo sin salida, "
+                 "arriba a la derecha.",
+    },
+    {
+        "pos": (852, 572),
+        "pista": "Cenizo cree que lo perdió junto a una pared de la sala central.",
+    },
+    {
+        "pos": (846, 926),
+        "pista": "Cenizo cree que lo perdió en un rincón de tu cabaña.",
+    },
+    {
+        "pos": (732, 136),
+        "pista": "Cenizo cree que lo perdió en el pasillo que une la sala de "
+                 "cofres con la tienda.",
+    },
+    {
+        "pos": (944, 770),
+        "pista": "Cenizo cree que lo perdió en el largo pasillo que baja a la "
+                 "cabaña.",
+    },
+]
 
 
 QUESTS = [
@@ -451,6 +499,46 @@ QUESTS = [
         ],
     },
 
+    {
+        "id": "farol_cenizo",
+        "titulo": "El farol de Cenizo",
+        "tipo": "entregar",
+        "item": "farol_cenizo",
+        "cantidad": 1,
+        "esconder": FAROL_LUGARES,
+        "monedas": 800,
+        "items": {"hongo_amarillo": 1},
+        "sombras": 2,
+        "tras": lambda g: _objetivo_hecho(g, 3),
+        "espera": [
+            "Cenizo todavía no ha notado que perdió algo. Vuelve más tarde.",
+        ],
+        "oferta": [
+            "Cenizo vino a verme con cara de fantasma preocupado. Que lo es. "
+            "Perdió su farol y no recuerda dónde.",
+
+            "Orkun y Stonun no los pisa ni muerto: dice que ahí su luz se "
+            "apagaría sola. Tiene que estar en algún rincón del resto del "
+            "lugar. Búscalo y tráemelo.",
+        ],
+        "recordatorio": [
+            "¿Y el farol de Cenizo? Todavía nada. {pista}",
+
+            "Sigue buscando. En Orkun y en Stonun no está, eso seguro. {pista}",
+        ],
+        "perdido": (
+            "El farol se perdió otra vez, pero ya está de nuevo en su sitio. "
+            "{pista}"
+        ),
+        "gracias": [
+            "¡Ese es! El farol de Cenizo. Se pondrá contento. O tan contento "
+            "como puede estar un fantasma.",
+
+            "Toma tus 800 monedas, un hongo amarillo y dos Skuggas. El hongo "
+            "es rarísimo: no lo gastes en tonterías.",
+        ],
+    },
+
 ]
 
 
@@ -461,11 +549,11 @@ QUEST_COIN_MULT = 1.5
 class QuestBook:
     """Estado de las misiones de un NPC (se guarda en la partida).
 
-    Sin argumentos es el libro de Emberbeard; Ostragar usa make_ostragar_book.
+    Sin argumentos es el libro de Tumbaldo; Ostragar usa make_ostragar_book.
     """
 
     def __init__(self, saved=None, quests=None, intro=None, final=None,
-                 lore=None, name="Emberbeard", suspect=None,
+                 lore=None, name="Tumbaldo", suspect=None,
                  coin_mult=None):
 
         self.quests = QUESTS if quests is None else quests
@@ -474,7 +562,7 @@ class QuestBook:
         self.lore = LORE if lore is None and quests is None else (lore or [])
         self.name = name
 
-        # multiplicador de monedas: Emberbeard paga exacto; Ostragar usa
+        # multiplicador de monedas: Tumbaldo paga exacto; Ostragar usa
         # QUEST_COIN_MULT
         if coin_mult is None:
             coin_mult = 1.0 if quests is None else QUEST_COIN_MULT
@@ -500,6 +588,10 @@ class QuestBook:
         self.use_base = dict(saved.get("use_base", {}) or {})
         self.letter_done = bool(saved.get("letter_done", False))
 
+        # lugar elegido para el objeto escondido (indice de `esconder`)
+        spot = saved.get("spot")
+        self.spot = spot if isinstance(spot, int) else None
+
         self._warned = False        # ya avisamos "lista" en esta sesion
         self._said = 0
 
@@ -516,6 +608,7 @@ class QuestBook:
             "suspect": self.suspect_told,
             "use_base": dict(self.use_base),
             "letter_done": self.letter_done,
+            "spot": self.spot,
         }
 
     # ---- consulta
@@ -600,7 +693,7 @@ class QuestBook:
         return have >= need
 
     def marker(self, game):
-        """Lo que se ve sobre la cabeza de Emberbeard: "!" si tiene una mision
+        """Lo que se ve sobre la cabeza de Tumbaldo: "!" si tiene una mision
         nueva, "?" si ya cumpliste la actual, None si estas en medio."""
 
         if self.all_done:
@@ -707,13 +800,59 @@ class QuestBook:
 
             return list(quest["gracias"]), lambda: self._finish(game)
 
-        line = random.choice(quest["recordatorio"]).format(
-            tengo=have, falta=need - have, total=need
-        )
+        # el objeto escondido se perdio (tacho, etc.): vuelve a su lugar para
+        # que la mision no quede trabada
+        lost = False
 
-        return [line], None
+        if quest.get("esconder"):
+            exists = getattr(game, "quest_item_exists", None)
+
+            if exists is not None and not exists(quest["item"]):
+                self._esconder(game, quest)
+                lost = True
+
+        pista = self._pista(quest)
+
+        if lost:
+            line = quest.get(
+                "perdido",
+                "Se perdió otra vez, pero ya está de nuevo en su sitio. {pista}",
+            ).format(pista=pista)
+        else:
+            line = random.choice(quest["recordatorio"]).format(
+                tengo=have, falta=need - have, total=need, pista=pista
+            )
+
+        return [line.strip()], None
 
     # ---- cambios de estado
+
+    def _pista(self, quest):
+        """Frase que dice (mas o menos) donde esta escondido el objeto."""
+
+        spots = quest.get("esconder") or []
+
+        if self.spot is None or not (0 <= self.spot < len(spots)):
+            return ""
+
+        return spots[self.spot].get("pista", "")
+
+    def _esconder(self, game, quest):
+        """Deja el objeto de la mision en uno de los lugares de `esconder`. El
+        lugar elegido se guarda: la pista no cambia al volver a cargar."""
+
+        spots = quest.get("esconder") or []
+        hide = getattr(game, "hide_quest_item", None)
+
+        if not spots or hide is None:
+            return
+
+        if self.spot is None or not (0 <= self.spot < len(spots)):
+            self.spot = random.randrange(len(spots))
+
+        x, y = spots[self.spot]["pos"]
+
+        hide(quest["item"], x, y)
 
     def _start(self, game):
 
@@ -742,6 +881,10 @@ class QuestBook:
             self.letter_done = False
 
         game.show_message(f"Misión: {quest['titulo']}", (255, 214, 120))
+
+        if quest.get("esconder"):
+            self.spot = None
+            self._esconder(game, quest)
 
         if quest["tipo"] == "carta":
             game.show_message(
@@ -781,7 +924,7 @@ class QuestBook:
             game.add_coins(gold)
 
         # ademas: Skuggas por mision (caen al piso como un item). Por defecto
-        # 1; las misiones de Emberbeard dan 2
+        # 1; las misiones de Tumbaldo dan 2
         shadows = max(0, int(quest.get("sombras", 1)))
 
         for _ in range(shadows):
@@ -801,6 +944,7 @@ class QuestBook:
         self.index += 1
         self.active = False
         self.base = 0
+        self.spot = None
         self.use_base = {}
         self.letter_done = False
         self._warned = False
@@ -864,7 +1008,7 @@ class QuestBook:
 
     def check_ready(self, game):
         """Se llama cuando cambia una estadistica: avisa una sola vez que ya
-        se puede volver con Emberbeard."""
+        se puede volver con Tumbaldo."""
 
         if self._warned or not self.active:
             return
@@ -883,7 +1027,7 @@ class QuestBook:
             )
 
 # =========================================================================
-# OSTRAGAR, el guerrero (10 misiones dificiles, mas monedas que Emberbeard).
+# OSTRAGAR, el guerrero (10 misiones dificiles, mas monedas que Tumbaldo).
 # Las 3 ultimas piden MONEDAS DE GELEA (las que hace la Maquina de gelea).
 # Pomposo, dramatico y, en el fondo, cobarde con las arañas.
 # =========================================================================
@@ -929,8 +1073,8 @@ OSTRAGAR_SUSPECT = [
     "las reglas, ¿verdad? Claro que no. Sigue con tus encargos.",
 ]
 
-# Lo que responde cuando le llevas la carta de Emberbeard (mision 4). Corto.
-# Lo que dice la carta de Emberbeard (item "carta", click derecho): un
+# Lo que responde cuando le llevas la carta de Tumbaldo (mision 4). Corto.
+# Lo que dice la carta de Tumbaldo (item "carta", click derecho): un
 # parrafo por elemento, se escribe sobre assets/maps/ui/carta.png
 CARTA_TEXT = [
     "Querido Ostragar, guardián de la zona y de mi paciencia:",
@@ -949,7 +1093,7 @@ CARTA_TEXT = [
 
     "Y si ves a Umbralgar, dile que me debe una Mecha.",
 
-    "Tuyo siempre, Emberbeard.",
+    "Tuyo siempre, Tumbaldo.",
 
     "P. D.: si leíste esto antes de entregarla, no se lo cuentes a nadie.",
 ]

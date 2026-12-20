@@ -17,7 +17,9 @@ from world.items import (
 )
 from world.boss_cinematic import BossCinematic
 from ui.boss_dialog import GolemDialog, PinaDialog
-from world.boss_golem import GolemBoss, GolemBossArt
+from world.boss_golem import (
+    GolemBoss, GolemBossArt, BOSS_NAME as GOLEM_BOSS_NAME
+)
 from world.boss import (
     PinaBoss, BossArt, draw_boss_bar, SUMMON_COUNT, CONTACT_PUSH, BOSS_NAME
 )
@@ -26,7 +28,7 @@ from world.melee import (
     ease_out, sector_outline,
 )
 
-# los dos jefes (zona 1: Piña Colosal, zona 2: Golem Colosal)
+# los dos jefes (zona 1: Ananthra, zona 2: Verdigrim)
 BOSS_TYPES = (PinaBoss, GolemBoss)
 
 
@@ -85,7 +87,7 @@ WAVE_COMPOSITION = {
     9: (4, 6, 10, 3,),
     10: (5, 6, 7, 8,),
 }
-# Oleadas 1-10: normales. Oleada 11: jefe (Pina Colosal). La gema la da el jefe.
+# Oleadas 1-10: normales. Oleada 11: jefe (Ananthra). La gema la da el jefe.
 LAST_WAVE = 11
 
 PINOS_STEP = 1
@@ -4985,7 +4987,7 @@ LEFT_WAVE_REWARDS = {
     11: 7000,
 }
 
-# Oleadas 1-10: normales. Oleada 11: jefe (Golem Colosal). La gema verde
+# Oleadas 1-10: normales. Oleada 11: jefe (Verdigrim). La gema verde
 # oscuro la da el jefe al morir.
 LEFT_LAST_WAVE = 11
 
@@ -5600,7 +5602,11 @@ class Arena:
             self.enemies.append(enemy)
 
         game.show_message(
-            getattr(boss, "summon_message", "La piña invoca refuerzos!")
+            getattr(
+                boss, "summon_message",
+                f"¡{getattr(boss, 'boss_name', BOSS_NAME).capitalize()} "
+                "invoca refuerzos!"
+            )
         )
 
     def _expire_minions(self, game, boss, dt):
@@ -5634,7 +5640,9 @@ class Arena:
         game.show_message(
             getattr(
                 boss, "minions_gone_message",
-                "Los refuerzos de la piña se fueron!"
+                f"¡Los refuerzos de "
+                f"{getattr(boss, 'boss_name', BOSS_NAME).capitalize()} "
+                "se fueron!"
             )
         )
 
@@ -7158,7 +7166,7 @@ class Arena:
             if cfg.boss_kind == "golem":
 
                 lines.append((
-                    "¡JEFE! Te enfrentas al GOLEM COLOSAL", 30,
+                    f"¡JEFE! Te enfrentas a {GOLEM_BOSS_NAME}", 30,
                     (255, 214, 120)
                 ))
                 lines.append((
@@ -7170,7 +7178,7 @@ class Arena:
             else:
 
                 lines.append((
-                    f"¡JEFE! Te enfrentas a la {BOSS_NAME}", 30,
+                    f"¡JEFE! Te enfrentas a {BOSS_NAME}", 30,
                     (255, 214, 120)
                 ))
                 lines.append((

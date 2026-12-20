@@ -1,11 +1,10 @@
-"""Anti-spam de clics (y autoclicker) para pegar.
+"""Anti-autoclicker para pegar.
 
 El golpe ya tiene su espera (cooldown), asi que clickear mas rapido que eso
-no sirve de nada... salvo que el juego se lo "regale" a quien aprieta sin
-parar. Esto lo corta: si apretas el boton de pegar demasiadas veces seguidas,
-o con un ritmo de robot (siempre exactamente igual), la mano se "cansa" y no
-pegas por un rato. Pegar con ritmo normal (un golpe cuando toca) nunca se
-bloquea.
+no sirve de nada. Lo unico que esto corta es el AUTOCLICKER: un programa que
+clickea con ritmo de robot (todos los intervalos casi exactamente iguales,
+algo que una mano humana no hace). Si lo detecta, no deja pegar por unos
+segundos. Clickear rapido a mano, o hasta spamear, NUNCA se bloquea.
 
 En FURIA no se usa: ahi se pega rapido manteniendo el click apretado (ver
 Melee.FURY_MAX_HITS_PER_SEC para el tope de velocidad).
@@ -17,18 +16,15 @@ import time
 from collections import deque
 
 
-# --- demasiados clics juntos
-WINDOW = 1.0            # segundos que se miran para contar los clics
-MAX_CLICKS = 6          # mas de esto dentro de WINDOW = spam
-LOCK_SPAM = 1.5         # segundos sin poder pegar
-
 # --- ritmo de robot (autoclicker): todos los intervalos casi iguales
-ROBOT_SAMPLES = 10      # clics seguidos que se comparan
+ROBOT_SAMPLES = 28      # clics seguidos que se comparan. Con pocos (10) un
+                        # humano que clickea rapido o parejo se bloqueaba por
+                        # casualidad; con 28 no, y un robot se corta igual
 ROBOT_MAX_GAP = 0.7     # solo cuenta si van mas rapido que esto entre clics
 ROBOT_SPREAD = 0.010    # desvio (seg) por debajo del cual no parece humano
-LOCK_ROBOT = 4.0
+LOCK_ROBOT = 4.0        # segundos sin poder pegar
 
-TIRED_MESSAGE = "Tu mano se cansó: espera un momento"
+AUTOCLICK_MESSAGE = "Autoclicker detectado: espera un momento"
 
 
 class ClickGuard:
@@ -64,38 +60,28 @@ class ClickGuard:
         if now < self._locked_until:
             return False, None
 
-        reason = self._spam_lock(now)
-
-        if reason is None:
+        if not self._looks_like_robot():
             return True, None
 
-        self._locked_until = now + reason
+        self._locked_until = now + LOCK_ROBOT
 
-        return False, TIRED_MESSAGE
+        return False, AUTOCLICK_MESSAGE
 
-    def _spam_lock(self, now):
-        """Segundos de bloqueo si los ultimos clics son spam o robot."""
-
-        recent = sum(1 for t in self._clicks if now - t <= WINDOW)
-
-        if recent > MAX_CLICKS:
-            return LOCK_SPAM
+    def _looks_like_robot(self):
+        """True si los ultimos clics van con un ritmo demasiado perfecto."""
 
         if len(self._clicks) < ROBOT_SAMPLES:
-            return None
+            return False
 
         clicks = list(self._clicks)
 
         gaps = [b - a for a, b in zip(clicks, clicks[1:])]
 
         if max(gaps) > ROBOT_MAX_GAP:
-            return None
+            return False
 
         mean = sum(gaps) / len(gaps)
 
         spread = (sum((g - mean) ** 2 for g in gaps) / len(gaps)) ** 0.5
 
-        if spread < ROBOT_SPREAD:
-            return LOCK_ROBOT
-
-        return None
+        return spread < ROBOT_SPREAD

@@ -1,4 +1,4 @@
-"""Jefe de la Zona 1: Piña Colosal.
+"""Jefe de la Zona 1: Ananthra (la Piña Colosal).
 
 Este archivo no importa nada de arena.py (para no hacer imports circulares).
 
@@ -36,7 +36,7 @@ import pygame
 
 
 from core.fonts import load_font
-BOSS_NAME = "PIÑA COLOSAL"
+BOSS_NAME = "ANANTHRA"
 
 # Vida total. El golpe del jugador hace 1 (fosforo/vela) o 2 (antorcha).
 BOSS_HP = 360.0

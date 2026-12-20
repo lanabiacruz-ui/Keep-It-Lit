@@ -1,4 +1,4 @@
-"""Jefe de la Zona 2: Golem Colosal.
+"""Jefe de la Zona 2: Verdigrim (el Golem Colosal).
 
 No importa nada de arena.py (para no hacer imports circulares).
 
@@ -49,10 +49,10 @@ import random
 import pygame
 
 
-BOSS_NAME = "GOLEM COLOSAL"
+BOSS_NAME = "VERDIGRIM"
 BOSS_TAG = "JEFE DE LA ZONA 2"
 BOSS_SUB = "Salta sus ondas, esquiva las rocas y pégale cuando se aturda"
-VICTORY_TITLE = "GOLEM COLOSAL DERROTADO"
+VICTORY_TITLE = "VERDIGRIM DERROTADO"
 VICTORY_SUB = "LA GEMA VERDE ES TUYA"
 SUMMON_MESSAGE = "El golem invoca refuerzos!"
 MINIONS_GONE_MESSAGE = "Los refuerzos del golem se fueron!"

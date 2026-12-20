@@ -42,7 +42,7 @@ DIALOG_AT_FIRST = 1.7
 DIALOG_AT_SHORT = 1.15
 
 BOSS_TAG = "JEFE DE LA ZONA 1"
-BOSS_LABEL = "PIÑA COLOSAL"
+BOSS_LABEL = "ANANTHRA"
 BOSS_SUB = "Esquiva sus fragmentos y pégale cuando esté entera"
 
 BAR_FRACTION = 0.115
@@ -280,7 +280,7 @@ class BossCinematic:
         audio.play("boss_roar")
 
         name, sub = getattr(
-            boss, "title", ("PIÑA COLOSAL", "GUARDIANA DE LA GEMA")
+            boss, "title", ("ANANTHRA", "GUARDIANA DE LA GEMA")
         )
 
         self.title = (name, sub, GOLD)
@@ -319,7 +319,7 @@ class BossCinematic:
 
         name, sub = getattr(
             boss, "victory_title",
-            ("PIÑA COLOSAL DERROTADA", "LA GEMA ES TUYA")
+            ("ANANTHRA DERROTADA", "LA GEMA ES TUYA")
         )
 
         self.title = (name, sub, GOLD)

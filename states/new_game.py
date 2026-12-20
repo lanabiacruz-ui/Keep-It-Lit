@@ -2478,6 +2478,47 @@ class NewGame:
 
         self.show_message("Emberbeard te tiró la carta", (255, 230, 170))
 
+    def hide_quest_item(self, item_id, x, y):
+        """Deja un item de mision en el piso, en un punto del mapa 1 (lo usan
+        las misiones con `esconder`, ver world/quests.py)."""
+
+        it = WorldItem(item_id, x, y)
+
+        self.world_items.append(it)
+
+        return it
+
+    def quest_item_exists(self, item_id):
+        """True si el item de una mision sigue en alguna parte: en tus
+        casillas, en el piso, en lo que soltaste al morir o dentro de una
+        bolsa o cofre. Si no, la mision lo vuelve a dejar en su lugar."""
+
+        if any(i == item_id for i in self.hud.items):
+            return True
+
+        if any(getattr(it, "item_id", None) == item_id
+               for it in self.world_items):
+            return True
+
+        for entries in self.pending_drops.values():
+            if any(e.get("id") == item_id for e in entries):
+                return True
+
+        for st in getattr(self, "_map_states", {}).values():
+            if any(getattr(it, "item_id", None) == item_id
+                   for it in st.get("items", [])):
+                return True
+
+        for obj in getattr(self.placeables, "objects", []):
+            cont = getattr(obj, "container", None)
+
+            if cont is not None and any(
+                s and s[0] == item_id for s in cont.slots
+            ):
+                return True
+
+        return False
+
     def _has_letter_item(self):
         """True si llevas la carta; si no, te avisa."""
 
