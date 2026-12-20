@@ -110,6 +110,7 @@ from world.quests import (
     make_ostragar_book, OSTRAGAR_CARTA_REPLY,
 )
 from ui.objectives import Objectives
+from ui.quest_banner import QuestBanner
 from states.pause_menu import PauseMenu
 from states.enemy_enciclopedia import EnemyEncyclopedia
 from states.settings import Settings
@@ -677,6 +678,9 @@ class NewGame:
         self.zone_tracker = ZoneTracker()
         self._approach_current = None
         self.zone_banner = ZoneBanner((self.width, self.height))
+
+        # cartel de mision en curso (arriba a la derecha, bajo el objetivo)
+        self.quest_banner = QuestBanner((self.width, self.height))
 
         self.items_picked = 0
 
@@ -1675,6 +1679,32 @@ class NewGame:
         self.show_message("Tutorial sacado")
 
         self._save()
+
+    def _quest_banner_top(self):
+        """Altura del cartel de mision: justo debajo del de objetivo (o su
+        botoncito si esta minimizado). Sin objetivo, arriba del todo."""
+
+        obj = self.objectives
+
+        top = OBJECTIVES_TOP
+
+        if obj is None or obj.finished or not obj.started:
+            return top
+
+        try:
+            panel_h = obj.panels[obj.index][0].get_height()
+        except (IndexError, AttributeError):
+            return top
+
+        # abierto: el panel y la linea de "K: sacar tutorial" de abajo
+        open_bottom = obj.top + panel_h + 30
+
+        # minimizado: solo el botoncito
+        pill_bottom = obj.top + 32 + 10
+
+        ease = 1 - (1 - obj.min_t) ** 3
+
+        return round(open_bottom + (pill_bottom - open_bottom) * ease)
 
     def _tick_objectives(self, dt):
         """Avanza los objetivos y abre el tutorial del paso nuevo.
@@ -7850,6 +7880,8 @@ class NewGame:
 
         self._tick_objectives(dt)
 
+        self.quest_banner.update(dt, self)
+
 
         in_shop = self._m1_here() and self.shopkeeper.zone_inset(
             self.player
@@ -9242,6 +9274,8 @@ class NewGame:
                 )
 
                 self.objectives.draw(self.screen)
+
+            self.quest_banner.draw(self.screen, self._quest_banner_top())
 
             self._draw_guidance()
 

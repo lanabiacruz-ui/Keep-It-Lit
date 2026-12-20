@@ -2,11 +2,11 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-20T00:07:08",
+    "last_played": "2026-12-20T00:56:47",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 945,
-    "y": 159,
+    "x": 952,
+    "y": 158,
     "coins": 81919,
     "gems": 5,
     "gems_green": 1,
@@ -15,7 +15,10 @@
     "vida": 1.0,
     "escudo": 0.0,
     "inventory": [
-        null,
+        [
+            "madera",
+            1
+        ],
         [
             "cera",
             2
@@ -35,15 +38,16 @@
         null
     ],
     "collected": [
-        "moneda_pasillo_cabana#0",
-        "moneda_pasillo_tienda#1",
-        "moneda_sala_central#0",
-        "madera_08#0",
-        "moneda_pasillo_cabana#1",
-        "cera_02#0",
-        "moneda_pasillo_tienda#0",
         "madera_05#0",
-        "moneda_sala_central#1"
+        "moneda_pasillo_tienda#1",
+        "moneda_pasillo_cabana#1",
+        "madera_06#0",
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_tienda#0",
+        "cera_02#0",
+        "moneda_sala_central#1",
+        "moneda_sala_central#0",
+        "madera_08#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -239,7 +243,7 @@
             "t": "fogata",
             "x": 940,
             "y": 425,
-            "fuel": 401.43
+            "fuel": 311.38
         }
     ],
     "enemies_seen": [
@@ -267,7 +271,8 @@
         "chests_opened": 95,
         "purchases": 137,
         "fireballs": 3734,
-        "kills": 369
+        "kills": 369,
+        "slimes": 0
     },
     "zones_seen": [
         "central",
@@ -655,10 +660,27 @@
         "base": 369,
         "met": true,
         "lore": false,
-        "suspect": false
+        "suspect": false,
+        "use_base": {},
+        "letter_done": false
     },
     "sombra": null,
     "sombras": 3,
     "mochila": null,
-    "sombras_mundo": []
+    "sombras_mundo": [],
+    "quests_v2": {
+        "index": 0,
+        "active": true,
+        "base": 0,
+        "met": true,
+        "lore": true,
+        "suspect": false,
+        "use_base": {
+            "madera": 0,
+            "cera": 0,
+            "aceite": 0
+        },
+        "letter_done": false
+    },
+    "use_counts": {}
 }
