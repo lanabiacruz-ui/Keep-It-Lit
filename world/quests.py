@@ -1270,7 +1270,7 @@ CARTA_TEXT = [
 
     "Y si ves a Umbralgar, dile que me debe una Mecha.",
 
-    "Tuyo siempre, Tumbaldo.",
+    "Tu viejo amigo, Tumbaldo.",
 
     "P. D.: si leíste esto antes de entregarla, no se lo cuentes a nadie.",
 ]

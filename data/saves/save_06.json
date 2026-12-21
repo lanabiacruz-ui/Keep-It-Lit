@@ -2,26 +2,23 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-20T01:44:35",
+    "last_played": "2026-12-20T23:32:56",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 943,
-    "y": 147,
-    "coins": 82221,
+    "x": 927,
+    "y": 443,
+    "coins": 82222,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
     "light": "antorcha",
-    "vida": 1.0,
+    "vida": 0.880127480000001,
     "escudo": 0.0,
     "inventory": [
-        [
-            "madera",
-            1
-        ],
+        null,
         [
             "cera",
-            2
+            3
         ],
         [
             "gelea",
@@ -38,12 +35,14 @@
         null
     ],
     "collected": [
-        "madera_10#0",
         "moneda_pasillo_tienda#0",
-        "moneda_pasillo_cabana#1",
-        "moneda_pasillo_tienda#1",
+        "moneda_sala_central#0",
+        "cera_02#0",
         "moneda_pasillo_cabana#0",
-        "madera_08#0"
+        "madera_08#0",
+        "madera_10#0",
+        "moneda_pasillo_cabana#1",
+        "moneda_pasillo_tienda#1"
     ],
     "item_seed": 757481128,
     "arena_wave": 12,
@@ -239,7 +238,7 @@
             "t": "fogata",
             "x": 940,
             "y": 425,
-            "fuel": 18.16
+            "fuel": 0.0
         }
     ],
     "enemies_seen": [
@@ -263,7 +262,7 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2202,
+        "items_used": 2203,
         "chests_opened": 95,
         "purchases": 138,
         "fireballs": 3734,
@@ -313,13 +312,21 @@
     ],
     "death_drops": [
         {
+            "k": "item",
+            "id": "carta",
+            "x": 935,
+            "y": 452,
+            "map": "mapa1",
+            "ttl": 299.7
+        },
+        {
             "k": "light",
             "id": "fosforo",
             "life": 0.5270066666666458,
             "x": 939,
             "y": 365,
             "map": "mapa1",
-            "ttl": 49.9
+            "ttl": 10.0
         },
         {
             "k": "item",
@@ -667,24 +674,32 @@
         "lore": false,
         "suspect": false,
         "use_base": {},
-        "letter_done": false
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
     },
     "sombra": null,
     "sombras": 4,
     "mochila": null,
     "sombras_mundo": [],
     "quests_v2": {
-        "index": 4,
+        "index": 3,
         "active": true,
         "base": 0,
         "met": true,
         "lore": true,
         "suspect": false,
         "use_base": {},
-        "letter_done": false
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
     },
     "use_counts": {
         "gelea": 1,
-        "madera": 2
+        "madera": 3
+    },
+    "caja_mago": {
+        "caja": null,
+        "papel": null
     }
 }

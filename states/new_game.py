@@ -64,6 +64,8 @@ from world.elastic import (
     ENEMY_DAMAGE as ELASTIC_ENEMY_DAMAGE, ARENA_DAMAGE as ELASTIC_ARENA_DAMAGE,
 )
 from world.spider import SpiderManager
+from world.tijeretas import TijeretaManager, RAZORWIG_NAME
+from ui.debug_quest_menu import DebugQuestMenu
 from world.shop import (
     Shopkeeper, load_catalog, price_table, gel_price_table, SHOP_UNLOCK_WAVES,
     SHOP_UNLOCK_ZONES, SHOP_UNLOCK_REQS, CENTER_TAG
@@ -78,6 +80,7 @@ from ui.emote_wheel import EmoteWheel
 from ui.chest_minigame import ChestMinigame
 from core import skins as skin_lib
 from world.sombra import Sombra
+from world import sombra as sombra_mod
 
 from ui.shop_ui import ShopUI
 from ui.shop_plan import (
@@ -390,6 +393,7 @@ def is_skin_item(item_id):
 # quien te mato: clase (o clave) -> nombre que se muestra en la esquina
 KILLER_NAMES = {
     "Spider": "Araña",
+    "Tijereta": RAZORWIG_NAME,
     "Aurantula": "Aurantula",
     "PinaBoss": "Piña Colosal",
     "GolemBoss": "Golem Colosal",
@@ -666,6 +670,7 @@ class NewGame:
         self.pause_skins = None
         self.pause_achievements = None
         self.pause_view = None
+        self.debug_quest_menu = None
 
         # pantalla grande de inventario (tecla Recoger sin nada cerca)
         self.inventory_panel = None
@@ -1136,6 +1141,11 @@ class NewGame:
         self.spiders = SpiderManager()
         self.spiders.peace = bool(getattr(self, "map2_rescue_done", False))
         self.web_slow = 1.0
+
+        # mision 10 "La caja del mago": caja, Razorwigs y papel
+        # (world/tijeretas.py). `caja_mago_pelea` la lee Tumbaldo.
+        self.caja_mago_pelea = False
+        self.tijeretas = TijeretaManager(self.save_data.get("caja_mago"))
 
         self.last_heal = 0.0
 
@@ -4099,6 +4109,12 @@ class NewGame:
 
     CHEST_REACH = 14    # px alrededor del cofre en los que F funciona
 
+    def start_caja_mago(self):
+        """Al aceptar la mision 10 (gancho `al_aceptar` de world/quests.py):
+        la caja aparece cerrada en el nicho."""
+
+        self.tijeretas.start(self)
+
     def _chest_in_reach(self):
 
         # los cofres ya no se abren a golpes: se abren con F estando cerca
@@ -4579,7 +4595,14 @@ class NewGame:
 
         t = pygame.time.get_ticks() / 1000.0
 
-        for i, (wx, wy, radius) in enumerate(sources):
+        shadow_ids = {id(s) for s in getattr(self, "_shadow_src", ())}
+
+        for i, src in enumerate(sources):
+
+            if id(src) in shadow_ids:
+                continue
+
+            wx, wy, radius = src
 
             if radius < 12:
                 continue
@@ -4614,6 +4637,15 @@ class NewGame:
                     radius, (255, 170, 90),
                     0.28 + 0.05 * math.sin(t * 31 + i)
                 )
+
+        # resplandor celeste fantasmal de las sombras
+        for wx, wy, radius in getattr(self, "_shadow_src", ()):
+
+            self.light.add_glow(
+                self.screen, self.camera, wx, wy, radius * 1.1,
+                sombra_mod.GLOW_COLOR,
+                sombra_mod.GLOW_INTENSITY + 0.03 * math.sin(t * 2.5),
+            )
 
     def _anvil_push(self, target):
         """Yunque "Golpe repelente": empuja al enemigo (solo antorcha).
@@ -5030,6 +5062,7 @@ class NewGame:
         targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
+        targets += self.tijeretas.targets()
 
         walkable = self.collision_map.point_is_walkable
 
@@ -5972,6 +6005,7 @@ class NewGame:
             "yunque": self.anvil.save(),
 
             "quests_v2": self.quests.save_data(),
+            "caja_mago": self.tijeretas.save_data(),
             "use_counts": dict(self.use_counts),
             "quests_ostragar": self.quests_ostragar.save_data(),
 
@@ -6275,6 +6309,9 @@ class NewGame:
             self._death_t = DEATH_SEQ_TIME
         else:
             self._death_t = 0.0
+
+        # mision 10: las Razorwigs desaparecen y la caja vuelve a cerrada
+        self.tijeretas.reset_fight(self)
 
         # cuantos enemigos quedaban en la sala donde caiste
         left = None
@@ -6900,6 +6937,37 @@ class NewGame:
             ):
                 return None
 
+        if self.pause_view == "debug_quests":
+
+            result = self.debug_quest_menu.handle_event(event)
+
+            if result == "close":
+
+                self.pause_view = None
+                self.debug_quest_menu = None
+
+            elif result is not None:
+
+                # ("jump", clave_del_npc, numero): salta a esa mision
+                _, npc_key, number = result
+
+                book = self.quest_books.get(npc_key)
+
+                if book is not None:
+
+                    book.jump_to(self, number)
+
+                    self.show_message(
+                        f"PRUEBA: misión {number} de {book.name} lista"
+                    )
+
+                    self._save()
+
+                self.pause_view = None
+                self.debug_quest_menu = None
+
+            return None
+
         if self.pause_view == "pause":
 
             result = self.pause_menu.handle_event(
@@ -7334,27 +7402,22 @@ class NewGame:
                 # al reves de F8 (debug): resta monedas, sin bajar de 0
                 self.coins = max(0, self.coins - DEBUG_COINS)
 
-            elif event.key == pygame.K_F11 and trucos_activados():
+            elif (
+                event.key == pygame.K_F11
+                and trucos_activados()
+                and self.state == "playing"
+                and self.pause_view is None
+            ):
 
-                # PRUEBA: salta a la mision DEBUG_JUMP_QUEST de Tumbaldo
-                # (world/quests.py) sin jugar las anteriores ni cumplir su
-                # requisito. Hablale para que te la ofrezca.
-                from world import quests as _quests_mod
-
-                book = getattr(self, "quest_books", {}).get(
-                    _quests_mod.NPC_KEY
+                # PRUEBA: menu para saltar a cualquier mision de cualquier
+                # NPC (ui/debug_quest_menu.py), sin jugar las anteriores ni
+                # cumplir su requisito. Despues hablale al NPC para que te
+                # la ofrezca.
+                self.debug_quest_menu = DebugQuestMenu(
+                    self.screen, list(self.quest_books.items())
                 )
 
-                if book is not None:
-
-                    book.jump_to(self, _quests_mod.DEBUG_JUMP_QUEST)
-
-                    self.show_message(
-                        "PRUEBA: mision "
-                        f"{_quests_mod.DEBUG_JUMP_QUEST} de Tumbaldo lista"
-                    )
-
-                    self._save()
+                self.pause_view = "debug_quests"
 
             elif (
                 event.key == pygame.K_F10
@@ -7544,6 +7607,9 @@ class NewGame:
                         self._talk_to_npc(npc)
 
                         return None
+
+                if self.tijeretas.try_open(self):
+                    return None
 
                 chest = self._chest_in_reach()
 
@@ -7831,6 +7897,10 @@ class NewGame:
                 self.pause_achievements.update(
                     dt
                 )
+
+            elif self.pause_view == "debug_quests":
+
+                self.debug_quest_menu.update(dt)
 
             return None
 
@@ -8163,6 +8233,11 @@ class NewGame:
             if not s.dead and not s.gone
         ]
 
+        # la caja del mago (mision 10) es solida mientras esta puesta
+        self.collision_map.dynamic_blockers.extend(
+            self.tijeretas.solid_rects(self)
+        )
+
         # las arañas y Aurantulas (y la horda del final) tambien son solidas
         if getattr(self, "current_map", "mapa1") == "mapa2":
             self.collision_map.dynamic_blockers.extend(self.spiders.solid_rects())
@@ -8273,6 +8348,8 @@ class NewGame:
         self.slimes.update(dt, self)
 
         self.spiders.update(dt, self)
+
+        self.tijeretas.update(dt, self)
 
         self._update_elastic(dt)
 
@@ -9009,6 +9086,8 @@ class NewGame:
 
         self.spiders.draw(self.screen, self.camera)
 
+        self.tijeretas.draw(self.screen, self.camera, self)
+
         if self._eye_visible():
             self.eye_monster().draw(
                 self.screen, self.camera,
@@ -9074,6 +9153,18 @@ class NewGame:
 
         if self._m1_here():
             sources.extend(self.placeables.light_sources())
+
+        # las sombras congeladas dan una luz celeste tenue (world/sombra.py);
+        # se dibujan aparte para que no se tiñan del naranja de las demas
+        self._shadow_src = []
+
+        for sh in self._shadows_here():
+
+            src = sh.light_source()
+
+            if src is not None:
+                self._shadow_src.append(src)
+                sources.append(src)
 
         # el viejo y el encapuchado alumbran (world/npcs.py: "light")
         if self._m1_here():
@@ -9328,6 +9419,10 @@ class NewGame:
 
         if self.state == "playing" and self.minigame is None:
 
+            self.tijeretas.draw_prompt(
+                self.screen, self.camera, self, self.shopkeeper.f_icon
+            )
+
             near_chest = self._chest_in_reach()
 
             if near_chest is not None and near_chest.ready:
@@ -9477,6 +9572,9 @@ class NewGame:
 
         elif self.pause_view == "achievements":
             self.pause_achievements.draw()
+
+        elif self.pause_view == "debug_quests":
+            self.debug_quest_menu.draw()
 
         menu_arena = self._menu_arena()
 

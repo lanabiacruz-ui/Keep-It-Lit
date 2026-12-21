@@ -28,6 +28,12 @@ SPRITE_NAMES = (
 CELL_H = 214
 PLAYER_CELL_H = 226
 
+# Luz fantasmal de la sombra: celeste azulado, suave y de poco alcance (pixeles
+# del MUNDO). Para que se note menos: baja GLOW_INTENSITY o LIGHT_RADIUS.
+LIGHT_RADIUS = 38
+GLOW_COLOR = (120, 185, 255)
+GLOW_INTENSITY = 0.34
+
 _originals = None
 
 
@@ -149,6 +155,21 @@ class Sombra:
         """Todos los items guardados como lista [(id, cantidad), ...]."""
 
         return [(s[0], s[1]) for s in self.slots if s]
+
+    def light_source(self):
+        """(x, y, radio) de la luz tenue que da la sombra, o None si ya se
+        rompio. Respira despacio, al ritmo del latido de su dibujo."""
+
+        if self.broken or self.sink_t is not None:
+            return None
+
+        pulse = 1.0 + 0.08 * math.sin(self.t * 2.5)
+
+        return (
+            self.rect.centerx,
+            self.rect.centery - 3,
+            LIGHT_RADIUS * pulse,
+        )
 
     def update(self, dt):
 
