@@ -352,5 +352,12 @@
     "requiere_fosforo": false,
     "max_pila": 1,
     "efectos": []
+  },
+  "papel_mago": {
+    "nombre": "Papel del mago",
+    "descripcion": "Un papel raro que cayó de la caja del mago. Click derecho: leerlo. Habla del reloj de cera.",
+    "requiere_fosforo": false,
+    "max_pila": 1,
+    "efectos": []
   }
 }

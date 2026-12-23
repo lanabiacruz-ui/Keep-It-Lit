@@ -58,7 +58,7 @@ def _never_expires(item):
     # recompensas de jefe (gemas y llave): sin ellas no se avanza
     if getattr(item, "item_id", None) in (
         "llave_oro", "gema", "gema_verde", "sombra", "carta",
-        "farol_cenizo",
+        "farol_cenizo", "papel_mago",
     ):
         return True
 
@@ -453,6 +453,40 @@ ITEM_WORLD_SIZE = {
 }
 
 
+# ---- Skuggas en el piso: tiemblan y sueltan particulas negras de sombra ----
+SKUGGA_ID = "sombra"
+SKUGGA_SHAKE = 1.1           # temblor (px del mundo)
+SKUGGA_SHAKE_HZ = 9.0        # temblores por segundo
+SKUGGA_PARTICLES = 9         # particulas por Skugga
+SKUGGA_CYCLE = 1.6           # segundos que tarda una particula en subir
+SKUGGA_RISE = 20.0           # cuanto suben (px del mundo)
+SKUGGA_COLOR = (6, 4, 12)    # negro de sombra (apenas violeta)
+
+_skugga_dots = {}
+
+
+def _skugga_dot(radius, alpha):
+    """Circulito negro con transparencia (se guarda: no se redibuja)."""
+
+    key = (radius, alpha // 24)
+
+    dot = _skugga_dots.get(key)
+
+    if dot is None:
+
+        size = radius * 2 + 2
+        dot = pygame.Surface((size, size), pygame.SRCALPHA)
+
+        pygame.draw.circle(
+            dot, (*SKUGGA_COLOR, min(255, key[1] * 24 + 12)),
+            (size // 2, size // 2), radius,
+        )
+
+        _skugga_dots[key] = dot
+
+    return dot
+
+
 class WorldItem(MatchItem):
 
     WORLD_SIZE = 16
@@ -842,6 +876,49 @@ class WorldItem(MatchItem):
             spr, spr.get_rect(center=(dest.centerx, dest.centery - rise))
         )
 
+    def _skugga_fx(self, screen, camera, dest):
+        """Skugga quieta en el piso: tiembla y suelta particulas negras que
+        suben y se desvanecen. Devuelve el rect ya movido por el temblor."""
+
+        t = pygame.time.get_ticks() / 1000.0
+
+        seed = getattr(self, "_sk_seed", None)
+
+        if seed is None:
+            seed = self._sk_seed = random.uniform(0.0, 6.28)
+
+        z = camera.zoom
+
+        # temblor: saltitos rapidos (no suave) para que se sienta nerviosa
+        step = int(t * SKUGGA_SHAKE_HZ * 2)
+        rng = random.Random(step * 7919 + int(seed * 1000))
+        dx = rng.uniform(-1.0, 1.0) * SKUGGA_SHAKE * z
+        dy = rng.uniform(-1.0, 1.0) * SKUGGA_SHAKE * z * 0.7
+
+        moved = dest.move(round(dx), round(dy))
+
+        # particulas (detras del dibujo)
+        n = SKUGGA_PARTICLES
+
+        for k in range(n):
+
+            ph = (t / SKUGGA_CYCLE + k / n + seed) % 1.0
+
+            ang = k * 2.399 + seed
+
+            x = moved.centerx + math.cos(ang) * 6.0 * z \
+                + math.sin(ph * 6.0 + k) * 2.5 * z
+            y = moved.centery + 3.0 * z - ph * SKUGGA_RISE * z
+
+            radius = max(1, int((2.8 * (1.0 - ph) + 0.8) * z))
+            alpha = int(215 * (1.0 - ph) ** 0.8)
+
+            dot = _skugga_dot(radius, alpha)
+
+            screen.blit(dot, dot.get_rect(center=(int(x), int(y))))
+
+        return moved
+
     def draw(self, screen, camera):
 
         f = self.fly
@@ -895,6 +972,13 @@ class WorldItem(MatchItem):
 
             else:
                 self._land_ms = None
+
+        if (
+            self.item_id == SKUGGA_ID
+            and f is None
+            and getattr(self, "_land_ms", None) is None
+        ):
+            dest = self._skugga_fx(screen, camera, dest)
 
         lift = int(lift_w * camera.zoom)
 

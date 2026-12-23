@@ -64,11 +64,15 @@ def _wrap(font, text, width):
 class LetterView:
     """Misma interfaz que Tutorial: active, update, handle_event, draw."""
 
-    def __init__(self, screen_size, paragraphs):
+    def __init__(self, screen_size, paragraphs, paper=None, ink=None):
 
         self.width, self.height = screen_size
 
         self.paragraphs = [str(p) for p in paragraphs]
+
+        # otro papel / otra tinta (ej. la carta del mago: sello violeta)
+        self.paper_file = paper or PAPER_FILE
+        self.ink = ink or INK
 
         self.active = True
         self.on_close = None
@@ -84,7 +88,7 @@ class LetterView:
     def _load_paper(self):
 
         try:
-            img = pygame.image.load(str(UI_DIR / PAPER_FILE)).convert_alpha()
+            img = pygame.image.load(str(UI_DIR / self.paper_file)).convert_alpha()
 
         except (pygame.error, FileNotFoundError):
 
@@ -129,7 +133,7 @@ class LetterView:
 
             for line in block:
 
-                page.blit(font.render(line, True, INK), (area.left, y))
+                page.blit(font.render(line, True, self.ink), (area.left, y))
 
                 y += font.get_linesize()
 

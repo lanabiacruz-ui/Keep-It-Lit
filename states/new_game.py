@@ -3166,6 +3166,21 @@ class NewGame:
 
             return
 
+        if item_id == "papel_mago":
+
+            # click derecho: leer el papel del mago (lore de la mision 10)
+            if self.tutorial is None:
+
+                from ui.letter_view import LetterView
+                from world.quests import PAPEL_MAGO_TEXT
+
+                self.tutorial = LetterView(
+                    (self.width, self.height), list(PAPEL_MAGO_TEXT),
+                    paper="carta_mago.png", ink=(28, 42, 30),
+                )
+
+            return
+
         if item_id == "llave_oro":
 
             self.show_message(
@@ -4192,6 +4207,21 @@ class NewGame:
 
         if book is not None:
             book.complete_event(self, "reloj_cera")
+
+        # el papel del mago era un sello: al volver a andar el reloj se
+        # rompe y sus hojas salen volando (las 4 paginas de la mision 12)
+        for slot, it in enumerate(self.hud.items):
+
+            if it == "papel_mago":
+
+                self.hud.items[slot] = None
+                self.hud.counts[slot] = 0
+
+                self.show_message(
+                    "El sello del papel se rompió: ¡las hojas salen volando!",
+                    (255, 230, 170),
+                )
+                break
 
     def _sync_reloj(self):
         """Cada cuadro: aparece al cobrar la mision 10, se activa si la 11

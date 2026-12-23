@@ -657,9 +657,9 @@ QUESTS = [
         "monedas": 1000,
         "sombras": 2,
         "oferta": [
-            "¿Viste el reloj de cera de la sala? Lleva mucho tiempo "
-            "parado y ya es hora de que vuelva a andar. Lo rodean cuatro "
-            "velas de colores.",
+            "Ese papel que trajiste me dejó pensando. Si habla del reloj de "
+            "cera de la sala, hay que mirarlo: lleva mucho tiempo parado y "
+            "mordido. Lo rodean cuatro velas de colores.",
 
             "Se arregla con memoria: el reloj enciende las velas en un "
             "orden y tú las enciendes igual, acercándote a cada una y "
@@ -675,7 +675,7 @@ QUESTS = [
         ],
         "gracias": [
             "Vuelve a sonar. Hacía mucho que no oía ese tic-tac. Y mira: "
-            "del reloj salieron unas hojas volando.",
+            "el papel era un sello, y del reloj salieron unas hojas volando.",
 
             "Toma tus 1000 monedas y dos Skuggas. Las hojas no las toques "
             "todavía: déjame verlas con calma.",
@@ -1314,6 +1314,36 @@ CARTA_TEXT = [
 
     "P. D.: si leíste esto antes de entregarla, no se lo cuentes a nadie.",
 ]
+
+# Lo que dice el papel del mago (item "papel_mago", click derecho): cae de la
+# caja de la mision 10. El mago es un peon de Umbralgar, el Rey del Ojo (el
+# villano del mapa 2). Se lee en ui/letter_view.py con assets/maps/ui/
+# carta_mago.png (lacre verde oscuro, como su cofre). Es un SELLO: escondio su diario en el reloj de cera y
+# el papel se rompe cuando el reloj vuelve a andar (mision 11). Explica por
+# que despues aparece el mago (mision 13): la campana lo llama a buscar su
+# caja y la luz que el papel midio.
+PAPEL_MAGO_TEXT = [
+    "Para quien abra mi caja:",
+
+    "Si lees esto, soltaste a mis tijeretas y sigues de pie. Interesante. "
+    "Te dije «no la abras» y la abriste: la curiosidad es lo único que "
+    "nunca falla en los Céreos.",
+
+    "Esta hoja no es una nota. Es un sello. Escondí mi diario dentro del "
+    "reloj de cera de la sala y lo mordí para que nadie lo arregle.",
+
+    "Mientras la lleves contigo, mi rey, Umbralgar, el Rey del Ojo, sabrá "
+    "cuánta luz cargas. No me conviene que la pierdas.",
+
+    "Si el reloj vuelve a marcar la hora, el sello se rompe y mis páginas "
+    "se sueltan. Que nadie las junte. Que nadie las ordene. Que nadie "
+    "toque mi campana.",
+
+    "— El Mago del Rey del Ojo",
+
+    "P. D.: si la tocas, volveré por mi caja. Y por tu luz.",
+]
+
 
 OSTRAGAR_CARTA_REPLY = [
     "¿Una carta del viejo? A ver... Ajá. Ajá. Pues no.",

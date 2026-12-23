@@ -1360,11 +1360,18 @@ class TijeretaManager:
 
         if d <= PAPEL_PICKUP:
 
+            # el papel es un item de verdad (click derecho: leerlo). Si no
+            # hay lugar, queda en el piso hasta que liberes un casillero.
+            if game._free_slot_for("papel_mago") is None:
+
+                game.show_message("Inventario lleno", (255, 230, 170))
+                return
+
+            from world.items import WorldItem
+
             self.papel = PAPEL_RECOGIDO
 
-            audio.play("pickup")
-
-            game.show_message("Recogiste el papel del mago", (255, 230, 170))
+            game.pick_up_item(WorldItem("papel_mago", *PAPEL_POS))
 
     # ---- dibujo
     def _scaled_img(self, key, img, size):
