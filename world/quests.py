@@ -657,8 +657,8 @@ QUESTS = [
         "monedas": 1000,
         "sombras": 2,
         "oferta": [
-            "¿Viste el reloj de cera de la sala? Los insectos "
-            "de la caja se comieron su cera y se detuvo. Lo rodean cuatro "
+            "¿Viste el reloj de cera de la sala? Lleva mucho tiempo "
+            "parado y ya es hora de que vuelva a andar. Lo rodean cuatro "
             "velas de colores.",
 
             "Se arregla con memoria: el reloj enciende las velas en un "

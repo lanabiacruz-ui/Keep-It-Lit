@@ -179,6 +179,14 @@ def desired_music():
 
             return "ojo_epico"
 
+        # las tijeretas de la caja del mago: musica de las zonas de combate
+        # desde que sale la primera hasta que mueren todas
+        if (
+            getattr(game, "current_map", "mapa1") == "mapa1"
+            and game.tijeretas.in_combat
+        ):
+            return "combate"
+
         # la musica tranquila suena al estar en la ZONA de la tienda
         # (no depende de tener abierto el menu de compra)
         zone = getattr(game, "zone_tracker", None)

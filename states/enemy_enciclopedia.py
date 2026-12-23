@@ -227,6 +227,17 @@ DEFAULT_DATA = {
         ),
     },
 
+    "tijereta": {
+        "nombre": "Razorwig",
+        "imagen": "tijereta_caminar.png",
+        "descripcion": (
+            "Salen de la caja del mago. Corren pegadas a las paredes de la "
+            "sala central y saltan al llegar a las puertas. Lanzan sus dos "
+            "cuernos, que se cruzan en el aire, y despues los regeneran. "
+            "Los golpes no les hacen nada: caen con 2 bolas de fuego."
+        ),
+    },
+
     "jefe_pina": {
         "nombre": "Piña Colosal",
         "imagen": "jefe_pina.png",
@@ -270,6 +281,7 @@ class EnemyEncyclopedia:
         "pino",              # zona 1, oleada 1
         "tronco",            # zona 1, oleada 3
         "mosquito",          # zona 1, oleada 6
+        "tijereta",          # mision 10: la caja del mago
         "hongun",            # zona 1, oleada 8
         "jefe_pina",         # zona 1, oleada 11 (jefe)
         "guardian",          # zona 2, oleada 1
@@ -312,6 +324,7 @@ class EnemyEncyclopedia:
         "pino": 100,
         "tronco": 200,
         "mosquito": 300,
+        "tijereta": 600,
         "hongun": 500,
         "guardian": 700,
         "guardian_tirador": 800,
@@ -455,6 +468,12 @@ class EnemyEncyclopedia:
 
                 if image is not None:
                     break
+
+            # la tijereta es una tira de 6 cuadros: se usa el primero
+            if key == "tijereta" and image is not None:
+
+                size = image.get_height()
+                image = image.subsurface((0, 0, size, size)).copy()
 
             self.images[key] = image
 

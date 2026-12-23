@@ -7077,6 +7077,14 @@ class NewGame:
                         f"PRUEBA: misión {number} de {book.name} lista"
                     )
 
+                    # la caja del mago queda aceptada y cerrada: se va
+                    # directo a abrirla (aunque ya la hubieras abierto)
+                    quest = book.current()
+
+                    if quest is not None and quest["id"] == "caja_mago":
+                        self.tijeretas.debug_reset(self)
+                        book._start(self)
+
                     self._save()
 
                 self.pause_view = None

@@ -4,12 +4,13 @@ COMO FUNCIONA
 - Al aceptar la mision el juego llama a start_caja_mago() y aparece la CAJA
   cerrada en el nicho de la derecha de la casita de Tumbaldo (mapa 1).
 - Con la tecla de usar (F) cerca de la caja se abre y salen COUNT Razorwigs.
-- La Razorwig es un escarabajo que SOLO camina por las paredes de la sala:
-  el recorrido sale del borde de la mascara de colision del mapa 1
-  (collision_map.map1_floor_mask) recortada a la sala central + el nicho.
-  Si te acercas a menos de FLEE_RADIUS huye por ese contorno, mas rapido que
-  tu. Los golpes cuerpo a cuerpo no le hacen nada (no esta en los objetivos
-  del melee); solo la matan las bolas de fuego (HP impactos).
+- La Razorwig es un escarabajo que SOLO se mueve por el cuadrado de la sala
+  central (un rectangulo pegado a las paredes). Al llegar a una puerta la
+  SALTA con un arco hacia el centro de la sala; nunca entra al pasillo ni al
+  nicho.
+  Se mueve con un patron fijo (no huye de ti): da vueltas a velocidad pareja
+  y, cuando dos se chocan, las dos se dan vuelta. Nunca se atraviesan. Los
+  golpes no les hacen nada: solo las bolas de fuego (HP impactos).
 - Ataque "tijera": con linea de vision, cada SHOOT_COOLDOWN segundos avisa
   (AIM_TIME) y lanza 2 cuernos que siguen curvas que se cruzan en X. Despues
   queda SIN cuernos HORNLESS_TIME segundos y los regenera.
@@ -22,11 +23,11 @@ ASSETS (assets/maps/combate/ y assets/maps/mago/). Si falta alguno se usa un
 dibujo provisorio hecho por codigo, asi que el juego nunca se rompe:
     tijereta_caminar.png (6 cuadros 64x64), tijereta_caminar_sin_cuernos.png
     (6), tijereta_disparar.png (4: cargar, abrir cuernos, lanzar, recuperar),
-    tijereta_regenerar.png (6), cuerno_izq.png y cuerno_der.png (32x32),
+    tijereta_regenerar.png (6), cuerno.png (32x32),
     caja_mago_cerrada.png y caja_mago_abierta.png (128x56),
     papel_mago.png (32x32).
-Los sprites de la criatura se suponen mirando hacia la DERECHA; se rotan
-segun hacia donde camina.
+Los sprites de la criatura tienen las patas ABAJO; se rotan para que las
+patas miren siempre a la pared, tambien en el salto.
 """
 
 import math
@@ -47,23 +48,20 @@ RAZORWIG_NAME = "Razorwig"
 
 # ---- criatura -----------------------------------------------------------
 COUNT = 5                    # cuantas salen de la caja
-HP = 2                       # impactos de bola de fuego para matarla
-HIT_SIZE = 26                # lado del rect de impacto (mundo)
-DRAW_SIZE = 34               # lado dibujado de un cuadro de 64x64 (mundo)
-WALL_INSET = 7               # cuanto se separa de la pared (hacia el piso)
+HP = 2                       # bolas de fuego para matarla
+HIT_SIZE = 22                # lado del rect de impacto (mundo)
+DRAW_SIZE = 27               # lado dibujado de un cuadro de 64x64 (mundo)
 
-WALK_SPEED = 34.0            # px/s patrullando por la pared
+WALK_SPEED = 55.0            # px/s dando vueltas (siempre igual)
 WALK_FPS = 9.0               # cuadros por segundo caminando
-FLEE_RADIUS = 220.0          # si te acercas a menos de esto, huye
-FLEE_CALM_EXTRA = 40.0       # deja de huir cuando estas a FLEE_RADIUS + esto
-FLEE_SPEED_MIN = 150.0       # velocidad minima de huida (px/s)
-FLEE_SPEED_FACTOR = 1.25     # y siempre mas rapida que tu: tu velocidad x esto
-FLEE_LOOK = 130.0            # a cuantos px por delante/atras mira para elegir lado
-DIR_HOLD = 0.35              # segundos minimos entre un cambio de sentido y otro
-PATROL_TURN = (3.0, 7.0)     # cada cuanto cambia de sentido al patrullar (s)
+EMERGE_FIRST = 0.6           # la caja tiembla antes de que salga la primera (s)
+EMERGE_GAP = 0.7             # tiempo minimo entre una y la siguiente (s)
+EMERGE_TIME = 0.75           # lo que dura el brinco desde la caja (s)
+EMERGE_LIFT = 30             # altura de ese brinco (px del mundo)
+BUMP_DIST = 40.0             # distancia a la que dos chocan (px)
 
 DEATH_TIME = 0.45            # segundos del desvanecido al morir
-HIT_FLASH = 0.15             # destello blanco al recibir una bola de fuego
+HIT_FLASH = 0.15             # destello blanco al recibir un impacto
 
 # ---- ataque "tijera" ----------------------------------------------------
 SHOOT_COOLDOWN = 4.0         # segundos entre ataques
@@ -78,11 +76,12 @@ REGEN_TIME = 0.7             # duracion de tijereta_regenerar
 # ---- cuernos (proyectiles) ----------------------------------------------
 HORN_DAMAGE = 0.75           # la vida va de 0 a 1 (0.75 = 75%)
 HORN_KNOCKBACK = 70.0        # empujon al jugador (px/s)
-HORN_HIT_RADIUS = 10.0       # radio de impacto (mundo)
-HORN_TIME = 1.2              # duracion del vuelo (s)
+HORN_HIT_RADIUS = 13.0       # radio de impacto (mundo)
+HORN_TIME = 2.2              # duracion del vuelo (s)
 HORN_WIDTH = 70.0            # desvio lateral maximo W (px)
 HORN_EXTRA = 40.0            # L = distancia al jugador + esto
-HORN_DRAW = 16               # lado dibujado del sprite (mundo)
+HORN_TILT = 48               # hacia donde mira la punta en cuerno.png
+HORN_DRAW = 23               # lado dibujado del sprite (mundo)
 
 # ---- caja y papel -------------------------------------------------------
 CAJA_RECT = pygame.Rect(1082, 458, 30, 13)    # donde se dibuja (y es solida)
@@ -93,16 +92,20 @@ PAPEL_DRAW = 14              # lado dibujado del papel (mundo)
 PAPEL_PICKUP = 12            # distancia a la que se recoge solo
 HINT_DELAY = 1.3             # espera antes de la pista de bola de fuego (s)
 
-# ---- recorrido por las paredes ------------------------------------------
-# Se calcula el borde del piso dentro de CLIP (sala central + nicho). Las
-# salidas de la sala quedan cerradas por el borde del recorte: caminan por el
-# marco de la puerta, nunca salen de la sala.
-CLIP = pygame.Rect(820, 392, 340, 232)
-NICHO = pygame.Rect(1086, 460, 52, 45)
-CONTOUR_START = (944, 510)   # un punto cualquiera del piso de la sala
+# ---- recorrido: el cuadrado de la sala central --------------------------
+RING = pygame.Rect(836, 401, 218, 215)   # la linea por la que caminan (mundo)
+# centro de cada puerta: x en las de arriba/abajo, y en las de los costados
+DOOR_TOP = 942
+DOOR_RIGHT = 520
+DOOR_BOTTOM = 943
+DOOR_LEFT = 518
+JUMP_HALF = 24               # medio ancho del salto (cubre la puerta)
+JUMP_DEPTH = 22              # cuanto se mete hacia el centro al saltar
+CROUCH_TIME = 0.16           # se agacha antes de saltar (s)
+AIR_TIME = 0.6               # tiempo en el aire (s)
+LAND_TIME = 0.14             # aplastada al caer (s)
+JUMP_LIFT = 24               # altura maxima sobre su sombra (px del mundo)
 SAMPLE = 3.0                 # separacion entre puntos del recorrido (px)
-SMOOTH = 3                   # suavizado (puntos a cada lado)
-CLEAN_RADIUS = 2             # borra manchas del dibujo mas finas que 2*esto+1 px
 
 ROOT = Path(__file__).resolve().parent.parent
 COMBAT_DIR = ROOT / "assets" / "maps" / "combate"
@@ -182,7 +185,7 @@ def _fb_bug(horns=1.0, spread=0.3, phase=0.0, flash=False):
                 (15 - 6 * n, 32 + sign * (2 + open_y * 1.15 * n)),
             ]
 
-            pygame.draw.lines(s, (200, 110, 50), False, pts, 3)
+            pygame.draw.lines(s, (220, 183, 161), False, pts, 3)
 
     return s
 
@@ -211,15 +214,20 @@ def _fb_regen():
 
 
 def _fb_horn(left):
+    """Cuerno con los mismos colores que los del bicho, punta a la derecha."""
 
     s = pygame.Surface((32, 32), pygame.SRCALPHA)
 
-    pts = [(3, 17), (14, 8), (28, 14), (17, 15), (9, 22)]
+    pts = [
+        (3, 12), (10, 9), (18, 10), (25, 14), (30, 21),
+        (23, 19), (16, 18), (9, 19), (3, 17),
+    ]
 
-    pygame.draw.polygon(s, (214, 118, 52), pts)
-    pygame.draw.polygon(s, (110, 52, 22), pts, 2)
+    pygame.draw.polygon(s, (220, 183, 161), pts)
+    pygame.draw.lines(s, (141, 119, 105), False, pts[4:], 3)
+    pygame.draw.polygon(s, (141, 119, 105), pts, 2)
 
-    # punta a la derecha; la izquierda es el espejo vertical
+    # la izquierda es el espejo vertical
     return pygame.transform.flip(s, False, True) if left else s
 
 
@@ -366,14 +374,15 @@ def _regen_frames():
 
 
 def _horn_img(side):
-    """side = +1 (cuerno derecho) o -1 (izquierdo)."""
+    """El dibujo cuerno.png entero, tal cual (la punta mira arriba a la
+    derecha). El cuerno izquierdo (side < 0) es su espejo."""
 
-    left = side < 0
-
-    return _single(
-        COMBAT_DIR / ("cuerno_izq.png" if left else "cuerno_der.png"),
-        lambda: _fb_horn(left),
+    img = _single(
+        COMBAT_DIR / "cuerno.png",
+        lambda: pygame.transform.rotate(_fb_horn(False), HORN_TILT),
     )
+
+    return pygame.transform.flip(img, True, False) if side < 0 else img
 
 
 def _caja_img(opened):
@@ -396,16 +405,23 @@ def _papel_img():
 # =========================================================================
 
 class Loop:
-    """Camino cerrado por el borde del piso de la sala (puntos del mundo).
+    """Camino cerrado por la sala central (puntos del mundo).
 
     La posicion en el camino es `s`, un indice con decimales (1 unidad =
     SAMPLE px), asi que moverse es sumar velocidad / SAMPLE por segundo.
     """
 
-    def __init__(self, points):
+    def __init__(self, points, air, out):
 
         self.pts = points
         self.n = len(points)
+        self.air = air   # por punto: altura del salto (0 = en el piso)
+        self.out = out   # por punto: angulo hacia su pared
+
+    def height(self, s):
+        """0 caminando; hasta 1 en lo mas alto de un salto."""
+
+        return self.air[int(s % self.n)]
 
     def at(self, s):
 
@@ -419,20 +435,10 @@ class Loop:
 
         return a + (b - a) * f
 
-    def tangent(self, s):
-        """Angulo (grados, y hacia abajo) en que avanza el camino."""
+    def wall(self, s):
+        """Angulo (grados, y hacia abajo) hacia la pared de ese lado."""
 
-        i = int(s % self.n)
-
-        a = self.pts[(i - 2) % self.n]
-        b = self.pts[(i + 2) % self.n]
-
-        d = b - a
-
-        if d.length_squared() < 1e-6:
-            return 0.0
-
-        return math.degrees(math.atan2(d.y, d.x))
+        return self.out[int(s % self.n)]
 
     def nearest(self, pos):
         """Indice del punto mas cercano a pos."""
@@ -449,213 +455,83 @@ class Loop:
         return best
 
 
-def _fallback_loop():
-    """Si no hay mascara: un rectangulo por dentro de la sala central."""
+def build_loop():
+    """El cuadrado RING recorrido en sentido horario, con un arco hacia
+    adentro en cada puerta."""
 
-    box = pygame.Rect(836, 400, 216, 220).inflate(-2 * WALL_INSET, -2 * WALL_INSET)
+    left, top = RING.left, RING.top
+    right, bottom = RING.right, RING.bottom
 
-    pts = []
-
-    x, y = box.topleft
-
-    while x < box.right:
-        pts.append(pygame.Vector2(x, y))
-        x += SAMPLE
-
-    x = box.right
-
-    while y < box.bottom:
-        pts.append(pygame.Vector2(x, y))
-        y += SAMPLE
-
-    y = box.bottom
-
-    while x > box.left:
-        pts.append(pygame.Vector2(x, y))
-        x -= SAMPLE
-
-    x = box.left
-
-    while y > box.top:
-        pts.append(pygame.Vector2(x, y))
-        y -= SAMPLE
-
-    return Loop(pts)
-
-
-def build_loop(cmap):
-    """Calcula el recorrido a partir de la mascara de colision del mapa 1."""
-
-    try:
-        return _build_loop(cmap)
-    except Exception as error:   # nunca romper el juego por esto
-        print(f"[tijeretas] recorrido provisorio ({error})")
-        return _fallback_loop()
-
-
-def _opened(mask, radius):
-    """Apertura morfologica (erosion y dilatacion con un cuadrado): borra
-    las manchas, pelos y puntitos sueltos del png de colision, que de otro
-    modo hacian saltos en el recorrido."""
-
-    offsets = [
-        (dx, dy)
-        for dx in range(-radius, radius + 1)
-        for dy in range(-radius, radius + 1)
-    ]
-
-    eroded = mask.copy()
-
-    for off in offsets:
-        eroded = eroded.overlap_mask(mask, off)
-
-    out = pygame.mask.Mask(mask.get_size())
-
-    for off in offsets:
-        out.draw(eroded, off)
-
-    return out
-
-
-def _build_loop(cmap):
-
-    sub = pygame.mask.Mask(CLIP.size)
-
-    floor = getattr(cmap, "map1_floor_mask", None)
-
-    if (
-        floor is not None
-        and floor.get_size() == (cmap.world_width, cmap.world_height)
-    ):
-        sub.draw(floor, (-CLIP.x, -CLIP.y))
-
-    else:
-
-        for rect in cmap.walkable:
-
-            c = rect.clip(CLIP)
-
-            if c.width and c.height:
-                sub.draw(
-                    pygame.mask.Mask(c.size, fill=True),
-                    (c.x - CLIP.x, c.y - CLIP.y),
-                )
-
-    # el nicho siempre cuenta como piso (con el png viejo estaba cerrado)
-    sub.draw(
-        pygame.mask.Mask(NICHO.size, fill=True),
-        (NICHO.x - CLIP.x, NICHO.y - CLIP.y),
+    # (esquina inicial, esquina final, hacia adentro, centro de la puerta)
+    sides = (
+        ((left, top), (right, top), (0, 1), (DOOR_TOP, top)),
+        ((right, top), (right, bottom), (-1, 0), (right, DOOR_RIGHT)),
+        ((right, bottom), (left, bottom), (0, -1), (DOOR_BOTTOM, bottom)),
+        ((left, bottom), (left, top), (1, 0), (left, DOOR_LEFT)),
     )
 
-    sub = _opened(sub, CLEAN_RADIUS)
+    # primero el trazo fino: (punto, altura del salto)
+    path = []
 
-    start = (CONTOUR_START[0] - CLIP.x, CONTOUR_START[1] - CLIP.y)
+    for start, end, inward, door in sides:
 
-    if not sub.get_at(start):
-        raise ValueError("el punto de partida no es piso")
+        start = pygame.Vector2(start)
+        end = pygame.Vector2(end)
+        inward = pygame.Vector2(inward)
+        door = pygame.Vector2(door)
+        along = (end - start).normalize()
 
-    comp = sub.connected_component(start)
+        wall = math.degrees(math.atan2(-inward.y, -inward.x))
 
-    raw = comp.outline()
+        takeoff = door - along * JUMP_HALF
+        landing = door + along * JUMP_HALF
 
-    if len(raw) < 60:
-        raise ValueError("contorno muy corto")
+        for k in range(100):
+            path.append((start.lerp(takeoff, k / 100), 0.0, wall))
 
-    # ---- puntos a distancia pareja a lo largo del borde
+        for k in range(100):
+
+            a = math.pi * k / 100
+
+            point = (
+                door
+                - along * (JUMP_HALF * math.cos(a))
+                + inward * (JUMP_DEPTH * math.sin(a))
+            )
+
+            path.append((point, math.sin(a), wall))
+
+        for k in range(100):
+            path.append((landing.lerp(end, k / 100), 0.0, wall))
+
+    # despues, puntos a distancia pareja
     cum = [0.0]
 
-    for i in range(1, len(raw) + 1):
+    for i in range(len(path)):
+        cum.append(cum[-1] + path[i][0].distance_to(path[(i + 1) % len(path)][0]))
 
-        a = raw[i - 1]
-        b = raw[i % len(raw)]
-
-        cum.append(cum[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-
-    total = cum[-1]
-
-    count = max(20, int(total / SAMPLE))
+    count = int(cum[-1] / SAMPLE)
 
     pts = []
+    air = []
+    out = []
     j = 0
 
     for k in range(count):
 
-        d = total * k / count
+        d = cum[-1] * k / count
 
         while cum[j + 1] < d:
             j += 1
 
-        a = raw[j % len(raw)]
-        b = raw[(j + 1) % len(raw)]
-
         span = cum[j + 1] - cum[j]
         f = 0.0 if span <= 0 else (d - cum[j]) / span
 
-        pts.append(
-            pygame.Vector2(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)
-        )
+        pts.append(path[j][0].lerp(path[(j + 1) % len(path)][0], f))
+        air.append(path[j][1])
+        out.append(path[j][2])
 
-    # ---- suavizado (borra las espinas de 1 o 2 px del dibujo)
-    smooth = []
-
-    for i in range(count):
-
-        acc = pygame.Vector2()
-
-        for k in range(-SMOOTH, SMOOTH + 1):
-            acc += pts[(i + k) % count]
-
-        smooth.append(acc / (2 * SMOOTH + 1))
-
-    # ---- separarlos de la pared, hacia adentro del piso
-    cw, ch = comp.get_size()
-
-    def solid(x, y):
-
-        xi, yi = int(x), int(y)
-
-        return 0 <= xi < cw and 0 <= yi < ch and bool(comp.get_at((xi, yi)))
-
-    dirs = [
-        (math.cos(i * math.tau / 16), math.sin(i * math.tau / 16))
-        for i in range(16)
-    ]
-
-    final = []
-
-    for p in smooth:
-
-        n = pygame.Vector2()
-
-        for dx, dy in dirs:
-
-            if solid(p.x + dx * 5, p.y + dy * 5):
-                n += (dx, dy)
-
-        q = pygame.Vector2(p)
-
-        if n.length_squared() > 0.01:
-
-            n.normalize_ip()
-
-            inset = float(WALL_INSET)
-
-            while inset > 0:
-
-                cand = p + n * inset
-
-                if solid(cand.x, cand.y):
-                    q = cand
-                    break
-
-                inset -= 1.0
-
-        if not solid(q.x, q.y):
-            q = pygame.Vector2(p)
-
-        final.append(q + (CLIP.x, CLIP.y))
-
-    return Loop(final)
+    return Loop(pts, air, out)
 
 
 # =========================================================================
@@ -744,7 +620,7 @@ class Tijereta:
         self.dir = direction
 
         self.pos = pygame.Vector2(loop.at(self.s))
-        self.heading = loop.tangent(self.s) + (0 if direction > 0 else 180)
+        self.heading = loop.wall(self.s)   # hacia donde van las patas
 
         self.hp = HP
         self.state = self.WALK
@@ -753,12 +629,20 @@ class Tijereta:
         self.flash = 0.0
         self.anim = random.random()
         self.moving = False
-        self.fleeing = False
-
         self.shoot_cd = random.uniform(*SHOOT_FIRST)
-        self.turn_cd = random.uniform(*PATROL_TURN)
-        self.dir_hold = 0.0
         self.thrown = False
+
+        # salida de la caja: boxed = todavia adentro; out_t = segundos
+        # brincando hacia la pared (None = ya salio)
+        self.boxed = False
+        self.out_t = None
+
+        # salto: None en el piso; si no, segundos desde que se agacho
+        self.jump_t = None
+        self.jump_from = 0.0
+        self.jump_len = 0.0
+        self.lift = 0.0      # altura sobre el piso
+        self.squash = 0.0    # >0 aplastada, <0 estirada
 
         self.rect = pygame.Rect(0, 0, HIT_SIZE, HIT_SIZE)
         self.rect.center = (round(self.pos.x), round(self.pos.y))
@@ -770,7 +654,7 @@ class Tijereta:
         return self.state == self.DYING
 
     def take_damage(self, amount):
-        """Cuenta IMPACTOS, no daño: HP golpes de bola de fuego la matan."""
+        """Cuenta IMPACTOS, no daño: con HP impactos muere."""
 
         if self.state == self.DYING:
             return
@@ -787,46 +671,118 @@ class Tijereta:
 
         return self.state in (self.WALK, self.AIM)
 
-    # ---- movimiento por el contorno
-    def _player_speed(self, game):
+    # ---- movimiento por el cuadrado
+    @property
+    def jumping(self):
 
-        move = game.player.movement
+        return self.jump_t is not None
 
-        return float(getattr(move, "speed", 95)) * float(
-            getattr(move, "speed_mult", 1.0)
+    # ---- choques
+    def _occupied(self):
+        """Puntos del recorrido que ocupa (en un salto: donde sale y cae)."""
+
+        if self.boxed:
+            return ()
+
+        if self.jump_t is None:
+            return (self.s,)
+
+        return (self.jump_from, self.jump_from + self.jump_len)
+
+    def _blocked(self, way, others):
+        """True si hay otra en el camino yendo en sentido `way`."""
+
+        reach = BUMP_DIST / SAMPLE
+
+        # antes de saltar, todo el arco y la caida tienen que estar libres
+        s = self.s + way
+
+        while self.loop.height(s) > 0:
+            s += way
+            reach += 1
+
+        return any(
+            0 <= ((point - self.s) * way) % self.loop.n <= reach
+            for other in others
+            if other is not self and not other.dead
+            for point in other._occupied()
         )
 
-    def _dist_at(self, s, target):
+    def _start_jump(self):
+        """Llego a una puerta: mide el arco y se agacha."""
 
-        return self.loop.at(s).distance_to(target)
+        step = self.dir
+        s = self.s
 
-    def _choose_dir(self, target):
-        """Huye hacia el lado del recorrido que la deja mas lejos de vos."""
+        while self.loop.height(s) > 0:
+            s += step
 
-        if self.dir_hold > 0:
-            return
+        self.jump_from = self.s
+        self.jump_len = s - self.s
+        self.jump_t = 0.0
 
-        k = FLEE_LOOK / SAMPLE
+    def _jump(self, dt):
 
-        ahead = self._dist_at(self.s + k, target)
-        behind = self._dist_at(self.s - k, target)
+        self.jump_t += dt
 
-        want = 1 if ahead >= behind else -1
+        air = self.jump_t - CROUCH_TIME
 
-        if want != self.dir and abs(ahead - behind) > 6.0:
+        if air < 0:
 
-            self.dir = want
-            self.dir_hold = DIR_HOLD
+            self.squash = self.jump_t / CROUCH_TIME
 
-    def _move(self, dt, speed):
+        elif air < AIR_TIME:
 
-        self.s = (self.s + self.dir * speed / SAMPLE * dt) % self.loop.n
+            p = air / AIR_TIME
+
+            self.s = (self.jump_from + self.jump_len * p) % self.loop.n
+            self.lift = JUMP_LIFT * 4 * p * (1 - p)
+            self.squash = -abs(1 - 2 * p)
+
+        elif air < AIR_TIME + LAND_TIME:
+
+            self.s = (self.jump_from + self.jump_len) % self.loop.n
+            self.lift = 0.0
+            self.squash = 1.0 - (air - AIR_TIME) / LAND_TIME
+
+        else:
+
+            self.jump_t = None
+            self.squash = 0.0
 
         self.pos = pygame.Vector2(self.loop.at(self.s))
 
-        goal = self.loop.tangent(self.s) + (0 if self.dir > 0 else 180)
+        # sigue el arco; la altura se ve en la sombra, el tamaño y el estirado
+        self.rect.center = (round(self.pos.x), round(self.pos.y))
 
-        # gira suave hacia donde camina
+    def _move(self, dt, speed, others=()):
+
+        if self.jump_t is not None:
+            self._jump(dt)
+            return
+
+        # choque: se da vuelta; si tiene una de cada lado, espera
+        if self._blocked(self.dir, others):
+
+            if not self._blocked(-self.dir, others):
+                self.dir = -self.dir
+
+            return
+
+        nxt = (self.s + self.dir * speed / SAMPLE * dt) % self.loop.n
+
+        if self.loop.height(nxt) > 0:
+            self.s = nxt
+            self._start_jump()
+            return
+
+        self.s = nxt
+
+        self.pos = pygame.Vector2(self.loop.at(self.s))
+
+        goal = self.loop.wall(self.s)
+
+        # las patas van a la pared (en las esquinas gira suave)
         diff = (goal - self.heading + 180) % 360 - 180
 
         self.heading += diff * min(1.0, 14.0 * dt)
@@ -859,21 +815,56 @@ class Tijereta:
 
         return True
 
+    def release(self):
+        """Empieza a salir de la caja."""
+
+        self.boxed = False
+        self.out_t = 0.0
+        self._emerge(0.0)
+
+    @property
+    def outside(self):
+        """Ya esta en la pared (se le puede pegar y ataca)."""
+
+        return not self.boxed and self.out_t is None
+
+    def _emerge(self, dt):
+
+        self.out_t += dt
+
+        p = min(1.0, self.out_t / EMERGE_TIME)
+
+        start = pygame.Vector2(CAJA_RECT.center)
+
+        self.pos = start.lerp(self.loop.at(self.s), p)
+        self.rect.center = (
+            round(self.pos.x),
+            round(self.pos.y - EMERGE_LIFT * 4 * p * (1 - p)),
+        )
+
+        if p >= 1.0:
+            self.out_t = None
+
     def update(self, dt, game, mgr):
 
+        if self.boxed:
+            return
+
+        if self.out_t is not None:
+            self._emerge(dt)
+            return
+
         self.flash = max(0.0, self.flash - dt)
-        self.dir_hold = max(0.0, self.dir_hold - dt)
 
         if self.state == self.DYING:
             self.t += dt
             return
 
         target = pygame.Vector2(game.player.rect.center)
-        dist = self.pos.distance_to(target)
 
         self.moving = False
 
-        # ---- ataque: aviso, lanzar, recuperar (quieta)
+        # ---- ataque: aviso, lanzar, recuperar (sin dejar de moverse)
         if self.state == self.AIM:
 
             self.t += dt
@@ -885,9 +876,7 @@ class Tijereta:
                 self.state = self.THROW
                 self.t = 0.0
 
-            return
-
-        if self.state == self.THROW:
+        elif self.state == self.THROW:
 
             self.t += dt
 
@@ -895,8 +884,6 @@ class Tijereta:
 
                 self.state = self.BARE
                 self.t = 0.0
-
-            return
 
         # ---- sin cuernos: espera y los regenera
         if self.state == self.BARE:
@@ -918,42 +905,26 @@ class Tijereta:
                 self.t = 0.0
                 self.shoot_cd = SHOOT_COOLDOWN
 
-        # ---- huir o patrullar
-        if self.fleeing:
-            self.fleeing = dist < FLEE_RADIUS + FLEE_CALM_EXTRA
-        else:
-            self.fleeing = dist < FLEE_RADIUS
+        # ---- dar vueltas
+        speed = WALK_SPEED
 
-        if self.fleeing:
-
-            self._choose_dir(target)
-
-            speed = max(
-                FLEE_SPEED_MIN, self._player_speed(game) * FLEE_SPEED_FACTOR
-            )
-
-        else:
-
-            self.turn_cd -= dt
-
-            if self.turn_cd <= 0:
-
-                self.dir = -self.dir
-                self.turn_cd = random.uniform(*PATROL_TURN)
-
-            speed = WALK_SPEED
-
-        self._move(dt, speed)
+        self._move(dt, speed, mgr.bugs)
 
         self.moving = True
-        self.anim += dt * WALK_FPS * max(1.0, speed / WALK_SPEED) ** 0.5
+        # las patas solo se mueven en el piso
+        if not self.jumping:
+            self.anim += dt * WALK_FPS * max(1.0, speed / WALK_SPEED) ** 0.5
 
         # ---- empezar el ataque
         if self.state == self.WALK:
 
             self.shoot_cd -= dt
 
-            if self.shoot_cd <= 0 and self._sees(game, target):
+            if (
+                self.shoot_cd <= 0
+                and not self.jumping
+                and self._sees(game, target)
+            ):
 
                 self.state = self.AIM
                 self.t = 0.0
@@ -1091,15 +1062,37 @@ class TijeretaManager:
         if self.caja is None:
             self.caja = CAJA_CERRADA
 
+    def debug_reset(self, game):
+        """PRUEBA (F11): caja cerrada, sin bichos ni papel."""
+
+        self.fight = False
+        self.bugs = []
+        self.horns = []
+        self.hint_t = None
+        self.caja = CAJA_CERRADA
+        self.papel = None
+        self._synced = True
+
+        game.caja_mago_pelea = False
+
     def _here(self, game):
 
         return game._m1_here()
 
     # ---- cosas que el juego consulta
+    @property
+    def in_combat(self):
+        """True desde que asoma la primera hasta que muere la ultima."""
+
+        return self.fight and any(not b.boxed for b in self.bugs)
+
     def targets(self):
         """Objetivos de las bolas de fuego (NO del melee)."""
 
-        return [b for b in self.bugs if b.state != Tijereta.DYING]
+        return [
+            b for b in self.bugs
+            if b.outside and b.state != Tijereta.DYING
+        ]
 
     def solid_rects(self, game):
 
@@ -1155,24 +1148,27 @@ class TijeretaManager:
 
         game.caja_mago_pelea = True
 
-        self.loop = build_loop(game.collision_map)
+        self.loop = build_loop()
 
         self.bugs = []
         self.horns = []
 
-        # salen de la caja: repartidas por el contorno cerca de ella
-        base = self.loop.nearest(CAJA_RECT.center)
-        gap = max(1, int(26.0 / SAMPLE))
+        # las COUNT empiezan dentro de la caja y salen de a una al mismo
+        # punto de la pared; se van alternando para un lado y para el otro
+        spot = self.loop.nearest(CAJA_RECT.center)
 
         for k in range(COUNT):
 
-            idx = base + (k - COUNT // 2) * gap
+            bug = Tijereta(self.loop, spot, -1 if k % 2 else 1)
+            bug.boxed = True
 
-            self.bugs.append(
-                Tijereta(self.loop, idx % self.loop.n, random.choice((1, -1)))
-            )
+            self.bugs.append(bug)
+
+        self.out_cd = EMERGE_FIRST
 
         audio.play("chest_open")
+
+        game.discover_enemy("tijereta")
 
         try:
             game.fx.chest_burst(*CAJA_RECT.center)
@@ -1218,6 +1214,34 @@ class TijeretaManager:
             self.horns.append(Horn(bug.pos, direction, length, side, bug))
 
     # ---- cada cuadro
+    def _release(self, dt, game):
+        """Saca la siguiente de la caja cuando hay lugar en la pared."""
+
+        self.out_cd -= dt
+
+        nxt = next((b for b in self.bugs if b.boxed), None)
+
+        if nxt is None or self.out_cd > 0:
+            return
+
+        spot = self.loop.at(nxt.s)
+
+        for other in self.bugs:
+
+            for point in other._occupied():
+
+                if self.loop.at(point).distance_to(spot) < BUMP_DIST * 1.5:
+                    return
+
+        nxt.release()
+
+        self.out_cd = EMERGE_GAP
+
+        try:
+            game.fx.chest_burst(*CAJA_RECT.center)
+        except Exception:
+            pass
+
     def update(self, dt, game):
 
         self._sync(game)
@@ -1230,6 +1254,8 @@ class TijeretaManager:
         self._update_hint(dt, game)
 
         if self.fight:
+
+            self._release(dt, game)
 
             for bug in self.bugs:
                 bug.update(dt, game, self)
@@ -1368,6 +1394,10 @@ class TijeretaManager:
 
             dest = camera.apply(CAJA_RECT)
 
+            # tiembla mientras queden bichos adentro
+            if self.fight and any(b.boxed for b in self.bugs):
+                dest.x += round(math.sin(self._t * 45.0) * zoom)
+
             size = (max(2, dest.width), max(2, dest.height))
 
             img = _caja_img(self.caja == CAJA_ABIERTA)
@@ -1403,6 +1433,10 @@ class TijeretaManager:
 
         # razorwigs
         for bug in sorted(self.bugs, key=lambda b: b.pos.y):
+
+            if bug.boxed:
+                continue
+
             self._draw_bug(screen, camera, bug)
 
         # cuernos
@@ -1423,14 +1457,26 @@ class TijeretaManager:
             k = 1.0 - 0.4 * f
             alpha = int(255 * (1.0 - f))
 
+        # cuanto esta en el aire (0 a 1): mas alta, un poco mas grande
+        high = bug.lift / JUMP_LIFT
+        k *= 1.0 + 0.35 * high
+
+        # saliendo de la caja: arranca chiquita y crece
+        if bug.out_t is not None:
+            k *= 0.4 + 0.6 * bug.out_t / EMERGE_TIME
+
         side = max(2, int(DRAW_SIZE * zoom * k))
 
-        # rotada hacia donde camina (en pasos de 15 grados)
+        # las patas (abajo en el dibujo) apuntan a la pared
         step = int(round(bug.heading / 15.0)) % 24
 
         frame = bug.frame()
 
-        key = (id(frame), side, step)
+        # se estira y se aplasta en el eje de las patas
+        w = max(1, int(side * (1 + 0.22 * bug.squash)))
+        h = max(1, int(side * (1 - 0.22 * bug.squash)))
+
+        key = (id(frame), w, h, step)
 
         img = self._rot.get(key)
 
@@ -1439,11 +1485,8 @@ class TijeretaManager:
             if len(self._rot) > 1500:
                 self._rot.clear()
 
-            scaled = pygame.transform.scale(frame, (side, side))
-
-            img = (
-                scaled if step == 0
-                else pygame.transform.rotate(scaled, -step * 15.0)
+            img = pygame.transform.rotate(
+                pygame.transform.scale(frame, (w, h)), 90 - step * 15.0
             )
 
             self._rot[key] = img
@@ -1462,9 +1505,30 @@ class TijeretaManager:
 
         center = dest.center
 
+        if bug.out_t is not None:
+            screen.blit(img, img.get_rect(center=center))
+            return
+
+        # la sombra queda pegada a la pared (la linea por donde camina),
+        # mas chica cuanto mas se aleja al saltar
+        angle = math.radians(bug.loop.wall(bug.s))
+        out = (round(math.cos(angle)), round(math.sin(angle)))
+
+        x, y = bug.pos.x, bug.pos.y
+
+        if out[0]:
+            x = RING.right if out[0] > 0 else RING.left
+        else:
+            y = RING.bottom if out[1] > 0 else RING.top
+
+        ground = camera.apply(pygame.Rect(round(x), round(y), 0, 0))
+        sk = 1.0 - 0.45 * high
+
+        long = max(2, int(side * 0.6 * sk))
+        thin = max(2, int(side * 0.22 * sk))
+
         shadow = pygame.Surface(
-            (max(2, int(side * 0.6)), max(2, int(side * 0.28))),
-            pygame.SRCALPHA,
+            (thin, long) if out[0] else (long, thin), pygame.SRCALPHA
         )
 
         pygame.draw.ellipse(
@@ -1473,7 +1537,10 @@ class TijeretaManager:
 
         screen.blit(
             shadow,
-            shadow.get_rect(center=(center[0], center[1] + int(side * 0.18))),
+            shadow.get_rect(center=(
+                ground.x + out[0] * int(side * 0.32),
+                ground.y + out[1] * int(side * 0.32),
+            )),
         )
 
         screen.blit(img, img.get_rect(center=center))
@@ -1496,10 +1563,10 @@ class TijeretaManager:
 
             scaled = pygame.transform.scale(src, (side, side))
 
-            img = (
-                scaled if step == 0
-                else pygame.transform.rotate(scaled, -step * 10.0)
-            )
+            # la punta va hacia adelante
+            tilt = HORN_TILT if horn.side > 0 else 180 - HORN_TILT
+
+            img = pygame.transform.rotate(scaled, -step * 10.0 - tilt)
 
             self._rot[key] = img
 
