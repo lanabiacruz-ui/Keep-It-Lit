@@ -65,6 +65,7 @@ from world.elastic import (
 )
 from world.spider import SpiderManager
 from world.tijeretas import TijeretaManager, RAZORWIG_NAME
+from world.reloj_cera import RelojCera
 from ui.debug_quest_menu import DebugQuestMenu
 from world.shop import (
     Shopkeeper, load_catalog, price_table, gel_price_table, SHOP_UNLOCK_WAVES,
@@ -1146,6 +1147,13 @@ class NewGame:
         # (world/tijeretas.py). `caja_mago_pelea` la lee Tumbaldo.
         self.caja_mago_pelea = False
         self.tijeretas = TijeretaManager(self.save_data.get("caja_mago"))
+
+        # mision 11 "El reloj de cera": reloj + 4 velas en la sala central
+        # (world/reloj_cera.py). Aparece al cobrar la mision 10 y se puede
+        # usar al aceptar la 11.
+        self.reloj = RelojCera(self.save_data.get("reloj_cera"))
+        self.reloj.attach(self.collision_map, self.show_message)
+        self.reloj.on_solved = self._reloj_resuelto
 
         self.last_heal = 0.0
 
@@ -4115,6 +4123,36 @@ class NewGame:
 
         self.tijeretas.start(self)
 
+    def start_reloj_cera(self):
+        """Al aceptar la mision 11 (gancho `al_aceptar`): el reloj de cera
+        ya se puede reparar con las velas."""
+
+        self.reloj.activar()
+
+    def _reloj_resuelto(self):
+        """El puzzle del reloj se completo: la mision 11 queda cumplida."""
+
+        book = getattr(self, "quests", None)
+
+        if book is not None:
+            book.complete_event(self, "reloj_cera")
+
+    def _sync_reloj(self):
+        """Cada cuadro: aparece al cobrar la mision 10, se activa si la 11
+        esta en curso y solo existe en el mapa 1."""
+
+        book = self.quests
+
+        if any(q["id"] == "caja_mago" for q in book.quests[:book.index]):
+            self.reloj.aparecer()
+
+        current = book.current()
+
+        if book.active and current is not None and current["id"] == "reloj_cera":
+            self.reloj.activar()
+
+        self.reloj.set_here(self._m1_here())
+
     def _chest_in_reach(self):
 
         # los cofres ya no se abren a golpes: se abren con F estando cerca
@@ -6006,6 +6044,7 @@ class NewGame:
 
             "quests_v2": self.quests.save_data(),
             "caja_mago": self.tijeretas.save_data(),
+            "reloj_cera": self.reloj.save_data(),
             "use_counts": dict(self.use_counts),
             "quests_ostragar": self.quests_ostragar.save_data(),
 
@@ -6312,6 +6351,9 @@ class NewGame:
 
         # mision 10: las Razorwigs desaparecen y la caja vuelve a cerrada
         self.tijeretas.reset_fight(self)
+
+        # el puzzle del reloj se cancela (arranca de nuevo la ronda 1)
+        self.reloj.cancel()
 
         # cuantos enemigos quedaban en la sala donde caiste
         left = None
@@ -7590,6 +7632,13 @@ class NewGame:
 
                     return None
 
+                if (
+                    self._m1_here()
+                    and self.tutorial is None
+                    and self.reloj.interact(self.player.rect)
+                ):
+                    return None
+
                 if self._m1_here() and self.shopkeeper.can_talk(
                     self.player
                 ):
@@ -8351,6 +8400,11 @@ class NewGame:
 
         self.tijeretas.update(dt, self)
 
+        self._sync_reloj()
+        self.reloj.update(
+            dt, self.player.rect if self._m1_here() else None
+        )
+
         self._update_elastic(dt)
 
         self._update_map2_finale(dt)
@@ -9063,6 +9117,14 @@ class NewGame:
         if self._m1_here():
             self.shopkeeper.draw(self.screen, self.camera)
 
+        # reloj de cera y velas: lo que tiene los pies mas arriba que el
+        # jugador va detras
+        if self._m1_here():
+            self.reloj.draw(
+                self.screen, self.camera, self.player.rect.bottom,
+                front=False
+            )
+
         # guerrero y enano: los que estan mas arriba que el jugador van detras
         if self._m1_here():
             for npc in self.npcs:
@@ -9124,6 +9186,11 @@ class NewGame:
                 if npc.y > self.player.rect.bottom:
                     npc.draw(self.screen, self.camera)
 
+            self.reloj.draw(
+                self.screen, self.camera, self.player.rect.bottom,
+                front=True
+            )
+
         if in_map2:
             # velo de agua en las piernas y gotas en el aire
             water.get().draw_front(self.screen, self.camera, self.player)
@@ -9153,6 +9220,7 @@ class NewGame:
 
         if self._m1_here():
             sources.extend(self.placeables.light_sources())
+            sources.extend(self.reloj.light_sources())
 
         # las sombras congeladas dan una luz celeste tenue (world/sombra.py);
         # se dibujan aparte para que no se tiñan del naranja de las demas
@@ -9422,6 +9490,12 @@ class NewGame:
             self.tijeretas.draw_prompt(
                 self.screen, self.camera, self, self.shopkeeper.f_icon
             )
+
+            if self._m1_here() and self.tutorial is None:
+                self.reloj.draw_prompt(
+                    self.screen, self.camera, self.player.rect,
+                    self.shopkeeper.f_icon
+                )
 
             near_chest = self._chest_in_reach()
 

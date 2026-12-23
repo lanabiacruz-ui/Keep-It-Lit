@@ -196,6 +196,14 @@ class CollisionMap:
             blocked = floor_mask.copy()
             blocked.invert()
 
+            # nicho de la caja del mago (derecha de la casita de Tumbaldo):
+            # se abre aca al cargar, asi funciona aunque el PNG de la
+            # mascara sea el viejo (tools/abrir_nicho.py hace lo mismo en
+            # el PNG). Es seguro hacerlo siempre.
+            nicho = pygame.mask.Mask((52, 45), fill=True)
+            floor_mask.draw(nicho, (1086, 460))
+            blocked.erase(nicho, (1086, 460))
+
             self.map1_floor_mask = floor_mask
             self._map1_blocked_mask = blocked
 

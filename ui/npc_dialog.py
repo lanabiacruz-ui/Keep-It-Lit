@@ -72,16 +72,16 @@ NPC_DIALOGS = {
         # lo que dice al hablarle sale de ahi; "intro" y "repeat" quedan como
         # respaldo por si algo falla.
         "intro": [
-            "¡Ah, una cara nueva! Pasa, pasa. Soy Emberbeard. O Emberbird. "
-            "Algo con \"Ember\", seguro.",
+            "Una luz encendida. Hacía tiempo que no veía una por aquí. "
+            "Soy Emberbeard.",
 
-            "Llevo más años aquí que piedras tiene esta cueva, y mis "
-            "rodillas lo saben. ¡Crujen más que la puerta del fondo!",
+            "Llevo más años aquí que piedras tiene esta cueva. Escucha "
+            "con atención: no hay mucho más que saber.",
         ],
         "repeat": [
-            "¡Mi mejor cliente! Bueno, el único. Pero el mejor.",
-            "Hablaba de algo importante... ¿qué era?",
-            "En mis tiempos todo era más oscuro. Y más barato.",
+            "Sigo aquí. Siempre sigo aquí.",
+            "Cuida tu luz. Es lo único que importa.",
+            "Antes todo era más oscuro. No sé si ahora es mejor.",
         ],
         "theme": dict(
             text=(76, 46, 20),

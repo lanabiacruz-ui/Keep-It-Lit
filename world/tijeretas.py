@@ -108,6 +108,20 @@ ROOT = Path(__file__).resolve().parent.parent
 COMBAT_DIR = ROOT / "assets" / "maps" / "combate"
 MAGO_DIR = ROOT / "assets" / "maps" / "mago"
 
+# La caja y el papel estan en assets/maps/hud (la carpeta "mago" no existe en
+# el proyecto: por eso se veia el dibujo provisorio). Se prueba cada carpeta.
+MAGO_DIRS = (ROOT / "assets" / "maps" / "hud", MAGO_DIR)
+
+
+def _mago_path(name):
+
+    for folder in MAGO_DIRS:
+
+        if (folder / name).exists():
+            return folder / name
+
+    return MAGO_DIR / name
+
 FRAME = 64                   # lado de un cuadro de la criatura (png)
 WALK_FRAMES = 6
 SHOOT_FRAMES = 4
@@ -365,7 +379,7 @@ def _horn_img(side):
 def _caja_img(opened):
 
     return _single(
-        MAGO_DIR / (
+        _mago_path(
             "caja_mago_abierta.png" if opened else "caja_mago_cerrada.png"
         ),
         lambda: _fb_caja(opened),
@@ -374,7 +388,7 @@ def _caja_img(opened):
 
 def _papel_img():
 
-    return _single(MAGO_DIR / "papel_mago.png", _fb_papel)
+    return _single(_mago_path("papel_mago.png"), _fb_papel)
 
 
 # =========================================================================

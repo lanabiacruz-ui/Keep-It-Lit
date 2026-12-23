@@ -34,9 +34,13 @@ import pygame
 from core.audio_manager import audio
 
 
-ASSET_DIR = (
-    Path(__file__).resolve().parent.parent / "assets" / "maps" / "mago"
-)
+_MAPS = Path(__file__).resolve().parent.parent / "assets" / "maps"
+
+# Los dibujos del reloj, las velas y el papel estan en assets/maps/hud
+# (antes se buscaban en assets/maps/mago, que no existe: por eso no se veia
+# nada y no se podia empezar el puzzle). Se prueba cada carpeta en orden.
+ASSET_DIRS = (_MAPS / "hud", _MAPS / "mago")
+ASSET_DIR = ASSET_DIRS[0]
 
 # ----------------------------------------------------------------------
 # DONDE ESTA TODO (coordenadas del mundo; marcadas por vos en el mapa)
@@ -99,7 +103,15 @@ STATES = ("oculto", "parado", "reparado")
 
 
 def _load(name):
-    return pygame.image.load(str(ASSET_DIR / name)).convert_alpha()
+
+    for folder in ASSET_DIRS:
+
+        path = folder / name
+
+        if path.exists():
+            return pygame.image.load(str(path)).convert_alpha()
+
+    raise FileNotFoundError(name)
 
 
 def _split(sheet, frames):
@@ -108,6 +120,62 @@ def _split(sheet, frames):
         sheet.subsurface(pygame.Rect(i * w, 0, w, sheet.get_height()))
         for i in range(frames)
     ]
+
+
+_CANDLE_COLORS = {
+    "rosa": (240, 130, 190),
+    "azul": (90, 140, 240),
+    "amarillo": (245, 215, 90),
+    "celeste": (120, 220, 240),
+}
+
+
+def _fallback_sources():
+    """Dibujos simples por si faltan los png: el puzzle se ve y se puede
+    jugar igual (reloj gris, velas de color, llama y humo)."""
+
+    clock = pygame.Surface((32, 48), pygame.SRCALPHA)
+    pygame.draw.rect(clock, (214, 196, 160), (2, 2, 28, 44), border_radius=6)
+    pygame.draw.circle(clock, (245, 238, 220), (16, 18), 11)
+    pygame.draw.line(clock, (60, 50, 40), (16, 18), (16, 11), 2)
+    pygame.draw.line(clock, (60, 50, 40), (16, 18), (21, 18), 2)
+
+    run = []
+
+    for k in range(3):
+
+        f = clock.copy()
+        pygame.draw.line(
+            f, (200, 60, 50), (16, 18), (16 + (k - 1) * 5, 10), 2
+        )
+        run.append(f)
+
+    candles = {}
+
+    for name, _pos in CANDLES:
+
+        body = _CANDLE_COLORS.get(name, (230, 230, 230))
+        frames = []
+
+        for k in range(4):
+
+            f = pygame.Surface((8, 16), pygame.SRCALPHA)
+            pygame.draw.rect(f, body, (2, 7, 4, 9))
+
+            if k in (1, 2):
+                pygame.draw.ellipse(f, (255, 190, 70), (2, 1 + k % 2, 4, 6))
+
+            elif k == 3:
+                pygame.draw.ellipse(f, (120, 120, 120), (1, 0, 6, 6))
+
+            frames.append(f)
+
+        candles[name] = frames
+
+    page = pygame.Surface((8, 8), pygame.SRCALPHA)
+    page.fill((240, 232, 205))
+
+    return {"stopped": clock, "run": run, "page": page, "candles": candles}
 
 
 class RelojCera:
@@ -130,6 +198,9 @@ class RelojCera:
         self._cmap = None
         self._msg = None
         self._block_added = False
+
+        # el reloj solo existe en el mapa 1: en el mapa 2 no bloquea nada
+        self.here = True
 
         self._t = 0.0
         self._rng = random.Random()
@@ -177,18 +248,41 @@ class RelojCera:
             return
 
         obstacles = self._cmap.obstacles
+        present = self.visible and self.here
 
-        if self.visible and not self._block_added:
+        if present and not self._block_added:
 
             obstacles.append(CLOCK_BLOCK)
             self._block_added = True
 
-        elif not self.visible and self._block_added:
+        elif not present and self._block_added:
 
             if CLOCK_BLOCK in obstacles:
                 obstacles.remove(CLOCK_BLOCK)
 
             self._block_added = False
+
+    def set_here(self, here):
+        """El juego avisa si el jugador esta en el mapa 1 (donde esta el
+        reloj). Al irse, el bloque deja de existir y el puzzle se cancela."""
+
+        here = bool(here)
+
+        if here == self.here:
+            return
+
+        self.here = here
+
+        if not here:
+            self._reset_puzzle()
+
+        self._sync_block()
+
+    def cancel(self):
+        """Corta el puzzle en curso (al morir, por ejemplo)."""
+
+        if self.state == "parado":
+            self._reset_puzzle()
 
     def _say(self, text):
 
@@ -563,8 +657,8 @@ class RelojCera:
 
         except (pygame.error, FileNotFoundError) as error:
 
-            print(f"[reloj_cera] faltan dibujos en {ASSET_DIR}: {error}")
-            self._src = None
+            print(f"[reloj_cera] faltan dibujos en {ASSET_DIRS}: {error}")
+            self._src = _fallback_sources()
 
     def _prepare(self, zoom):
 

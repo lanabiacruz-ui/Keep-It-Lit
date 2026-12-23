@@ -1,7 +1,7 @@
 """Misiones de los NPCs de la sala central del mapa 1: Tumbaldo (el viejo
 enano, 14 misiones) y Ostragar (el guardián, 10 misiones dificiles).
 
-Tumbaldo da 14 misiones, una a la vez, en orden (por ahora estan las 10
+Tumbaldo da 14 misiones, una a la vez, en orden (por ahora estan las 11
 primeras). Cuando la cumples, vuelves a
 hablarle, te paga y te ofrece la siguiente. Todo el progreso se guarda en la
 partida (clave "quests").
@@ -107,31 +107,30 @@ LORE = [
 # --- lo primero que dice la primera vez que le hablas (despues de esto
 # --- viene LORE y la primera mision en la misma charla)
 INTRO = [
-    "¡OHHH! ¡Mira, alguien con la luz encendida por aquí! Pasa, pasa. Soy "
-    "Tumbaldo, o Tumbado, algo con \"Tum\". Soy de cera, como Ostragar, "
-    "Escupin y todos aquí. Somos Céreos.",
+    "Una luz encendida. Hacía tiempo que no veía una por aquí. Soy "
+    "Tumbaldo. Soy de cera, igual que Ostragar, Escupín y todos los "
+    "demás: somos Céreos.",
 
-    "Veo que entendiste rápido que sin luz morimos. Yo no llevo ninguna: "
-    "con mucho tiempo aprendí a generar mi propia luz con el aura. "
-    "Ostragar, en cambio, sí tiene un foco.",
+    "Entendiste rápido que sin luz se muere. Yo no llevo ninguna: con "
+    "los años aprendí a generar la mía con el aura. Ostragar, en cambio, "
+    "sí tiene un foco.",
 ]
 
 # --- cuando ya no quedan misiones: charla suelta, una por vez
 FINAL_CHAT = [
-    "¡Mi mejor ayudante! Cuando sea famoso te haré una estatua. "
-    "Pequeña. Y de madera. Pero con cariño.",
+    "Ya no me quedan encargos. Gracias por lo que hiciste. No es algo "
+    "que diga a menudo.",
 
-    "Ya no me quedan encargos. Me quedan rodillas crujientes y muchas "
-    "historias. Cuando vuelvas, te cuento alguna.",
+    "Quien lleva tanto tiempo aquí aprende a distinguir quién aguanta y "
+    "quién no. Tú aguantas.",
 
-    "¿Sabes? Al principio pensé \"qué mocoso\". Ahora pienso \"qué mocoso "
-    "tan útil\". Es un cumplido. De los míos.",
+    "Si bajas a la cueva grande, no confíes en lo que oigas en la "
+    "oscuridad. Casi nunca es el viento.",
 
-    "Si algún día te pierdes, busca el crujido más fuerte de la cueva. "
-    "Ese soy yo. O la puerta del fondo. Casi siempre soy yo.",
+    "Cuida tu luz. Es lo único que nos mantiene en pie a todos.",
 
-    "Cuida tu luz, campeón. En mis tiempos todo era más oscuro. Y más "
-    "barato. Y yo tenía rodillas. Qué tiempos.",
+    "Antes este lugar tenía música. Ahora solo crujen las puertas. Que no "
+    "se apague tu llama: es lo único que pido.",
 ]
 
 
@@ -314,25 +313,22 @@ QUESTS = [
         "monedas": 150,
         "sombras": 2,
         "oferta": [
-            "Soy viejo, pero no tonto: no pruebo nada que no haya probado "
-            "otro. Usa 1 madera, 1 cera y 1 aceite, y dime qué tal.",
+            "Necesito saber si lo que se vende aquí sirve. Usa una madera, "
+            "una cera y un aceite, y cuéntame qué tal.",
 
-            "Se usan con click derecho. Si explotan, no fue idea mía. "
-            "Casi nunca explotan.",
+            "Se usan con click derecho. Si algo sale mal, no es "
+            "responsabilidad mía.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} cosas probadas. Madera, cera y "
-            "aceite: una de cada una. Mis rodillas esperan.",
+            "Llevas {tengo} de {total} cosas probadas: una madera, una cera "
+            "y un aceite.",
 
-            "Faltan {falta}. ¡Usarlas, no coleccionarlas! Eso es de "
-            "gente con tiempo.",
+            "Faltan {falta}. Hay que usarlas, no guardarlas.",
         ],
         "gracias": [
-            "¡Probado y aprobado! O reprobado, no me acuerdo qué quería "
-            "decir yo. Toma tu paga.",
+            "Bien. Con eso me basta. Aquí tienes tu paga.",
 
-            "Y dos Skuggas, que nunca vienen mal. Bueno, a veces vienen "
-            "mal. Pero igual.",
+            "Y dos Skuggas. Te harán falta.",
         ],
     },
 
@@ -346,25 +342,23 @@ QUESTS = [
         "items": {"mapa": 1},
         "sombras": 2,
         "oferta": [
-            "Me perdí. Otra vez. Visita la tienda, la sala de cofres y "
-            "Orkun, y así sabrás por dónde ir sin mí.",
+            "Hay tres lugares que deberías conocer: la tienda, la sala de "
+            "cofres y Orkun. Recórrelos.",
 
-            "Cuando vuelvas te doy un mapa. Lo dibujé yo. Bueno, lo "
-            "encontré. Igual funciona.",
+            "Cuando vuelvas te daré un mapa. No lo dibujé yo; lo encontré "
+            "hace tiempo. Aun así sirve.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} lugares. Tienda, sala de cofres y "
-            "Orkun. Los tres, no los favoritos.",
+            "Llevas {tengo} de {total} lugares: la tienda, la sala de "
+            "cofres y Orkun.",
 
-            "Aún faltan {falta}. Camina, que las piernas no se gastan. "
-            "Las mías sí, pero las tuyas no.",
+            "Faltan {falta}. Camina. Este lugar no se entiende desde un "
+            "rincón.",
         ],
         "gracias": [
-            "¡Conoces todo el lugar! Ahora ya no necesitas a este pobre "
-            "viejo. Qué triste. Toma tu mapa.",
+            "Ya conoces el lugar. Aquí tienes el mapa.",
 
-            "Mantén click derecho para verlo. Y si te pierdes igual, "
-            "no me lo cuentes.",
+            "Mantén click derecho para verlo.",
         ],
     },
 
@@ -378,25 +372,23 @@ QUESTS = [
         "items": {"cera": 2},
         "sombras": 2,
         "oferta": [
-            "Ese fósforo da más pena que luz. Compra la vela en la "
+            "Ese fósforo es poco más que una chispa. Compra la vela en la "
             "tienda y llévala equipada.",
 
-            "Una luz de verdad se nota. Se nota tanto que hasta yo la "
-            "veo. Y eso que veo poco.",
+            "Aquí abajo, una luz de verdad es la diferencia entre ver y no "
+            "ver.",
         ],
         "recordatorio": [
-            "No veo la vela por ningún lado. Se compra en la tienda y "
-            "se equipa sola al agarrarla.",
+            "No veo la vela. Se compra en la tienda y se equipa al "
+            "agarrarla.",
 
-            "Con el fósforo no vas a ninguna parte. Bueno, a ninguna "
-            "parte con luz.",
+            "Con el fósforo no llegarás lejos.",
         ],
         "gracias": [
-            "¡Ahora sí! Qué luz tan bonita. Casi tanto como la mía, que "
-            "es de aura.",
+            "Ahora sí. Esa llama es otra cosa.",
 
-            "Toma, un par de ceras para tu vela. Y tus monedas. Y tus "
-            "Skuggas. Soy un viejo generoso.",
+            "Toma un par de ceras para tu vela, tus monedas y tus Skuggas. "
+            "Te las ganaste.",
         ],
     },
 
@@ -409,24 +401,23 @@ QUESTS = [
         "items": {"hongo_amarillo": 1},
         "sombras": 2,
         "oferta": [
-            "Tengo una carta urgentísima para Ostragar. Está a cinco "
-            "pasos, pero mis rodillas dicen que son cinco kilómetros.",
+            "Tengo una carta para Ostragar. Es importante, y yo ya no estoy "
+            "para ir hasta allá.",
 
-            "Llévasela y vuelve con su respuesta. No la leas. Bueno, "
-            "léela, pero no me cuentes qué dice.",
+            "Llévasela y vuelve con su respuesta. Lo que diga la carta no "
+            "es asunto tuyo.",
         ],
         "recordatorio": [
-            "¿Ya le diste la carta a Ostragar? Está a cinco pasos. "
-            "Cuéntalos si quieres.",
+            "¿Le diste la carta a Ostragar? Está a pocos pasos.",
 
-            "Sin su respuesta no sé si gané o perdí. Ve, ve.",
+            "Necesito su respuesta. Ve.",
         ],
         "gracias": [
-            "¿Eso dijo? Típico de Ostragar. Es un guardián, no un "
-            "poeta.",
+            "¿Eso dijo? Propio de él. Es un guardián, no sabe decir las "
+            "cosas de otra forma.",
 
-            "Toma tu premio: un hongo amarillo, monedas y dos Skuggas. "
-            "El hongo, mejor no lo huelas.",
+            "Aquí tienes tu premio: un hongo amarillo, monedas y dos "
+            "Skuggas. Del hongo, mejor no preguntes.",
         ],
     },
 
@@ -440,24 +431,21 @@ QUESTS = [
         "items": {"resina": 2},
         "sombras": 2,
         "oferta": [
-            "Dicen que los slimes son buena compañía. Yo prefiero la "
-            "soledad. Derrota a 5 y te pago.",
+            "Los slimes se han multiplicado cerca de la entrada. Derrota a "
+            "5 y te pago.",
 
-            "Son pegajosos, saltarines y no pagan impuestos. "
-            "Imperdonable.",
+            "Son pegajosos, rebotan y no dejan de aparecer. Ve con cuidado.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} slimes. Faltan {falta}. Ve con "
-            "cuidado: rebotan.",
+            "Llevas {tengo} de {total} slimes. Faltan {falta}. Cuidado: "
+            "rebotan.",
 
-            "Cada slime menos es una siesta más tranquila para mí.",
+            "Cada uno que cae es un problema menos.",
         ],
         "gracias": [
-            "¡Silencio al fin! Se oye una mosca. O un slime que quedó. "
-            "Mejor no averiguar.",
+            "Por fin silencio. Era hora.",
 
-            "Toma tus monedas, dos resinas y dos Skuggas. No gastes todo "
-            "en dulces.",
+            "Toma tus monedas, dos resinas y dos Skuggas.",
         ],
     },
 
@@ -475,22 +463,20 @@ QUESTS = [
             "Todavía no. Aprende primero a moverte por aquí y vuelve después.",
         ],
         "oferta": [
-            "Tengo 100 monedas que no sirven de nada guardadas. Dame 100, gana "
-            "2 oleadas en una zona de combate y vuelve. Te devuelvo 400.",
+            "Tengo una propuesta. Dame 100 monedas, gana 2 oleadas en una "
+            "zona de combate y vuelve. Te devuelvo 400.",
 
-            "No es un robo, es una inversión. Si mueres en el intento, las "
-            "monedas no vuelven. Así funcionan las inversiones.",
+            "Es una inversión, no un regalo. Si mueres en el intento, las "
+            "monedas no vuelven.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} oleadas. Mis 100 monedas están esperando "
-            "su turno.",
+            "Llevas {tengo} de {total} oleadas. Mis 100 monedas siguen "
+            "esperando.",
 
-            "Faltan {falta} oleadas. El dinero no se multiplica sentado en una "
-            "silla.",
+            "Faltan {falta} oleadas. El dinero no se multiplica solo.",
         ],
         "gracias": [
-            "¡Ahí están! Te devuelvo 400, tal como dije. Ya ves que este viejo "
-            "sabe invertir.",
+            "Aquí están: 400, como acordamos. Cumplo mis tratos.",
         ],
     },
 
@@ -507,25 +493,25 @@ QUESTS = [
             "Todavía no tengo nada que mudar. Ocúpate primero de lo básico.",
         ],
         "oferta": [
-            "Me mudo. Llena una bolsa con 30 objetos y déjamela. Lo que hay "
-            "adentro se muda conmigo.",
+            "Me mudo. Llena una bolsa con 30 objetos y déjamela. Lo que "
+            "haya adentro se viene conmigo.",
 
-            "Cuenta bien: 30 objetos entre todas sus casillas. No me gustan "
-            "los papeles a medias.",
+            "Cuenta bien: 30 objetos entre todas sus casillas. No acepto "
+            "cuentas a medias.",
         ],
         "recordatorio": [
-            "La bolsa tiene {tengo} de {total} objetos. Así no me alcanza para "
+            "La bolsa tiene {tengo} de {total} objetos. Así no puedo "
             "mudarme.",
 
             "Faltan {falta} objetos. Recuerda: lo que sueltas con Q va a la "
             "bolsa si estás a su lado.",
         ],
         "gracias": [
-            "Perfecto, ya tengo casa nueva. Te doy un faro, de los que alumbran "
-            "de verdad.",
+            "Perfecto. Ya tengo con qué empezar de nuevo. Te doy un faro, "
+            "de los que alumbran de verdad.",
 
-            "Toma tus 600 monedas y las dos Skuggas. La bolsa se queda conmigo, "
-            "y lo de adentro también.",
+            "Toma tus 600 monedas y las dos Skuggas. La bolsa se queda "
+            "conmigo, y lo de adentro también.",
         ],
     },
 
@@ -543,20 +529,19 @@ QUESTS = [
             "Antes abre un cofre. Después hablamos de manos firmes.",
         ],
         "oferta": [
-            "Mis manos ya no son las de antes. Abre 7 cofres seguidos sin "
+            "Mi pulso ya no es el de antes. Abre 7 cofres seguidos sin "
             "fallar el minijuego y te doy 700 monedas y 3 ganzúas.",
 
-            "Un fallo y se corta la racha. Así de cruel es el oficio.",
+            "Un fallo y se corta la racha. Así es este oficio.",
         ],
         "recordatorio": [
-            "Llevas {tengo} de {total} cofres seguidos. Respira antes de cada "
-            "golpe.",
+            "Llevas {tengo} de {total} cofres seguidos. Respira antes de "
+            "cada golpe.",
 
-            "Faltan {falta}. Si fallas, empiezas de cero, y no tengo paciencia "
-            "para repetir.",
+            "Faltan {falta}. Si fallas, empiezas de cero.",
         ],
         "gracias": [
-            "Manos firmes, sí señor. Toma tus 700 monedas, tus 3 ganzúas y dos "
+            "Pulso firme. Toma tus 700 monedas, tus 3 ganzúas y dos "
             "Skuggas.",
         ],
     },
@@ -576,12 +561,12 @@ QUESTS = [
             "Cenizo todavía no ha notado que perdió algo. Vuelve más tarde.",
         ],
         "oferta": [
-            "Cenizo vino a verme con cara de fantasma preocupado. Que lo es. "
-            "Perdió su farol y no recuerda dónde.",
+            "Cenizo vino a verme, inquieto. Perdió su farol y no recuerda "
+            "dónde.",
 
-            "Orkun y Stonun no los pisa ni muerto: dice que ahí su luz se "
-            "apagaría sola. Tiene que estar en algún rincón del resto del "
-            "lugar. Búscalo y tráemelo.",
+            "No pisa Orkun ni Stonun: dice que allí su luz se apagaría "
+            "sola. Tiene que estar en algún rincón del resto del lugar. "
+            "Búscalo y tráemelo.",
         ],
         "recordatorio": [
             "¿Y el farol de Cenizo? Todavía nada. {pista}",
@@ -593,11 +578,11 @@ QUESTS = [
             "{pista}"
         ),
         "gracias": [
-            "¡Ese es! El farol de Cenizo. Se pondrá contento. O tan contento "
-            "como puede estar un fantasma.",
+            "Es ese. El farol de Cenizo. Se alegrará, dentro de lo que un "
+            "fantasma puede alegrarse.",
 
-            "Toma tus 800 monedas, un hongo amarillo y dos Skuggas. El hongo "
-            "es rarísimo: no lo gastes en tonterías.",
+            "Toma tus 800 monedas, un hongo amarillo y dos Skuggas. El "
+            "hongo es raro: no lo gastes sin pensar.",
         ],
     },
 
@@ -613,40 +598,72 @@ QUESTS = [
         "items": {"pocion_ascua": 1},
         "sombras": 2,
         "espera": [
-            "Esto necesita fuego de verdad. Vuelve cuando hayas ganado la "
+            "Esto requiere fuego de verdad. Vuelve cuando hayas ganado la "
             "oleada 7 de Orkun y tengas la antorcha.",
         ],
         "oferta": [
-            "Me regalaron una caja. Con una nota que decía «no la abras». "
-            "Desde entonces la miro. Hace semanas que la miro. A veces ella "
-            "me mira a mí.",
+            "Me enviaron una caja con una nota: «no la abras». Llevo "
+            "semanas mirándola. A veces creo que ella me mira a mí.",
 
-            "Hoy no aguanto más. Pero si la abro yo y explota, ¿quién te va "
-            "a dar misiones? Nadie. Por eso la vas a abrir tú.",
+            "No quiero ser yo quien la abra. Si algo sale mal, ya no habría "
+            "quien diera las misiones. Por eso lo harás tú.",
 
-            "Está en el nicho, a la derecha de mi casita. Y trae la "
-            "antorcha: no sé qué hay adentro, pero si tiene patas, quiero "
-            "que le dispares.",
+            "Está en el nicho, a la derecha de mi casa. Lleva la antorcha: "
+            "no sé qué hay dentro, pero si tiene patas, dispárale.",
         ],
         "recordatorio": [
-            "La caja está en el nicho, a la derecha de mi casita. Ábrela. Yo "
-            "me quedo aquí. Muy lejos. Muy tranquilo.",
+            "La caja está en el nicho, a la derecha de mi casa. Ábrela. Yo "
+            "me quedo aquí, a distancia.",
 
-            "¿Todavía no la abriste? Cobarde. Bueno, yo tampoco. Por eso "
-            "te la dejé a ti.",
+            "¿Aún no la abriste? Lo entiendo. Yo tampoco me atreví.",
         ],
         "recordatorio_si": [
-            ("caja_mago_pelea", ["¡Dispárales con la antorcha!"]),
+            ("caja_mago_pelea", ["Dispárales con la antorcha."]),
         ],
         "gracias": [
-            "¿Eran escarabajos? ¿Con tijeras? Sabía que esa caja traía "
-            "problemas. Bueno, no lo sabía, pero lo sospechaba.",
+            "¿Insectos con tijeras? Sabía que esa caja traía problemas.",
 
-            "Quedó un papel dentro de la caja. No lo toqué. Bueno, lo toqué "
-            "con la mirada. Ve a recogerlo, y no me cuentes qué dice.",
+            "Dentro quedó un papel. No lo toqué. Ve a recogerlo, y no me "
+            "cuentes lo que dice.",
 
-            "Toma tus 900 monedas, una poción de ascua y dos Skuggas. Y "
-            "gracias. Lo digo en serio, que no suelo.",
+            "Toma tus 900 monedas, una poción de ascua y dos Skuggas. "
+            "Gracias. Lo digo en serio.",
+        ],
+    },
+
+    {
+        "id": "reloj_cera",
+        "titulo": "El reloj de cera",
+        "tipo": "evento",
+        "evento": "reloj_cera",
+        "cantidad": 1,
+        "requiere": {"mision": "caja_mago"},
+        "al_aceptar": "start_reloj_cera",
+        "monedas": 1000,
+        "sombras": 2,
+        "oferta": [
+            "¿Viste el reloj de cera que apareció en la sala? Los insectos "
+            "de la caja se comieron su cera y se detuvo. Lo rodean cuatro "
+            "velas de colores.",
+
+            "Se arregla con memoria: el reloj enciende las velas en un "
+            "orden y tú las enciendes igual, acercándote a cada una y "
+            "usando la tecla de uso. Son tres rondas, cada una más larga.",
+
+            "Si te equivocas, las velas echan humo y se repite el mismo "
+            "orden. Sin castigo. Pero no te alejes del reloj, o empiezas de "
+            "nuevo.",
+        ],
+        "recordatorio": [
+            "El reloj está en el centro de la sala. Acércate y úsalo para "
+            "empezar. Tres rondas, cuatro velas.",
+        ],
+        "gracias": [
+            "Vuelve a sonar. Hacía mucho que no oía ese tic-tac. Y mira: "
+            "del reloj salieron unas hojas volando.",
+
+            "Toma tus 1000 monedas y dos Skuggas. Las hojas no las toques "
+            "todavía: déjame verlas con calma.",
         ],
     },
 
