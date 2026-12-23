@@ -1047,8 +1047,8 @@ class TijeretaManager:
         return {"caja": caja, "papel": self.papel}
 
     def _sync(self, game):
-        """Partidas viejas / sin datos: si la mision esta en curso y no
-        se cumplio, la caja tiene que estar puesta."""
+        """La caja esta en el nicho desde el principio del juego (cerrada;
+        abierta si la mision ya se hizo y no habia datos guardados)."""
 
         if self._synced:
             return
@@ -1061,15 +1061,25 @@ class TijeretaManager:
             return
 
         book = _book(game)
+
+        done = book is not None and any(
+            q["id"] == "caja_mago" for q in book.quests[:book.index]
+        )
+
+        self.caja = CAJA_ABIERTA if done else CAJA_CERRADA
+
+    def _mission_active(self, game):
+        """True si la mision de la caja esta en curso y sin cumplir."""
+
+        book = _book(game)
         quest = book.current() if book is not None else None
 
-        if (
+        return (
             quest is not None
             and quest.get("id") == "caja_mago"
             and book.active
             and not book.event_done
-        ):
-            self.caja = CAJA_CERRADA
+        )
 
     def start(self, game):
         """Al aceptar la mision (game.start_caja_mago)."""
@@ -1117,6 +1127,13 @@ class TijeretaManager:
             or not self._near_caja(game)
         ):
             return False
+
+        # se ve desde el principio, pero solo se abre con la mision aceptada
+        if not self._mission_active(game):
+
+            game.show_message("La caja está cerrada")
+
+            return True
 
         if REQUIRE_TORCH and not game._fire_available():
 
@@ -1338,6 +1355,8 @@ class TijeretaManager:
         return out
 
     def draw(self, screen, camera, game):
+
+        self._sync(game)
 
         if not self._here(game):
             return

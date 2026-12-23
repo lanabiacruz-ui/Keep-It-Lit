@@ -72,11 +72,12 @@ def main():
     near = fake_player((943, 520))
 
     print("1) antes de la mision 10")
-    check(not reloj.visible, "el reloj esta oculto")
-    check(cmap.obstacles == [], "no bloquea el paso")
-    check(reloj.interact(near) is False, "la tecla de uso no hace nada")
+    check(reloj.visible and reloj.state == "parado", "el reloj esta desde el inicio")
+    check(rc.CLOCK_BLOCK in cmap.obstacles, "bloquea el paso")
+    check(reloj.interact(near) is True and messages[-1] == rc.MSG_PARADO,
+          "solo dice que esta parado")
 
-    print("2) mision 10 completa: aparece parado")
+    print("2) mision 10 completa: sigue parado")
     reloj.aparecer()
     check(reloj.visible and reloj.state == "parado", "aparece parado")
     check(rc.CLOCK_BLOCK in cmap.obstacles, "ahora bloquea el paso")
@@ -139,9 +140,9 @@ def main():
     check(r3.state == "reparado" and r3.paginas_sueltas, "carga reparado")
     check(r3._solved_called, "no vuelve a cobrar la mision al cargar")
     r4 = rc.RelojCera({"estado": "inventado", "activo": "x"})
-    check(r4.state == "oculto", "un save raro no rompe nada")
+    check(r4.state == "parado", "un save raro no rompe nada")
     r5 = rc.RelojCera(None)
-    check(r5.state == "oculto" and not r5.activo, "save viejo (sin campo) -> oculto")
+    check(r5.state == "parado" and not r5.activo, "save viejo (sin campo) -> parado")
 
     print("8) dibujo en varias escalas de camara")
     from world.camera import Camera

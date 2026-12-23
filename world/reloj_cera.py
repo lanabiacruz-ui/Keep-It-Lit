@@ -47,19 +47,19 @@ ASSET_DIR = ASSET_DIRS[0]
 # ----------------------------------------------------------------------
 
 CLOCK_CENTER = (943, 496)      # el punto rojo
-CLOCK_SIZE = (16, 24)          # tamano del dibujo en el mundo
+CLOCK_SIZE = (28, 42)          # tamano del dibujo en el mundo
 # lo que bloquea el paso: solo la base del reloj (los pies)
-CLOCK_BLOCK = pygame.Rect(936, 500, 14, 8)
+CLOCK_BLOCK = pygame.Rect(931, 506, 24, 11)
 
 # nombre del color -> centro de la vela. Hasta 4 velas; el orden de esta
 # lista es el orden de los numeros de la secuencia (0, 1, 2, 3).
 CANDLES = (
-    ("rosa",     (928, 480)),
-    ("azul",     (959, 477)),
-    ("amarillo", (928, 512)),
-    ("celeste",  (956, 513)),
+    ("rosa",     (917, 478)),
+    ("azul",     (969, 478)),
+    ("amarillo", (917, 518)),
+    ("celeste",  (969, 518)),
 )
-CANDLE_SIZE = (6, 12)
+CANDLE_SIZE = (10, 20)
 
 # ----------------------------------------------------------------------
 # REGLAS DEL PUZZLE
@@ -73,8 +73,8 @@ ERROR_TIME = 1.5               # humo + pausa tras equivocarse
 ROUND_OK_TIME = 0.9            # todas encendidas al acertar una ronda
 END_TIME = 1.2                 # pausa tras la ultima ronda, antes de arrancar
 
-CLOCK_REACH = 26               # distancia (mundo) para hablarle al reloj
-CANDLE_REACH = 12              # distancia al centro de la vela para prenderla
+CLOCK_REACH = 34               # distancia (mundo) para hablarle al reloj
+CANDLE_REACH = 16              # distancia al centro de la vela para prenderla
 CANCEL_DIST = 90               # si te alejas mas que esto, se cancela
 
 # sonido de cada vela (nombres de core/audio_manager.py)
@@ -184,8 +184,10 @@ class RelojCera:
 
         data = data if isinstance(data, dict) else {}
 
-        estado = data.get("estado", "oculto")
-        self.state = estado if estado in STATES else "oculto"
+        # el reloj esta desde el principio del juego (parado); las partidas
+        # viejas guardadas como "oculto" tambien lo muestran
+        estado = data.get("estado", "parado")
+        self.state = estado if estado in ("parado", "reparado") else "parado"
 
         # la mision 11 fue aceptada (el reloj se puede usar)
         self.activo = bool(data.get("activo", False))
@@ -633,7 +635,7 @@ class RelojCera:
 
         if self.state == "reparado":
 
-            out.append((CLOCK_CENTER[0], CLOCK_CENTER[1] - 9, CLOCK_LIGHT * flick))
+            out.append((CLOCK_CENTER[0], CLOCK_CENTER[1] - 16, CLOCK_LIGHT * flick))
 
         return out
 

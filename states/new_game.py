@@ -109,7 +109,7 @@ from ui.Zone_banner import ZoneBanner
 from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
 from ui.npc_dialog import NPCDialog, NPC_DIALOGS
-from world.npcs import make_npcs
+from world.npcs import make_npcs, NPC_SPOTS
 from world.quests import (
     QuestBook, NPC_KEY as QUEST_NPC, OSTRAGAR_KEY, MAP2_TITLE,
     make_ostragar_book, OSTRAGAR_CARTA_REPLY, CENIZO_FAROL_GRACIAS,
@@ -4691,7 +4691,25 @@ class NewGame:
 
         shadow_ids = {id(s) for s in getattr(self, "_shadow_src", ())}
 
+        guard_ids = {id(s) for s in getattr(self, "_guard_src", ())}
+
         for i, src in enumerate(sources):
+
+            if id(src) in guard_ids:
+
+                # Ostragar: dorado casi blanco, intenso y con un latido lento
+                wx, wy, radius = src
+                beat = 0.05 * math.sin(t * 2.2)
+
+                self.light.add_glow(
+                    self.screen, self.camera, wx, wy,
+                    radius, (255, 196, 96), 0.5 + beat
+                )
+                self.light.add_glow(
+                    self.screen, self.camera, wx, wy,
+                    radius * 0.45, (255, 226, 160), 0.35 + beat
+                )
+                continue
 
             if id(src) in shadow_ids:
                 continue
@@ -8386,9 +8404,32 @@ class NewGame:
             # ...y los slimes tampoco los atraviesan (el viejo camina)
             self.collision_map.npc_blockers = solids
 
+            # la luz de Ostragar es siempre claramente mas grande que la tuya
+            mine = self._light_radius() if self.has_match else 0
+
+            for npc in self.npcs:
+                if npc.key == OSTRAGAR_KEY:
+                    npc.light = max(
+                        NPC_SPOTS["guerrero"]["light"], mine * 1.15
+                    )
+
+            # los slimes no se acercan a la luz de Ostragar (el radio de la
+            # luz esta en pixeles de pantalla: se pasa a mundo con el zoom)
+            zoom = max(0.05, float(self.camera.zoom))
+
+            self.collision_map.fear_zones = [
+                (src[0], src[1], src[2] / zoom)
+                for src in (
+                    npc.light_source(zoom) for npc in self.npcs
+                    if npc.key == OSTRAGAR_KEY
+                )
+                if src is not None
+            ]
+
         else:
             set_item_solids([])
             self.collision_map.npc_blockers = []
+            self.collision_map.fear_zones = []
 
         # el Farolero tambien es solido mientras dura la escena del rescate
         if self.map2_rescue is not None:
@@ -9278,6 +9319,7 @@ class NewGame:
             sources.extend(self.placeables.light_sources())
             sources.extend(self.reloj.light_sources())
 
+
         # las sombras congeladas dan una luz celeste tenue (world/sombra.py);
         # se dibujan aparte para que no se tiñan del naranja de las demas
         self._shadow_src = []
@@ -9291,6 +9333,8 @@ class NewGame:
                 sources.append(src)
 
         # el viejo y el encapuchado alumbran (world/npcs.py: "light")
+        self._guard_src = []
+
         if self._m1_here():
 
             for npc in self.npcs:
@@ -9299,6 +9343,9 @@ class NewGame:
 
                 if src is not None:
                     sources.append(src)
+
+                    if npc.key == OSTRAGAR_KEY:
+                        self._guard_src.append(src)
 
         if self.has_match:
 

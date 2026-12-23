@@ -2,17 +2,17 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-22T23:39:20",
+    "last_played": "2026-12-23T00:06:06",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1021,
-    "y": 520,
-    "coins": 83214,
+    "x": 940,
+    "y": 519,
+    "coins": 84124,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
     "light": "antorcha",
-    "vida": 0.7505536666666678,
+    "vida": 0.4566265066666267,
     "escudo": 0.0,
     "inventory": [
         null,
@@ -20,10 +20,7 @@
             "cera",
             3
         ],
-        [
-            "gelea",
-            10
-        ],
+        null,
         [
             "hongo_azul",
             13
@@ -32,18 +29,21 @@
             "pocion_invisibilidad",
             1
         ],
-        null
+        [
+            "pocion_ascua",
+            1
+        ]
     ],
     "collected": [
-        "moneda_sala_central#0",
-        "moneda_pasillo_tienda#1",
-        "moneda_pasillo_cabana#1",
-        "cera_02#0",
-        "madera_08#0",
         "madera_10#0",
-        "moneda_pasillo_der#0",
-        "moneda_pasillo_tienda#0",
         "moneda_sala_central#1",
+        "moneda_sala_central#0",
+        "madera_08#0",
+        "cera_02#0",
+        "moneda_pasillo_tienda#0",
+        "moneda_pasillo_cabana#1",
+        "moneda_pasillo_der#0",
+        "moneda_pasillo_tienda#1",
         "moneda_pasillo_cabana#0"
     ],
     "item_seed": 757481128,
@@ -155,7 +155,7 @@
                     10
                 ],
                 [
-                    "madera",
+                    "hongo_amarillo",
                     1
                 ],
                 [
@@ -264,12 +264,12 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2206,
+        "items_used": 2217,
         "chests_opened": 95,
         "purchases": 139,
         "fireballs": 3770,
         "kills": 374,
-        "slimes": 3
+        "slimes": 6
     },
     "zones_seen": [
         "central",
@@ -315,123 +315,75 @@
     "death_drops": [
         {
             "k": "item",
-            "id": "hongo_amarillo",
-            "x": 1004,
-            "y": 166,
+            "id": "gelea",
+            "x": 944,
+            "y": 448,
             "map": "mapa1",
-            "ttl": 184.8
+            "ttl": 298.5
         },
         {
             "k": "item",
             "id": "gelea",
-            "x": 801,
+            "x": 918,
+            "y": 514,
+            "map": "mapa1",
+            "ttl": 298.6
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 944,
+            "y": 466,
+            "map": "mapa1",
+            "ttl": 298.6
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 900,
+            "y": 538,
+            "map": "mapa1",
+            "ttl": 299.2
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 918,
+            "y": 496,
+            "map": "mapa1",
+            "ttl": 299.3
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 914,
+            "y": 497,
+            "map": "mapa1",
+            "ttl": 299.3
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 937,
+            "y": 472,
+            "map": "mapa1",
+            "ttl": 299.2
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 940,
             "y": 513,
             "map": "mapa1",
-            "ttl": 273.1
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 818,
-            "y": 530,
-            "map": "mapa1",
-            "ttl": 273.1
+            "ttl": 299.4
         },
         {
             "k": "item",
             "id": "moneda_10",
-            "x": 820,
-            "y": 524,
+            "x": 900,
+            "y": 536,
             "map": "mapa1",
-            "ttl": 273.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 839,
-            "y": 603,
-            "map": "mapa1",
-            "ttl": 275.1
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 848,
-            "y": 577,
-            "map": "mapa1",
-            "ttl": 275.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 846,
-            "y": 597,
-            "map": "mapa1",
-            "ttl": 275.2
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 857,
-            "y": 599,
-            "map": "mapa1",
-            "ttl": 275.2
-        },
-        {
-            "k": "item",
-            "id": "moneda_5",
-            "x": 852,
-            "y": 596,
-            "map": "mapa1",
-            "ttl": 275.2
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 853,
-            "y": 566,
-            "map": "mapa1",
-            "ttl": 275.3
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 851,
-            "y": 574,
-            "map": "mapa1",
-            "ttl": 275.3
-        },
-        {
-            "k": "item",
-            "id": "moneda",
-            "x": 870,
-            "y": 590,
-            "map": "mapa1",
-            "ttl": 275.3
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 856,
-            "y": 570,
-            "map": "mapa1",
-            "ttl": 275.3
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 852,
-            "y": 608,
-            "map": "mapa1",
-            "ttl": 275.3
-        },
-        {
-            "k": "item",
-            "id": "moneda_10",
-            "x": 880,
-            "y": 562,
-            "map": "mapa1",
-            "ttl": 275.4
+            "ttl": 299.3
         },
         {
             "k": "item",
@@ -756,7 +708,7 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 51,
+    "shop_visits": 53,
     "hero_name": "",
     "door_damage": {},
     "first_match": false,
@@ -776,19 +728,19 @@
         "active": true,
         "base": 369,
         "met": true,
-        "lore": false,
-        "suspect": false,
+        "lore": true,
+        "suspect": true,
         "use_base": {},
         "letter_done": false,
         "event_done": false,
         "spot": null
     },
     "sombra": null,
-    "sombras": 8,
+    "sombras": 10,
     "mochila": null,
     "sombras_mundo": [],
     "quests_v2": {
-        "index": 9,
+        "index": 10,
         "active": true,
         "base": 0,
         "met": true,
@@ -796,12 +748,12 @@
         "suspect": false,
         "use_base": {},
         "letter_done": false,
-        "event_done": true,
+        "event_done": false,
         "spot": null
     },
     "use_counts": {
-        "gelea": 3,
-        "madera": 3,
+        "gelea": 13,
+        "madera": 4,
         "hongo_amarillo": 1
     },
     "caja_mago": {
@@ -809,8 +761,8 @@
         "papel": "recogido"
     },
     "reloj_cera": {
-        "estado": "oculto",
-        "activo": false,
+        "estado": "parado",
+        "activo": true,
         "paginas_sueltas": false
     }
 }

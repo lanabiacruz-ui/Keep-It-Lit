@@ -387,6 +387,15 @@ def _restyle(frames, base_ref, sprite):
     return out
 
 
+def _in_fear(collision_map, x, y):
+    """True si (x, y) esta dentro de una luz que los slimes evitan."""
+
+    return any(
+        math.hypot(x - fx, y - fy) < r
+        for fx, fy, r in getattr(collision_map, "fear_zones", ())
+    )
+
+
 class SlimeArt:
 
     def __init__(self, variant=None):
@@ -655,6 +664,39 @@ class Slime:
             and not hits_no_slime_zone(self.rect, map2)
         )
 
+    def _fear_blocked(self, probe, collision_map):
+        """True si `probe` se mete (o se hunde mas) en la luz de Ostragar.
+        Alejarse siempre se puede."""
+
+        for x, y, r in getattr(collision_map, "fear_zones", ()):
+
+            new = math.hypot(probe.centerx - x, probe.centery - y)
+
+            if new < r and new < math.hypot(self.pos.x - x, self.pos.y - y):
+                return True
+
+        return False
+
+    def _leave_fear(self, collision_map):
+        """Si la luz lo alcanzo, se va de ahi a saltitos."""
+
+        for x, y, r in getattr(collision_map, "fear_zones", ()):
+
+            away = self.pos - pygame.Vector2(x, y)
+
+            if away.length() >= r or self.mode not in ("rest", "walk", "watch"):
+                continue
+
+            if away.length_squared() < 0.01:
+                away = pygame.Vector2(1, 0)
+
+            if self.mode != "walk":
+                self._to_walk()
+
+            self.heading = away.normalize()
+            self.keep_heading = True
+            self.hops_left = max(self.hops_left, 2)
+
     def _npc_blocked(self, probe, collision_map):
         """True si `probe` se mete en un NPC (el viejo): no lo atraviesan.
         Si ya lo estaba tocando, puede salir."""
@@ -679,6 +721,7 @@ class Slime:
                 collision_map.can_move(probe)
                 and not self._zone_blocked(probe)
                 and not self._npc_blocked(probe, collision_map)
+                and not self._fear_blocked(probe, collision_map)
             ):
                 self.pos.x += dx
                 self.rect = probe
@@ -696,6 +739,7 @@ class Slime:
                 collision_map.can_move(probe)
                 and not self._zone_blocked(probe)
                 and not self._npc_blocked(probe, collision_map)
+                and not self._fear_blocked(probe, collision_map)
             ):
                 self.pos.y += dy
                 self.rect = probe
@@ -1149,6 +1193,8 @@ class Slime:
         if self.cfg.get("herd"):
             self._think(dt, player_center)
 
+        self._leave_fear(collision_map)
+
         if self.mode == "flee":
             self._update_flee(dt, player_center, collision_map)
 
@@ -1400,6 +1446,9 @@ class SlimeManager:
             if hits_no_slime_zone(probe):
                 continue
 
+            if _in_fear(game.collision_map, x, y):
+                continue
+
             if game.collision_map.can_move(probe):
                 return (x, y)
 
@@ -1463,7 +1512,10 @@ class SlimeManager:
             if any(probe.colliderect(r) for r in taken):
                 continue
 
-            if map1 and hits_no_slime_zone(probe):
+            if map1 and (
+                hits_no_slime_zone(probe)
+                or _in_fear(game.collision_map, nx, ny)
+            ):
                 continue
 
             if game.collision_map.can_move(probe):

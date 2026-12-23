@@ -49,7 +49,7 @@ NPC_SPOTS = {
     # Ostragar usa los dibujos del encapuchado (encapuchado_*.png)
     "guerrero": {
         "feet": (841, 489), "scale": 1.15, "facing": "right",
-        "sprite": "encapuchado", "light": 80,
+        "sprite": "encapuchado", "light": 170,
         # monta guardia: casi siempre quieto en su puesto; de vez en
         # cuando da un pasito cerca y se queda parado un buen rato
         "wander": True, "area": (829, 481, 30, 18), "idle": (12.0, 25.0),

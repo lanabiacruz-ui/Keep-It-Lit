@@ -23,6 +23,10 @@ class CollisionMap:
         # Rects de los NPCs (el viejo camina): los slimes los usan de pared.
         self.npc_blockers = []
 
+        # (x, y, radio) en mundo: luces a las que los slimes no se acercan
+        # (Ostragar). Las actualiza el juego en cada frame.
+        self.fear_zones = []
+
         # --------------------------------------------------
         # COLISIONES DEL MAPA 1
         # --------------------------------------------------
