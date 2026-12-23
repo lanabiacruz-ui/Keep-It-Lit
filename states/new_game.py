@@ -38,6 +38,7 @@ from world.items import (
     set_item_solids,
     set_item_walkable,
     item_blocked,
+    nearest_free_spot,
     tick_expiry,
     is_vanishing,
     GROUND_LIFETIME
@@ -111,7 +112,7 @@ from ui.npc_dialog import NPCDialog, NPC_DIALOGS
 from world.npcs import make_npcs
 from world.quests import (
     QuestBook, NPC_KEY as QUEST_NPC, OSTRAGAR_KEY, MAP2_TITLE,
-    make_ostragar_book, OSTRAGAR_CARTA_REPLY,
+    make_ostragar_book, OSTRAGAR_CARTA_REPLY, CENIZO_FAROL_GRACIAS,
 )
 from ui.objectives import Objectives
 from ui.quest_banner import QuestBanner
@@ -655,6 +656,7 @@ class NewGame:
 
         # Cenizo flotando al lado del jugador (tutorial y escena del mapa 2)
         self.cenizo = CenizoFollower()
+        self._cenizo_hold = False      # Cenizo se queda mientras habla (ver cenizo_agradece)
         self.intro_t = None
 
         # transicion comic -> mapa: la interfaz aparece con fundido
@@ -2502,9 +2504,63 @@ class NewGame:
 
         it = WorldItem(item_id, x, y)
 
+        # que no quede encima de tus candiles, cofres, bolsas, etc. ni dentro
+        # de una pared: se corre al lugar libre mas cercano
+        size = it.rect.w
+
+        fx, fy = nearest_free_spot(
+            x, y, lambda px, py: self._quest_spot_free(px, py, size)
+        )
+
+        it.rect.center = (fx, fy)
+
         self.world_items.append(it)
 
         return it
+
+    def _quest_spot_free(self, x, y, size):
+        """True si un item de mision de `size` puede quedar en (x, y): sin
+        pared, sin NPCs y sin ningun objeto colocado encima (candil, bolsa,
+        cofre, fogata, tacho, yunque, maquina, ruleta)."""
+
+        if item_blocked(x, y, size) is not None:
+            return False
+
+        probe = pygame.Rect(0, 0, int(size), int(size))
+        probe.center = (int(x), int(y))
+
+        if not self.collision_map.can_move(probe):
+            return False
+
+        for obj in getattr(self.placeables, "objects", []):
+
+            if probe.colliderect(obj.rect.inflate(2, 2)):
+                return False
+
+        return True
+
+    def cenizo_agradece(self):
+        """Gancho `al_terminar` de la mision del farol (world/quests.py):
+        cuando el viejo te lo recibe, Cenizo aparece junto a ti y te
+        agradece. Se queda mientras habla y despues se desvanece solo."""
+
+        c = self.cenizo
+
+        c.appear(pygame.Vector2(self.player.image_rect.center) + (62, -14))
+
+        self._cenizo_hold = True
+
+        dialog = Tutorial(
+            (self.width, self.height),
+            pages=list(CENIZO_FAROL_GRACIAS),
+        )
+
+        def done():
+            self._cenizo_hold = False
+
+        dialog.on_close = done
+
+        self.tutorial = dialog
 
     def quest_item_exists(self, item_id):
         """True si el item de una mision sigue en alguna parte: en tus
@@ -6183,7 +6239,7 @@ class NewGame:
                     + (62, -14)
                 )
 
-            c.set_hold(in_tutorial)
+            c.set_hold(in_tutorial or self._cenizo_hold)
 
         c.update(dt, self.player)
 

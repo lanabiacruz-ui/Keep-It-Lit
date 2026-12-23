@@ -187,6 +187,36 @@ def _free_spot(x, y, size):
     return True
 
 
+def nearest_free_spot(x, y, is_free, max_radius=48, step=4):
+    """El punto libre mas cercano a (x, y), buscando en anillos que crecen.
+
+    `is_free(x, y)` dice si un item puede quedar ahi. Si (x, y) ya esta libre
+    se devuelve tal cual. Si no hay ningun lugar libre en `max_radius`, se
+    devuelve (x, y) sin tocar (mejor que perder el item)."""
+
+    if is_free(x, y):
+        return (x, y)
+
+    radius = step
+
+    while radius <= max_radius:
+
+        count = max(8, int(2 * math.pi * radius / step))
+
+        for k in range(count):
+
+            ang = 2 * math.pi * k / count
+            cx = round(x + radius * math.cos(ang))
+            cy = round(y + radius * math.sin(ang))
+
+            if is_free(cx, cy):
+                return (cx, cy)
+
+        radius += step
+
+    return (x, y)
+
+
 def _blink_hidden(item):
     """True si en este instante el item parpadeante esta "apagado"."""
 

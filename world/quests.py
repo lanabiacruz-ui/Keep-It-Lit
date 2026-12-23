@@ -49,6 +49,8 @@ Para cambiar o agregar misiones: edita QUESTS (abajo). Cada una tiene:
               (se pueden juntar varias; todas tienen que cumplirse)
   al_aceptar  nombre de un metodo del juego que se llama al aceptarla
               (ej. "start_caja_mago")
+  al_terminar nombre de un metodo del juego que se llama despues de cobrarla
+              (ej. "cenizo_agradece")
   recordatorio_si  lista de (atributo_del_juego, [frases]): si ese atributo
               es True se usan esas frases en vez de `recordatorio`
   esconder    lista de {"pos": (x, y), "pista": "..."}: al aceptar, el `item`
@@ -262,6 +264,18 @@ def _quitar_bolsa(game):
 # al azar de esta lista cada vez que aceptas la mision. NUNCA dentro de las
 # salas de combate (Orkun y Stonun). `pista` es lo que dice el viejo cuando
 # vuelves sin el farol.
+# Lo que dice Cenizo cuando aparece a agradecerte por su farol (misma voz y
+# panel que en el tutorial).
+CENIZO_FAROL_GRACIAS = [
+    "¡Buuu! ¡Mi farol! Ya lo daba por perdido.",
+
+    "Sin él me sentía medio apagado. Gracias por buscarlo, de verdad.",
+
+    "Ahora vuelvo a flotar tranquilo. ¡Cuando necesites un consejo, "
+    "aquí estaré!",
+]
+
+
 FAROL_LUGARES = [
     {
         "pos": (570, 204),
@@ -553,6 +567,7 @@ QUESTS = [
         "item": "farol_cenizo",
         "cantidad": 1,
         "esconder": FAROL_LUGARES,
+        "al_terminar": "cenizo_agradece",
         "monedas": 800,
         "items": {"hongo_amarillo": 1},
         "sombras": 2,
@@ -1112,6 +1127,14 @@ class QuestBook:
             f"Misión cumplida: {quest['titulo']} (+{gold} monedas{sk}){extra}",
             (150, 255, 160),
         )
+
+        hook = quest.get("al_terminar")
+
+        if hook:
+            fn = getattr(game, hook, None)
+
+            if fn is not None:
+                fn()
 
     @staticmethod
     def _take_items(game, item_id, amount):
