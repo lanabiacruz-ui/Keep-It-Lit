@@ -43,7 +43,7 @@ from world.items import (
     is_vanishing,
     GROUND_LIFETIME
 )
-from world.melee import Melee, TrainingDummy, AIM_DEADZONE
+from world.melee import Melee, TrainingDummy, AIM_DEADZONE, OUTER_RADIUS
 from world.fireball import Fireball, FireBurst
 from world.lights import LIGHTS, light_stats
 from world.doors import DoorManager, Door, DOOR_LAYOUT
@@ -94,7 +94,9 @@ from ui.shop_plan import (
 )
 from ui.tutorial import Tutorial
 from ui.map2_scene import Map2Scene, Map2Finale, EyeMonster
-from ui.map2_rescue import Map2Rescue, FaroleroNPC, RescueDoor, ShopDecor
+from ui.map2_rescue import (
+    Map2Rescue, FaroleroNPC, RescueDoor, ShopDecor, RescuerDialog
+)
 from ui.cenizo_follower import CenizoFollower
 from ui.tutorial_texts import apply_texts
 from core import player_name as hero_name
@@ -108,8 +110,9 @@ from ui.guide import Guide
 from ui.Zone_banner import ZoneBanner
 from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
-from ui.npc_dialog import NPCDialog, NPC_DIALOGS
+from ui.npc_dialog import NPCDialog, NPC_DIALOGS, NPC_GUARD_LINES
 from world.npcs import make_npcs, NPC_SPOTS
+from world.techo import HomeRoof
 from world.quests import (
     QuestBook, NPC_KEY as QUEST_NPC, OSTRAGAR_KEY, MAP2_TITLE,
     make_ostragar_book, OSTRAGAR_CARTA_REPLY, CENIZO_FAROL_GRACIAS,
@@ -656,6 +659,14 @@ class NewGame:
 
         # Cenizo flotando al lado del jugador (tutorial y escena del mapa 2)
         self.cenizo = CenizoFollower()
+
+        # el techo de tu casa: aparece apenas sales por la puerta
+        # (imagen en assets/maps/region_01/techo_cabana.png, ver world/techo.py)
+        self.roof = HomeRoof()
+
+        # cuantas veces le intentaste pegar a cada NPC (sube la dureza de
+        # lo que te dicen; ver NPC_GUARD_LINES en ui/npc_dialog.py)
+        self._npc_provoked = {}
         self._cenizo_hold = False      # Cenizo se queda mientras habla (ver cenizo_agradece)
         self.intro_t = None
 
@@ -4140,6 +4151,124 @@ class NewGame:
             for a in self.arenas
         )
 
+    # ---- los NPC se cubren si intentas pegarles (no atacan)
+
+    def _npc_guard_candidates(self):
+        """(clave, objeto, rect del cuerpo en el mundo) de cada NPC con el
+        que el jugador podria chocar al pegar en este mapa."""
+
+        found = []
+
+        if self._m1_here():
+
+            for npc in self.npcs:
+
+                r = npc.body_rect(self.camera.zoom)
+
+                if r.width > 0:
+                    found.append((npc.key, npc, r))
+
+            sk = self.shopkeeper
+
+            r = pygame.Rect(0, 0, 26, 24)
+            r.midbottom = sk.ANCHOR
+
+            found.append(("escupin", sk, r))
+
+        elif (
+            self.farolero is not None
+            and getattr(self.farolero, "visible", False)
+        ):
+
+            hit = self.farolero.hitbox()
+
+            r = hit.inflate(8, 16)
+            r.bottom = hit.bottom + 2
+
+            found.append(("farolero", self.farolero, r))
+
+        return found
+
+    def _npc_guard_target(self):
+        """El NPC al que llegaria el golpe que vas a dar, o None."""
+
+        if self.tutorial is not None or self.state != "playing":
+            return None
+
+        px, py = self._attack_pivot()
+        aim = self.melee.aim
+
+        reach = OUTER_RADIUS * 1.35 + 8
+
+        for cand in self._npc_guard_candidates():
+
+            rect = cand[2]
+
+            nx = min(max(px, rect.left), rect.right)
+            ny = min(max(py, rect.top), rect.bottom)
+
+            if math.hypot(nx - px, ny - py) > reach:
+                continue
+
+            dx = rect.centerx - px
+            dy = rect.centery - py
+            dist = math.hypot(dx, dy)
+
+            size = max(rect.width, rect.height) / 2
+            margin = size / max(dist, 1.0) + 0.3
+
+            diff = abs(
+                (math.atan2(dy, dx) - aim + math.pi) % math.tau - math.pi
+            )
+
+            if dist < size or diff <= self.melee.half_arc + margin:
+                return cand
+
+        return None
+
+    def _npc_defends(self, cand):
+        """El golpe se frena: el personaje se cubre y te pregunta que
+        intentas (frase segun su caracter; si insistes, mas dura)."""
+
+        key, obj, rect = cand
+
+        n = self._npc_provoked.get(key, 0)
+        self._npc_provoked[key] = n + 1
+
+        lines = NPC_GUARD_LINES[key]
+        line = lines[min(n, len(lines) - 1)]
+
+        px, py = self.player.rect.center
+
+        if hasattr(obj, "defend"):
+            obj.defend((px, py))
+
+        # chispas azules de la guardia, entre los dos
+        ang = math.atan2(rect.centery - py, rect.centerx - px)
+
+        self.fx.hit(
+            px + (rect.centerx - px) * 0.7,
+            py + (rect.centery - py) * 0.7,
+            angle=ang + math.pi,
+            color=(210, 225, 255),
+        )
+
+        audio.play("shield_up")
+
+        size = (self.width, self.height)
+
+        if key in ("guerrero", "enano"):
+            dialog = NPCDialog(size, key, pages=[line])
+
+        elif key == "escupin":
+            dialog = ShopkeeperDialog(size, pages=[line])
+            dialog.no_shop = True
+
+        else:
+            dialog = RescuerDialog(size, pages=[line])
+
+        self.tutorial = dialog
+
     def _attack(self, buffered=False):
         """`buffered=True` solo cuando viene de un click: si el golpe todavia
         no esta listo, el click se guarda un instante (ver ATTACK_BUFFER)."""
@@ -4168,6 +4297,17 @@ class NewGame:
 
             if buffered:
                 self.attack_buffer.arm()
+
+            return
+
+        # no se les puede pegar a los NPC: el golpe se frena antes de salir,
+        # el personaje se cubre y te pregunta que intentas
+        guard = self._npc_guard_target()
+
+        if guard is not None:
+
+            self.attack_buffer.clear()
+            self._npc_defends(guard)
 
             return
 
@@ -5610,7 +5750,9 @@ class NewGame:
     def _after_dialog(self, closed):
         """Cuando termina la charla del vendedor, se abre la tienda."""
 
-        if isinstance(closed, ShopkeeperDialog):
+        if isinstance(closed, ShopkeeperDialog) and not getattr(
+            closed, "no_shop", False
+        ):
             self._open_shop()
 
         # misiones de Tumbaldo: aceptar o cobrar al cerrar el panel
@@ -8503,6 +8645,7 @@ class NewGame:
         )
 
         self._update_cenizo(dt)
+        self.roof.update(dt, self.player.rect.center, self._m1_here())
 
 
         pivot = self._attack_pivot()
@@ -9334,6 +9477,10 @@ class NewGame:
             map2_props.get().draw_blocks(
                 self.screen, self.camera, self.player.rect.bottom, front=True
             )
+
+        # techo de tu casa: encima de todo lo que esta en el mapa, pero
+        # antes de la oscuridad (asi sigue la misma luz del resto)
+        self.roof.draw(self.screen, self.camera)
 
         sources = []
 
