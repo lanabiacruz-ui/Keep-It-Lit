@@ -1,7 +1,7 @@
 """El reloj de cera: puzzle de la mision 11 de Tumbaldo.
 
 Estructura nueva en la sala central del mapa 1: un reloj de cera rodeado de 4
-velas de colores. Las Tijeretas se comieron su cera y esta parado. El jugador
+velas de colores. Esta parado desde el principio del juego. El jugador
 tiene que repararlo con un puzzle de memoria tipo Simon:
 
   * 3 rondas, con secuencias de 2, 3 y 4 velas (ROUNDS).
@@ -123,10 +123,10 @@ def _split(sheet, frames):
 
 
 _CANDLE_COLORS = {
-    "rosa": (240, 130, 190),
-    "azul": (90, 140, 240),
-    "amarillo": (245, 215, 90),
-    "celeste": (120, 220, 240),
+    "rosa": (194, 124, 143),
+    "azul": (98, 115, 163),
+    "amarillo": (199, 172, 90),
+    "celeste": (109, 165, 189),
 }
 
 
@@ -649,7 +649,7 @@ class RelojCera:
 
             self._src = {
                 "stopped": _load("reloj_cera_parado.png"),
-                "run": _split(_load("reloj_cera_funcionando.png"), 3),
+                "run": _split(_load("reloj_cera_funcionando.png"), 12),
                 "page": _load("papel_mago.png"),
                 "candles": {
                     name: _split(_load(f"vela_{name}.png"), 4)
