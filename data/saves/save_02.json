@@ -2,10 +2,10 @@
     "player_name": "Tester",
     "mode": "normal",
     "created_at": "2026-11-21T05:00:00",
-    "last_played": "2026-12-24T20:13:03",
-    "x": 1604,
-    "y": 554,
-    "coins": 99625,
+    "last_played": "2026-12-24T20:39:03",
+    "x": 949,
+    "y": 144,
+    "coins": 99629,
     "gel_coins": 10000,
     "ganzua_uses": 0,
     "boss_intro_seen": false,
@@ -20,27 +20,15 @@
     "gems": 0,
     "gems_green": 0,
     "has_match": true,
-    "light": "vela",
-    "vida": 0.6881499999999989,
+    "light": "fosforo",
+    "vida": 1.0,
     "escudo": 0.0,
     "finished": true,
     "inventory": [
-        [
-            "aceite",
-            11
-        ],
-        [
-            "aceite",
-            15
-        ],
-        [
-            "aceite",
-            6
-        ],
-        [
-            "aceite",
-            10
-        ],
+        null,
+        null,
+        null,
+        null,
         null,
         null
     ],
@@ -69,16 +57,13 @@
         ]
     ],
     "collected": [
-        "cera_02#0",
-        "moneda_sala_central#0",
-        "moneda_pasillo_der#0",
-        "moneda_pasillo_tienda#0",
         "madera_05#0",
-        "moneda_pasillo_tienda#1",
+        "madera_04#0",
         "moneda_pasillo_cabana#1",
-        "madera_08#0",
+        "moneda_pasillo_tienda#0",
         "moneda_pasillo_cabana#0",
-        "madera_04#0"
+        "madera_10#0",
+        "moneda_pasillo_tienda#1"
     ],
     "item_seed": 950147820,
     "arena_wave": 5,
@@ -125,6 +110,7 @@
     },
     "enemies_seen": [
         "arana",
+        "grimstump",
         "pino",
         "slime",
         "slime2",
@@ -133,13 +119,12 @@
     ],
     "enemies_claimed": [],
     "stats": {
-        "items_used": 132,
+        "items_used": 144,
         "chests_opened": 3,
         "purchases": 9,
         "fireballs": 3,
         "kills": 18,
-        "slimes": 0,
-        "oleadas_ganadas": 4
+        "slimes": 0
     },
     "zones_seen": [
         "central",
@@ -364,7 +349,7 @@
             "x": 908,
             "y": 172,
             "map": "mapa1",
-            "ttl": 141.8
+            "ttl": 53.8
         },
         {
             "k": "item",
@@ -372,7 +357,7 @@
             "x": 904,
             "y": 164,
             "map": "mapa1",
-            "ttl": 142.0
+            "ttl": 54.0
         },
         {
             "k": "item",
@@ -380,7 +365,7 @@
             "x": 918,
             "y": 162,
             "map": "mapa1",
-            "ttl": 142.1
+            "ttl": 54.1
         },
         {
             "k": "item",
@@ -388,7 +373,7 @@
             "x": 893,
             "y": 167,
             "map": "mapa1",
-            "ttl": 142.2
+            "ttl": 54.2
         },
         {
             "k": "item",
@@ -396,7 +381,7 @@
             "x": 885,
             "y": 151,
             "map": "mapa1",
-            "ttl": 142.5
+            "ttl": 54.5
         },
         {
             "k": "item",
@@ -404,7 +389,7 @@
             "x": 980,
             "y": 147,
             "map": "mapa1",
-            "ttl": 142.7
+            "ttl": 54.7
         },
         {
             "k": "item",
@@ -412,7 +397,7 @@
             "x": 934,
             "y": 166,
             "map": "mapa1",
-            "ttl": 143.0
+            "ttl": 55.0
         },
         {
             "k": "item",
@@ -420,7 +405,7 @@
             "x": 968,
             "y": 155,
             "map": "mapa1",
-            "ttl": 143.1
+            "ttl": 55.1
         },
         {
             "k": "item",
@@ -428,7 +413,7 @@
             "x": 898,
             "y": 175,
             "map": "mapa1",
-            "ttl": 143.2
+            "ttl": 55.2
         },
         {
             "k": "item",
@@ -436,7 +421,7 @@
             "x": 976,
             "y": 146,
             "map": "mapa1",
-            "ttl": 143.4
+            "ttl": 55.4
         },
         {
             "k": "item",
@@ -444,7 +429,7 @@
             "x": 984,
             "y": 153,
             "map": "mapa1",
-            "ttl": 143.6
+            "ttl": 55.6
         },
         {
             "k": "item",
@@ -452,7 +437,7 @@
             "x": 907,
             "y": 170,
             "map": "mapa1",
-            "ttl": 143.6
+            "ttl": 55.6
         },
         {
             "k": "item",
@@ -460,7 +445,7 @@
             "x": 969,
             "y": 151,
             "map": "mapa1",
-            "ttl": 143.8
+            "ttl": 55.8
         },
         {
             "k": "item",
@@ -468,7 +453,7 @@
             "x": 970,
             "y": 176,
             "map": "mapa1",
-            "ttl": 143.9
+            "ttl": 55.9
         },
         {
             "k": "item",
@@ -476,7 +461,7 @@
             "x": 882,
             "y": 149,
             "map": "mapa1",
-            "ttl": 144.1
+            "ttl": 56.1
         },
         {
             "k": "item",
@@ -484,7 +469,7 @@
             "x": 935,
             "y": 166,
             "map": "mapa1",
-            "ttl": 144.2
+            "ttl": 56.2
         },
         {
             "k": "item",
@@ -492,7 +477,7 @@
             "x": 1002,
             "y": 149,
             "map": "mapa1",
-            "ttl": 144.6
+            "ttl": 56.6
         },
         {
             "k": "item",
@@ -500,7 +485,7 @@
             "x": 981,
             "y": 148,
             "map": "mapa1",
-            "ttl": 144.8
+            "ttl": 56.8
         },
         {
             "k": "item",
@@ -508,7 +493,7 @@
             "x": 928,
             "y": 169,
             "map": "mapa1",
-            "ttl": 144.9
+            "ttl": 56.9
         },
         {
             "k": "item",
@@ -516,7 +501,7 @@
             "x": 1008,
             "y": 162,
             "map": "mapa1",
-            "ttl": 145.0
+            "ttl": 57.0
         },
         {
             "k": "item",
@@ -524,7 +509,7 @@
             "x": 916,
             "y": 174,
             "map": "mapa1",
-            "ttl": 155.6
+            "ttl": 67.6
         },
         {
             "k": "item",
@@ -532,7 +517,7 @@
             "x": 917,
             "y": 174,
             "map": "mapa1",
-            "ttl": 155.8
+            "ttl": 67.8
         },
         {
             "k": "item",
@@ -540,7 +525,7 @@
             "x": 918,
             "y": 174,
             "map": "mapa1",
-            "ttl": 156.0
+            "ttl": 68.0
         },
         {
             "k": "item",
@@ -548,7 +533,7 @@
             "x": 917,
             "y": 174,
             "map": "mapa1",
-            "ttl": 156.1
+            "ttl": 68.1
         },
         {
             "k": "item",
@@ -556,7 +541,7 @@
             "x": 912,
             "y": 174,
             "map": "mapa1",
-            "ttl": 160.1
+            "ttl": 72.1
         },
         {
             "k": "item",
@@ -564,7 +549,7 @@
             "x": 916,
             "y": 174,
             "map": "mapa1",
-            "ttl": 160.3
+            "ttl": 72.3
         },
         {
             "k": "item",
@@ -572,7 +557,7 @@
             "x": 916,
             "y": 174,
             "map": "mapa1",
-            "ttl": 160.5
+            "ttl": 72.5
         },
         {
             "k": "item",
@@ -580,7 +565,7 @@
             "x": 912,
             "y": 174,
             "map": "mapa1",
-            "ttl": 160.6
+            "ttl": 72.6
         },
         {
             "k": "item",
@@ -588,7 +573,7 @@
             "x": 917,
             "y": 174,
             "map": "mapa1",
-            "ttl": 163.0
+            "ttl": 75.0
         },
         {
             "k": "item",
@@ -596,7 +581,7 @@
             "x": 1022,
             "y": 170,
             "map": "mapa1",
-            "ttl": 167.3
+            "ttl": 79.3
         },
         {
             "k": "item",
@@ -604,7 +589,7 @@
             "x": 1029,
             "y": 173,
             "map": "mapa1",
-            "ttl": 173.8
+            "ttl": 85.8
         },
         {
             "k": "item",
@@ -1105,8 +1090,9 @@
         "paginas_sueltas": false
     },
     "use_counts": {
-        "aceite": 24,
-        "cera": 2
+        "aceite": 33,
+        "cera": 2,
+        "madera": 3
     },
     "quests_ostragar": {
         "index": 0,
@@ -1120,8 +1106,35 @@
         "event_done": false,
         "spot": null
     },
-    "sombras_mundo": [],
-    "sombras": 10,
+    "sombras_mundo": [
+        {
+            "map": "mapa1",
+            "x": 1295,
+            "y": 478,
+            "slots": [
+                [
+                    "aceite",
+                    11
+                ],
+                [
+                    "aceite",
+                    6
+                ],
+                [
+                    "aceite",
+                    6
+                ],
+                [
+                    "aceite",
+                    10
+                ],
+                null,
+                null
+            ],
+            "hits": 0
+        }
+    ],
+    "sombras": 9,
     "mochila": null,
     "map2_fight_cp": null
 }

@@ -10,7 +10,8 @@ Hollow Knight). Se dibujan arriba de la barra de vida.
     vuelven todos: los amarillos nunca se pierden para siempre.
   * Cambiar de luz no cura: los golpes recibidos se mantienen.
 
-Para sumar un minijefe: agrega el nombre de su clase a FLAME_SOURCES (y a
+El minijefe (Stump King) cuenta igual que un jefe: todo su dano quita
+fueguito. Para sumar otro minijefe: agrega el nombre de su clase a FLAME_SOURCES (y a
 `fight_active` si no es un jefe de arena).
 """
 
@@ -20,14 +21,16 @@ from pathlib import Path
 import pygame
 
 from world.arena import BOSS_TYPES
+from world.miniboss import TreeMiniBoss
 
 
 FLAMES_BY_LIGHT = {"fosforo": 3, "vela": 6, "antorcha": 10}
 
 FLAME_INVULN = 1.0              # segundos de invulnerabilidad tras un golpe
 
-# clases cuyos golpes quitan fueguitos (hoy: los dos jefes)
-FLAME_SOURCES = tuple(c.__name__ for c in BOSS_TYPES)
+# clases cuyos golpes quitan fueguitos (los dos jefes y el minijefe)
+FLAME_TYPES = BOSS_TYPES + (TreeMiniBoss,)
+FLAME_SOURCES = tuple(c.__name__ for c in FLAME_TYPES)
 
 SIZE = (14, 19)                 # tamano de cada fueguito en pantalla
 STEP = 16                       # separacion entre fueguitos
@@ -89,7 +92,7 @@ def fight_active(game):
 
         for enemy in arena.enemies:
 
-            if isinstance(enemy, BOSS_TYPES) and not enemy.dead:
+            if isinstance(enemy, FLAME_TYPES) and not enemy.dead:
                 return True
 
     return False

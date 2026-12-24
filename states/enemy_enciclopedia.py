@@ -238,6 +238,12 @@ DEFAULT_DATA = {
         ),
     },
 
+    "grimstump": {
+        "nombre": "Stump King",
+        "imagen": "grimstump.png",
+        "descripcion": "Mini jefe de la Zona 1. Sale antes de la oleada 5. Sus manos giran como escudo: golpea una de sus bolas contra una mano para romperlo y pega mientras está cansado. Cada golpe suyo te quita un fueguito.",
+    },
+
     "jefe_pina": {
         "nombre": "Piña Colosal",
         "imagen": "jefe_pina.png",
@@ -280,6 +286,7 @@ class EnemyEncyclopedia:
         "slime5",            # enojado: contraataca fuerte, mas vida
         "pino",              # zona 1, oleada 1
         "tronco",            # zona 1, oleada 3
+        "grimstump",         # zona 1, mini jefe (antes de la oleada 5)
         "mosquito",          # zona 1, oleada 6
         "tijereta",          # mision 10: la caja del mago
         "hongun",            # zona 1, oleada 8
@@ -337,6 +344,7 @@ class EnemyEncyclopedia:
         "slime3": 100,
         "slime4": 150,
         "slime5": 300,
+        "grimstump": 800,
         "jefe_pina": 1500,
         "jefe_golem": 2500,
         "arana": 400,

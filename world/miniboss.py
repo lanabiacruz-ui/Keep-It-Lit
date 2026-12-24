@@ -1,14 +1,13 @@
-"""Mini jefe de la zona 1: Old Grimstump, el tronco cansado.
+"""Mini jefe de la zona 1: Stump King, el tronco cansado.
 
 Sale entre la oleada 4 y la 5. Su bucle:
 
-  sale del piso -> avisa bostezando -> ESCUDO (sus dos manos giran) y tira
-  2 bolas -> se cansa (le puedes pegar) -> tira un palo que rebota -> se
+  sale del piso -> te habla -> sus dos manos GIRAN tan rapido que no se
+  puede cruzar (si lo intentas te empujan) y tira 2 bolas -> se cansa (le puedes pegar) -> tira un palo que rebota -> se
   esconde y sale en otro lugar -> otra vez.
 
-Las bolas y los palos no desaparecen hasta que lo derrotes. No tocan sus manos solas:
-tienes que pegarle a una bola para mandarla contra una mano; eso rompe el
-escudo. No tiene fase 2.
+Las bolas y los palos no desaparecen hasta que lo derrotes. Para frenar las
+manos, golpea una bola y mandala contra ellas. No tiene fase 2.
 """
 
 import math
@@ -24,7 +23,58 @@ IMAGE = (
     / "assets" / "maps" / "combate" / "grimstump.png"
 )
 
-NAME = "OLD GRIMSTUMP"
+NAME = "STUMP KING"
+
+# ---- barra de vida: 4 imagenes de 920x192 que se apilan en el mismo lugar
+# (assets/maps/combate/). En pantalla se ven a 460x96.
+#   grimstump_barra_fondo.png   hueco oscuro
+#   grimstump_barra_golpe.png   rastro del daño
+#   grimstump_barra_vida.png    relleno (se recorta segun la vida)
+#   grimstump_barra_marco.png   marco y cara (va arriba de todo)
+BAR_SIZE = (460, 96)
+BAR_TOP = 82
+BAR_FILL_X = 50
+BAR_FILL_W = 360
+
+_bar = {}
+
+
+def draw_bar(screen, boss):
+
+    if not _bar:
+
+        for name in ("fondo", "golpe", "vida", "marco"):
+            img = pygame.image.load(str(
+                IMAGE.parent / f"grimstump_barra_{name}.png"
+            )).convert_alpha()
+            _bar[name] = pygame.transform.smoothscale(img, BAR_SIZE)
+
+    x = (screen.get_width() - BAR_SIZE[0]) // 2
+    frac = max(0.0, min(1.0, boss.hp / boss.max_hp))
+
+    # el rastro claro baja de a poco despues de cada golpe
+    now = pygame.time.get_ticks() / 1000.0
+    dt = min(0.1, now - getattr(boss, "_bar_time", now))
+    boss._bar_time = now
+    boss.shown_hp = max(frac, getattr(boss, "shown_hp", 1.0) - 0.35 * dt)
+
+    screen.blit(_bar["fondo"], (x, BAR_TOP))
+
+    for name, amount in (("golpe", boss.shown_hp), ("vida", frac)):
+
+        if amount > 0:
+            cut = BAR_FILL_X + max(2, int(BAR_FILL_W * amount))
+            screen.blit(_bar[name], (x, BAR_TOP), (0, 0, cut, BAR_SIZE[1]))
+
+    screen.blit(_bar["marco"], (x, BAR_TOP))
+
+    font = pygame.font.Font(None, 34)
+
+    for color, off in (((0, 0, 0), 2), ((255, 224, 170), 0)):
+        text = font.render(boss.boss_name, True, color)
+        screen.blit(text, text.get_rect(
+            midtop=(screen.get_width() // 2 + off, BAR_TOP + 80 + off)
+        ))
 
 # ---- animaciones: assets/maps/combate/grimstump_<nombre>.png -------------
 # Son tiras horizontales: puedes reemplazarlas por las tuyas (mismo tamaño de
@@ -43,10 +93,10 @@ HP = 36                  # golpes (o daño de fuego) para vencerlo
 HEIGHT = 66              # alto del tronco en el mundo (px)
 
 RISE_TIME = 2.2          # sale del piso
-WARN_TIME = 2.4          # aviso "vete..." antes de empezar
-SHIELD_TIME = 14.0       # si no le rompes el escudo, se cansa solo
+WARN_TIME = 1.2          # pausa despues de hablar, antes de empezar
+SHIELD_TIME = 14.0       # si no le frenas las manos, se cansa solo
 TIRED_TIME = 5.0         # le puedes pegar
-BROKEN_TIME = 7.0        # le puedes pegar (si le rompiste el escudo)
+BROKEN_TIME = 7.0        # le puedes pegar (si le frenaste las manos)
 WINDUP_TIME = 1.0        # prepara el palo
 AFTER_STICK = 1.5        # espera antes de esconderse
 HIDE_TIME = 1.4          # se hunde
@@ -54,7 +104,11 @@ GONE_TIME = 1.4          # bajo tierra (se ve donde va a salir)
 
 HAND_R = 8               # radio de cada mano
 HAND_ORBIT = 38          # distancia de las manos al tronco
-HAND_SPIN = 2.4          # vueltas de las manos (radianes/s)
+HAND_SPIN = 19.0         # giro de las manos al maximo (radianes/s)
+SPIN_UP = 0.8            # tarda esto en acelerar (todavia se puede pasar)
+BARRIER_R = HAND_ORBIT + HAND_R     # no puedes entrar en este radio
+PUSH_FORCE = 330.0       # cuanto te empuja hacia atras
+PUSH_FX = 0.28           # duracion del destello del empujon
 
 BALL_R = 6
 BALL_SPEED = 70.0
@@ -93,6 +147,9 @@ class Ball(_Hittable):
         self.spin = random.uniform(0, math.tau)
         self.hp = 999
         self.player = pygame.Vector2(pos)
+        self.trail = []
+        self.struck = False       # le acabas de pegar
+        self.bounced = False      # choco con la pared este cuadro
 
         self.rect = pygame.Rect(0, 0, BALL_R * 2 + 4, BALL_R * 2 + 4)
         self.rect.center = (round(self.pos.x), round(self.pos.y))
@@ -111,6 +168,7 @@ class Ball(_Hittable):
         self.velocity = away.normalize() * HOT_SPEED
         self.hot = HOT_TIME
         self.hit_cd = 0.25
+        self.struck = True
 
     def update(self, dt, solid, player):
 
@@ -125,12 +183,15 @@ class Ball(_Hittable):
             if self.hot <= 0:
                 self.velocity.scale_to_length(BALL_SPEED)
 
-        _bounce(self.pos, self.velocity, BALL_R, dt, solid)
+        self.trail = (self.trail + [pygame.Vector2(self.pos)])[-7:]
+        self.bounced = _bounce(self.pos, self.velocity, BALL_R, dt, solid)
         self.rect.center = (round(self.pos.x), round(self.pos.y))
 
 
 def _bounce(pos, velocity, radius, dt, solid):
     """Mueve y rebota contra las paredes, un eje por vez."""
+
+    hit = False
 
     for axis in (0, 1):
 
@@ -140,9 +201,12 @@ def _bounce(pos, velocity, radius, dt, solid):
 
         if solid(probe):
             velocity[axis] = -velocity[axis]
+            hit = True
 
         else:
             pos[axis] += step
+
+    return hit
 
 
 class TreeMiniBoss(_Hittable):
@@ -150,11 +214,20 @@ class TreeMiniBoss(_Hittable):
     is_boss = True
     contact_damage = False
     fixed = False
-    codex_key = None
+    codex_key = "grimstump"      # su ficha en la enciclopedia
     touch_cd = 0.0
     boss_name = NAME
+    # textos de la entrada de jefe (world/boss_cinematic.py)
+    tag = "MINI JEFE"
+    sub = "Devuélvele sus bolas y pega cuando se canse"
+    title = (NAME, "REY DE LOS TRONCOS")
+    size = HEIGHT
 
-    def __init__(self, room):
+    def __init__(self, room, intro_time=RISE_TIME, hold_time=WARN_TIME):
+
+        self.intro_time = float(intro_time)    # lo que tarda en salir
+        self.hold_time = float(hold_time)      # quieto mientras se presenta
+        self.spawn_t = self.intro_time
 
         self.room = room.copy()
         self.hp = self.max_hp = HP
@@ -167,6 +240,14 @@ class TreeMiniBoss(_Hittable):
         self.thrown = False
         self.tired_for = TIRED_TIME
         self.message = None
+        self.spin_power = 0.0        # 0 quietas, 1 a toda velocidad
+        self.push = None             # empujon de este cuadro
+        self.push_t = 0.0
+        self.push_at = pygame.Vector2()
+        self.events = []
+        self._whoosh = 0.0
+        self.hit_fx = 0.0            # reaccion al recibir un golpe
+        self._crumble = 0.0
         self._ready = False
         self._spots = None
 
@@ -180,6 +261,19 @@ class TreeMiniBoss(_Hittable):
         self._scaled = {}
 
     # ---- consultas -------------------------------------------------------
+    @property
+    def spawning(self):
+
+        return self.state == "rise"
+
+    def place(self, solid, player):
+        """Elige donde sale (la camara necesita saberlo antes)."""
+
+        self._ready = True
+        self.pos = self._new_spot(solid, pygame.Vector2(player))
+        self._sync()
+        audio.play("door_break")
+
     @property
     def vulnerable(self):
 
@@ -229,11 +323,16 @@ class TreeMiniBoss(_Hittable):
         self.hp -= amount
         self.flash = 0.12
 
+        if self.hit_fx <= 0:
+            self.hit_fx = 0.2
+            self.events.append(("hit", self.pos + pygame.Vector2(0, -12)))
+
         if self.hp <= 0:
             self.hp = 0
             self.balls = []
             self.sticks = []
             self._go("die")
+            self.events.append(("death", pygame.Vector2(self.pos)))
 
     # ---- logica ----------------------------------------------------------
     def _sync(self):
@@ -292,32 +391,56 @@ class TreeMiniBoss(_Hittable):
         player = pygame.Vector2(player)
 
         if not self._ready:
-            self._ready = True
-            self.pos = self._new_spot(solid, player)
-            self._sync()
-            audio.play("door_break")
+            self.place(solid, player)
 
         self.time += dt
         self.t += dt
         self.flash = max(0.0, self.flash - dt)
         self.message = None
+        self.push = None
+        self.push_t = max(0.0, self.push_t - dt)
+        self.hit_fx = max(0.0, self.hit_fx - dt)
 
-        spin = HAND_SPIN if self.shielded else 0.5
+        # aceleran de a poco: el jugador lo ve venir
+        self.spin_power = min(1.0, self.t / SPIN_UP) if self.shielded else 0.0
+        spin = 0.5 + (HAND_SPIN - 0.5) * self.spin_power ** 2
+
+        if self.spin_power > 0:
+
+            self._whoosh -= dt
+
+            if self._whoosh <= 0:
+                self._whoosh = 0.3
+                audio.play("stump_giro")
         self.hand_angle += spin * dt
 
         state = self.state
 
         if state == "die":
 
+            # se deshace en astillas
+            self._crumble -= dt
+
+            if self._crumble <= 0:
+                self._crumble = 0.18
+                self.events.append(("crumble", self.pos + pygame.Vector2(
+                    random.uniform(-14, 14), random.uniform(-30, 14)
+                )))
+
             if self.t >= DIE_TIME:
                 self.dead = True
 
             return None
 
-        if state == "rise" and self.t >= RISE_TIME:
-            self._go("warn")
+        if state == "rise":
 
-        elif state == "warn" and self.t >= WARN_TIME:
+            self.spawn_t = max(0.0, self.intro_time - self.t)
+
+            if self.t >= self.intro_time:
+                self._go("warn")
+                self.events.append(("slam", pygame.Vector2(self.pos)))
+
+        elif state == "warn" and self.t >= self.hold_time:
             self._go("shield")
 
         elif state == "shield":
@@ -339,6 +462,7 @@ class TreeMiniBoss(_Hittable):
                             start = pygame.Vector2(self.pos)
 
                         self.balls.append(Ball(start, d))
+                        self.events.append(("throw", pygame.Vector2(start)))
 
                 audio.play("shot")
 
@@ -369,6 +493,7 @@ class TreeMiniBoss(_Hittable):
 
             audio.play("shot")
             self._go("throw")
+            self.events.append(("throw", self.pos + MOUTH))
 
         elif state == "throw" and self.t >= AFTER_STICK:
             self._go("hide")
@@ -382,6 +507,7 @@ class TreeMiniBoss(_Hittable):
             self._sync()
             audio.play("door_hit")
             self._go("rise_again")
+            self.events.append(("emerge", self.pos + pygame.Vector2(0, 24)))
 
         elif state == "rise_again" and self.t >= HIDE_TIME:
             self._go("shield")
@@ -396,18 +522,30 @@ class TreeMiniBoss(_Hittable):
 
             ball.update(dt, solid, player)
 
+            if ball.struck:
+                ball.struck = False
+                self.events.append(("strike", pygame.Vector2(ball.pos)))
+                audio.play("stump_golpe")
+
+            elif ball.bounced:
+                self.events.append(("bounce", pygame.Vector2(ball.pos)))
+
+            inside = ball.pos.distance_to(self.pos) <= BARRIER_R + BALL_R
+
+            if ball.hot <= 0:
+                ball.outside = not inside
+
             if ball.hot > 0:
 
-                # solo una bola que golpeaste choca con las manos
-                if self.shielded and any(
-                    ball.pos.distance_to(h) <= HAND_R + BALL_R + 2
-                    for h in self.hands()
-                ):
+                # una bola que golpeaste desde afuera frena las manos
+                if self.spin_power >= 1 and inside and ball.outside:
                     ball.hot = 0.0
                     ball.velocity.scale_to_length(BALL_SPEED)
                     ball.velocity *= -1
                     self.tired_for = BROKEN_TIME
                     self._go("tired")
+                    self.spin_power = 0.0
+                    self.events.append(("break", pygame.Vector2(ball.pos)))
                     audio.play("door_break")
 
             elif body.clipline(ball.pos, ball.pos) or _touch(
@@ -418,7 +556,13 @@ class TreeMiniBoss(_Hittable):
         for stick in self.sticks:
 
             stick["angle"] += dt * 7.0
-            _bounce(stick["pos"], stick["vel"], 8, dt, solid)
+            trail = stick.get("trail", [])
+            stick["trail"] = (
+                trail + [(pygame.Vector2(stick["pos"]), stick["angle"])]
+            )[-9:]
+
+            if _bounce(stick["pos"], stick["vel"], 8, dt, solid):
+                self.events.append(("bounce", pygame.Vector2(stick["pos"])))
 
             half = pygame.Vector2(STICK_LEN / 2, 0).rotate_rad(stick["angle"])
 
@@ -431,10 +575,23 @@ class TreeMiniBoss(_Hittable):
 
         if not under and self.state not in ("gone", "hide"):
 
-            if self.shielded and any(
-                _touch(body, h, HAND_R) for h in self.hands()
+            if self.shielded and self.spin_power >= 0.6 and _touch(
+                body, self.pos, BARRIER_R
             ):
+                away = pygame.Vector2(body.center) - self.pos
+
+                if away.length_squared() < 0.01:
+                    away = pygame.Vector2(0, 1)
+
+                away.normalize_ip()
+                self.push = away * PUSH_FORCE
                 hurt = (BODY_DAMAGE, self.pos)
+
+                if self.push_t <= 0:
+                    self.push_t = PUSH_FX
+                    self.push_at = self.pos + away * BARRIER_R
+                    self.events.append(("push", pygame.Vector2(self.push_at)))
+                    audio.play("stump_golpe")
 
             if self.rect.colliderect(body):
                 hurt = (BODY_DAMAGE, self.pos)
@@ -446,7 +603,7 @@ class TreeMiniBoss(_Hittable):
         """(progreso 0-1, hundiendose) mientras sale o se mete."""
 
         if self.state == "rise":
-            return min(1.0, self.t / RISE_TIME), False
+            return min(1.0, self.t / self.intro_time), False
 
         if self.state == "rise_again":
             return min(1.0, self.t / HIDE_TIME), False
@@ -628,7 +785,7 @@ class TreeMiniBoss(_Hittable):
         half = max(1, len(self._img["escupir"]) // 2)
 
         if self.state == "rise":
-            return once("salir", t / RISE_TIME)
+            return once("salir", t / self.intro_time)
 
         if self.state == "rise_again":
             return once("salir", t / HIDE_TIME)
@@ -670,7 +827,7 @@ class TreeMiniBoss(_Hittable):
         def things():
 
             for ball in self.balls:
-                self._draw_ball(screen, at(ball.pos), ball, z)
+                self._draw_ball(screen, at, ball, z)
 
             for stick in self.sticks:
                 self._draw_stick(screen, stick, at, z)
@@ -702,6 +859,13 @@ class TreeMiniBoss(_Hittable):
             if emerge > 0:
                 shake = int(math.sin(self.time * 48) * 1.6 * z)
 
+        if self.hit_fx > 0:
+            # se sacude y se aplasta con cada golpe
+            k = self.hit_fx / 0.2
+            shake += int(math.sin(self.time * 70) * 2.5 * k * z)
+            w, h = int(w * (1 + 0.10 * k)), int(h * (1 - 0.08 * k))
+            img = pygame.transform.scale(img, (w, h))
+
         if self.flash > 0:
             img = img.copy()
             img.fill((110, 110, 110, 0), special_flags=pygame.BLEND_RGBA_ADD)
@@ -725,28 +889,7 @@ class TreeMiniBoss(_Hittable):
 
         things()
 
-        if self.vulnerable:
-
-            for i in range(3):
-                a = self.time * 3 + i * math.tau / 3
-                p = (cx + math.cos(a) * 16 * z, cy - 40 * z + math.sin(a) * 4 * z)
-                pygame.draw.circle(screen, (255, 230, 120), p, max(2, int(2 * z)))
-
-        if self.state == "warn":
-            self._bubble(screen, cx, cy - int(44 * z), z)
-
-    def _bubble(self, screen, x, y, z):
-
-        font = pygame.font.Font(None, 30)
-        text = font.render(
-            "Uuaah... vete... tengo mucho sueño...", True, (40, 25, 15)
-        )
-        box = text.get_rect(midbottom=(x, y - int(6 * z))).inflate(20, 12)
-        box.clamp_ip(screen.get_rect())
-
-        pygame.draw.rect(screen, (240, 228, 200), box, border_radius=10)
-        pygame.draw.rect(screen, (60, 38, 24), box, 3, border_radius=10)
-        screen.blit(text, text.get_rect(center=box.center))
+        self._draw_charge(screen, at, z)
 
     def _dust(self, screen, center, z, warn=False):
 
@@ -784,69 +927,150 @@ class TreeMiniBoss(_Hittable):
                 max(1, int(4 * z * (1 - k)))
             )
 
+    def _fx_image(self, name, side, angle=0):
+        """Imagen de efecto escalada y girada (con cache)."""
+
+        key = ("fx", name, side, angle)
+        out = self._scaled.get(key)
+
+        if out is None:
+
+            if len(self._scaled) > 300:
+                self._scaled.clear()
+
+            raw = self._scaled.get(("raw", name))
+
+            if raw is None:
+                raw = self._scaled[("raw", name)] = pygame.image.load(
+                    str(IMAGE.parent / f"grimstump_{name}.png")
+                ).convert_alpha()
+
+            height = max(1, side * raw.get_height() // raw.get_width())
+            out = pygame.transform.smoothscale(raw, (max(1, side), height))
+
+            if angle:
+                out = pygame.transform.rotate(out, angle)
+
+            self._scaled[key] = out
+
+        return out
+
     def _draw_hands(self, screen, at, z):
 
-        if self.shielded:
+        power = self.spin_power
+        center = at(self.pos)
 
-            r = int((HAND_ORBIT + HAND_R) * z)
-            pulse = 0.5 + 0.5 * math.sin(self.time * 7)
+        def blit(img, p, alpha=255):
+            img.set_alpha(alpha)
+            screen.blit(img, img.get_rect(center=p))
 
-            layer = pygame.Surface((r * 2 + 8, r * 2 + 8), pygame.SRCALPHA)
-            c = (r + 4, r + 4)
+        if power > 0:
 
-            pygame.draw.circle(layer, (190, 140, 80, int(30 + 25 * pulse)), c, r)
-            pygame.draw.circle(layer, (240, 200, 120, 200), c, r, 3)
+            # el viento: dos capas que giran a distinta velocidad
+            side = int((BARRIER_R + 6) * 2 * z)
 
-            screen.blit(layer, layer.get_rect(center=at(self.pos)))
+            for speed, alpha in ((1.0, 235), (0.6, 150)):
+                deg = int(-math.degrees(self.hand_angle) * speed) % 360
+                blit(self._fx_image("torbellino", side, deg // 12 * 12),
+                     center, int(alpha * power))
 
-        for i, hand in enumerate(self.hands()):
+        hand_side = int(HAND_R * z) * 2 + 2
+        frame = int(self.time * (16 if power else 4)) % 4
 
-            # estela del giro
-            if self.shielded:
+        for i in range(2):
 
-                for k in range(1, 6):
+            # estela: copias de la mano cada vez mas transparentes
+            for k in range(int(7 * power), -1, -1):
 
-                    a = self.hand_angle + math.pi * i - k * 0.16
-                    p = self.pos + pygame.Vector2(HAND_ORBIT, 0).rotate_rad(a)
+                a = self.hand_angle + math.pi * i - k * 0.27
+                p = self.pos + pygame.Vector2(HAND_ORBIT, 0).rotate_rad(a)
 
-                    pygame.draw.circle(
-                        screen, (150, 105, 66), at(p),
-                        max(1, int(HAND_R * z * (1 - k / 7)))
-                    )
+                blit(self._sized("mano", frame, hand_side, hand_side),
+                     at(p), 255 - k * 32)
 
-            side = int(HAND_R * z) * 2 + 2
-            n = int(self.time * (12 if self.shielded else 4)) % 4
-            img = self._sized("mano", n, side, side)
+                self._img["mano"][frame].set_alpha(255)
 
-            screen.blit(img, img.get_rect(center=at(hand)))
+            self._sized("mano", frame, hand_side, hand_side).set_alpha(255)
 
-    def _draw_ball(self, screen, p, ball, z):
+        if power > 0:
 
+            # hojas arrastradas por el remolino
+            for i in range(9):
+
+                a = self.time * (6.0 + i % 3) + i * 2.4
+                r = BARRIER_R + 3 * math.sin(self.time * 5 + i)
+                p = self.pos + pygame.Vector2(r, 0).rotate_rad(a)
+                deg = int(-math.degrees(a) - 90) % 360
+
+                blit(self._fx_image("hoja", int(7 * z), deg // 20 * 20),
+                     at(p), int(255 * power))
+
+        # destello donde te rechazo
+        if self.push_t > 0:
+
+            k = 1.0 - self.push_t / PUSH_FX
+            blit(self._fx_image("impacto", int((12 + 22 * k) * z)),
+                 at(self.push_at), int(255 * (1.0 - k)))
+
+    def _draw_charge(self, screen, at, z):
+        """Aviso antes de tirar: junta energia en los ojos o en la boca."""
+
+        if self.state == "shield" and not self.thrown and self.t >= 0.4:
+            k, spots = min(1.0, (self.t - 0.4) / 0.8), EYES
+
+        elif self.state == "windup":
+            k, spots = min(1.0, self.t / WINDUP_TIME), (MOUTH,)
+
+        else:
+            return
+
+        for spot in spots:
+
+            center = self.pos + spot
+            # hojas que se meten hacia adentro
+            for i in range(5):
+
+                a = i * math.tau / 5 + self.time * 4
+                r = 22 * (1.0 - (self.time * 1.8 + i / 5) % 1.0)
+                leaf = self._fx_image("hoja", int(5 * z))
+                leaf.set_alpha(int(255 * k))
+                screen.blit(leaf, leaf.get_rect(
+                    center=at(center + pygame.Vector2(r, 0).rotate_rad(a))
+                ))
+
+    def _draw_ball(self, screen, at, ball, z):
+
+        p = at(ball.pos)
         r = int(BALL_R * z)
+        frame = int(ball.spin * 2) % 4
 
-        if ball.hot > 0:
+        # estela: copias cada vez mas chicas y transparentes
+        for i, old in enumerate(ball.trail):
 
-            tail = ball.velocity.normalize() * -5 * z
+            k = (i + 1) / (len(ball.trail) + 1)
+            side = max(2, int((r * 2 + 2) * (0.35 + 0.6 * k)))
+            ghost = self._sized("bola", frame, side, side)
+            ghost.set_alpha(int(150 * k))
+            screen.blit(ghost, ghost.get_rect(center=at(old)))
+            ghost.set_alpha(255)
 
-            for k in range(4, 0, -1):
-                pygame.draw.circle(
-                    screen, (255, 130 + 25 * k, 60),
-                    (p[0] + tail.x * k, p[1] + tail.y * k),
-                    max(1, r - k * 2)
-                )
 
         side = r * 2 + 2
-        img = self._sized("bola", int(ball.spin * 2) % 4, side, side)
+        img = self._sized("bola", frame, side, side)
 
         screen.blit(img, img.get_rect(center=p))
 
-        if ball.hot > 0:
-            pygame.draw.circle(screen, (255, 200, 90), p, r + 2, max(2, int(z)))
 
     def _draw_stick(self, screen, stick, at, z):
 
         width = int((STICK_LEN + 6) * z)
         img = self._sized("palo", 0, width, width * 48 // 216)
+        for i, (old, angle) in enumerate(stick.get("trail", [])[::3]):
+
+            ghost = pygame.transform.rotate(img, -math.degrees(angle))
+            ghost.set_alpha(45 + 40 * i)
+            screen.blit(ghost, ghost.get_rect(center=at(old)))
+
         img = pygame.transform.rotate(img, -math.degrees(stick["angle"]))
 
         screen.blit(img, img.get_rect(center=at(stick["pos"])))

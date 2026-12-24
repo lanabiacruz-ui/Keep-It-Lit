@@ -393,3 +393,67 @@ class PinaDialog(BossDialog):
             return
 
         super().draw(screen)
+
+
+# ------------------------------------------------- Stump King (mini jefe)
+
+STUMP_PAGES = [
+    "Uuaaah... ¿Quién pisa mis raíces?",
+    "Soy el STUMP KING. Rey de los troncos. Y de las siestas.",
+    "Mis manos giran tan rápido que nadie pasa. ¡Ni yo!",
+    "Eso sí: no me devuelvas mis bolas contra las manos. Me frena.",
+]
+
+STUMP_TAUNTS = [
+    "¿Otra vez tú? Estaba soñando tan bonito...",
+    "Shhh... aquí hay un rey durmiendo.",
+    "Uuaah... acércate. Mis manos quieren saludarte.",
+]
+
+# Corteza oscura con ambar
+STUMP_THEME = dict(
+    DEFAULT_THEME,
+    name="Stump King",
+    text=(255, 232, 196),
+    shadow=(30, 16, 8),
+    hint=(220, 170, 110),
+    name_bg=(96, 66, 44),
+    name_edge=(255, 178, 60),
+    name_text=(255, 240, 214),
+    dot_on=(255, 178, 60),
+    dot_on_edge=(60, 36, 20),
+    dot_done=(150, 105, 66),
+    dot_next=(90, 68, 52),
+    arrow=(255, 178, 60),
+    spark=(150, 190, 96),
+    glow=(255, 160, 50),
+    frame_border=(150, 105, 66),
+    frame_fill=(34, 22, 14),
+    frame_fill_alpha=238,
+)
+
+
+class StumpDialog(BossDialog):
+    """Stump King: voz de anciano sabio y enojado."""
+
+    THEME = STUMP_THEME
+    PORTRAITS = ("grimstump.png",)
+    CHAR_FRACTION = 0.44
+
+    TYPE_SPEED = 28.0
+    BLIP_EVERY = 4
+    PAUSE_END = 0.45
+    PAUSE_COMMA = 0.20
+    PAUSE_DOTS = 0.30
+    BLIPS = ("stump_a", "stump_b", "stump_c")
+
+    @classmethod
+    def default_pages(cls):
+        return STUMP_PAGES
+
+    @classmethod
+    def for_visit(cls, screen_size, first):
+
+        pages = STUMP_PAGES if first else [random.choice(STUMP_TAUNTS)]
+
+        return cls(screen_size, pages=pages)

@@ -15,9 +15,11 @@ from world.traps import ArenaTraps, TRAP_MAX
 from world.items import (
     WorldItem, coin_id_for, split_coins, get_gem_icon, get_green_gem_icon
 )
-from world.miniboss import TreeMiniBoss, NAME as MINIBOSS_NAME
+from world.miniboss import (
+    TreeMiniBoss, draw_bar as draw_mini_bar
+)
 from world.boss_cinematic import BossCinematic
-from ui.boss_dialog import GolemDialog, PinaDialog
+from ui.boss_dialog import GolemDialog, PinaDialog, StumpDialog
 from world.boss_golem import (
     GolemBoss, GolemBossArt, BOSS_NAME as GOLEM_BOSS_NAME
 )
@@ -5401,23 +5403,7 @@ class Arena:
 
     def _draw_mini_bar(self, screen, boss):
 
-        rect = pygame.Rect(0, 128, min(360, screen.get_width() - 80), 16)
-        rect.centerx = screen.get_width() // 2
-
-        pygame.draw.rect(screen, (30, 18, 10), rect.inflate(8, 8), 0, 6)
-
-        fill = rect.copy()
-        fill.width = int(rect.width * max(0.0, boss.hp / boss.max_hp))
-
-        if fill.width:
-            pygame.draw.rect(screen, (170, 112, 64), fill, 0, 4)
-
-        pygame.draw.rect(screen, (112, 80, 56), rect.inflate(8, 8), 2, 6)
-
-        draw_text(
-            screen, boss.boss_name, 30, (255, 235, 190),
-            center=(rect.centerx, rect.top - 18)
-        )
+        draw_mini_bar(screen, boss)
 
     def _mini_fight(self):
 
@@ -5467,6 +5453,79 @@ class Arena:
         self.enemies = [boss]
         self.shots = []
         self.blasts = []
+
+        cin.start_intro(game, first, boss)
+
+    def _update_stump_fx(self, game, boss, dt):
+        """Empujon de las manos, temblor, astillas y el dialogo."""
+
+        if boss.push is not None:
+            game.player.kb_vel = pygame.Vector2(boss.push)
+
+        for event, where in boss.events:
+
+            if event == "slam":
+                self.cinematic.on_slam(game, boss)
+                continue
+
+            # (temblor, duracion, astillas)
+            amp, length, count = {
+                "break": (7.0, 0.35, 26), "push": (4.0, 0.18, 12),
+                "death": (10.0, 0.8, 50), "crumble": (2.5, 0.15, 8),
+                "emerge": (4.0, 0.25, 18), "strike": (2.5, 0.12, 10),
+                "hit": (2.0, 0.10, 8), "throw": (0.0, 0.0, 7),
+                "bounce": (0.0, 0.0, 4),
+            }[event]
+
+            if amp:
+                game.fx.shake(amp, length)
+
+            for _ in range(count):
+
+                game.fx._spark(
+                    where.x, where.y, random.uniform(0, math.tau),
+                    random.uniform(50, 170), random.uniform(0.25, 0.7),
+                    random.choice(((196, 148, 92), (240, 214, 160),
+                                   (108, 140, 70))),
+                    size=random.uniform(1.6, 2.8), drag=2.4, streak=True,
+                )
+
+        boss.events = []
+
+        self.cinematic.update(dt, game, boss)
+
+        # salio de la tierra: recien ahi el titulo y despues el texto
+        if self.cinematic.dialog_pending and game.tutorial is None:
+
+            first = self.cinematic.take_dialog()
+
+            audio.play("stump_bostezo")
+            game.tutorial = StumpDialog.for_visit(
+                (game.width, game.height), bool(first)
+            )
+
+    def _stump_solid(self, game):
+
+        return lambda q: (
+            not self.cfg.room.collidepoint(q)
+            or not game.collision_map.point_is_walkable(q[0], q[1])
+        )
+
+    def _start_stump(self, game):
+        """Entrada de jefe: la camara lo apunta y sale de la tierra."""
+
+        cin = self.cinematic
+        first = not getattr(game, "stump_met", False)
+        game.stump_met = True
+
+        boss = TreeMiniBoss(
+            self.cfg.room,
+            intro_time=cin.intro_time(first),
+            hold_time=cin.hold_time(first),
+        )
+        boss.place(self._stump_solid(game), game.player.rect.center)
+
+        self.enemies = [boss]
 
         cin.start_intro(game, first, boss)
 
@@ -5930,8 +5989,7 @@ class Arena:
             and self.wave == MINIBOSS_WAVE
             and not self.mini_done
         ):
-            self.enemies = [TreeMiniBoss(self.cfg.room)]
-            game.show_message("¡Mini jefe! " + MINIBOSS_NAME.title())
+            self._start_stump(game)
 
             return
 
@@ -6508,6 +6566,10 @@ class Arena:
             if key and not e.spawning:
                 game.discover_enemy(key)
 
+        # partidas donde ya se habia vencido: que igual aparezca la ficha
+        if getattr(self, "mini_done", False):
+            game.discover_enemy("grimstump")
+
         p = game.player
         target = p.rect.center
         body = pygame.Rect(0, 0, 10, 16)
@@ -6554,6 +6616,7 @@ class Arena:
                 )
                 if hurt and p.hurt(hurt[1]):
                     game.take_damage(hurt[0], source=enemy)
+                self._update_stump_fx(game, enemy, dt)
             elif isinstance(enemy, BOSS_TYPES):
                 self._update_boss(game, enemy, dt, target, body)
             elif isinstance(enemy, Mosquito):

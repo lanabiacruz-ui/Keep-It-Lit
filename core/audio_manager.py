@@ -89,6 +89,13 @@ SOUNDS = {
     "enano_c":        (0.30, 0.0),
     "guerrero_saludo": (0.45, 0.30),
     "enano_saludo":   (0.40, 0.30),
+    # Stump King (mini jefe)
+    "stump_a":        (0.45, 0.0),
+    "stump_b":        (0.45, 0.0),
+    "stump_c":        (0.45, 0.0),
+    "stump_bostezo":  (0.80, 0.50),
+    "stump_giro":     (0.28, 0.0),
+    "stump_golpe":    (0.70, 0.10),
     # voces de los jefes (tools/make_boss_voices.py)
     "golem_a":        (0.55, 0.0),
     "golem_b":        (0.55, 0.0),
