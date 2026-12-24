@@ -3611,6 +3611,9 @@ class NewGame:
         # telaraña de la araña: ralentiza mientras estes dentro
         mult *= getattr(self, "web_slow", 1.0)
 
+        # charco verde del jefe piña
+        mult *= getattr(self, "goo_slow", 1.0)
+
         self.player.movement.speed_mult = mult
 
     def _break_invis(self):
@@ -8867,6 +8870,18 @@ class NewGame:
         self.slimes.update(dt, self)
 
         self.spiders.update(dt, self)
+
+        # charcos verdes del jefe piña: adentro vas muy lento
+        slow = 1.0
+
+        for arena in self.arenas:
+            for enemy in arena.enemies:
+                if hasattr(enemy, "slow_at"):
+                    slow = min(slow, enemy.slow_at(self.player.rect.center))
+
+        if slow != getattr(self, "goo_slow", 1.0):
+            self.goo_slow = slow
+            self._refresh_speed()
 
         # fuera de una pelea de jefe los fueguitos estan llenos
         if not flames.fight_active(self):

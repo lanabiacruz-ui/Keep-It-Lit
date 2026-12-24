@@ -18,10 +18,13 @@ jefe se agranda o se achica, que es parte de su ataque. Si falta algun archivo
 se dibuja un reemplazo provisorio.
 
 Patron (se repite en bucle):
-    rodar -> agrandarse -> mantener -> achicarse -> centro -> dividirse en 12
+    rodar -> agrandarse -> mantener -> achicarse -> sigue rodando hasta que
+    ve un buen momento -> se divide en 12 sin frenar
+    -> (la primera vez de cada vuelta) rueda, frena a recargar, marcan el
+    piso las lineas de su recorrido y las embiste a toda velocidad
     -> las partes rebotan por toda la sala (hay que esquivarlas, no se les
     puede pegar) -> vuelven y se juntan
-    -> rodar -> agrandarse -> mantener -> achicarse -> centro
+    -> rodar -> agrandarse -> mantener -> achicarse
     -> invoca 5 de cada enemigo -> sigue activo mientras peleas -> cuando
     mataste a todos vuelve a empezar.
 
@@ -29,6 +32,7 @@ Se le puede pegar siempre que este entero. A la mitad de la vida pasa a la
 Fase 2: todo va mas rapido (PHASE2_SPEED).
 """
 
+import copy
 import math
 import random
 
@@ -74,7 +78,15 @@ ROLL_TIME = 5.0
 GROW_TIME = 2.0
 HOLD_TIME = 1.6
 SHRINK_TIME = 1.5
-CENTER_SPEED = 300.0
+
+# cuando fragmentarse (mientras rueda, sin ir a ningun punto fijo)
+SEEK_MIN = 0.5          # rueda al menos esto antes de decidir
+SEEK_MAX = 4.0          # si no aparece un buen momento, se divide igual
+SPLIT_WALL = 0.22       # lejos de las paredes: fraccion del lado menor
+SPLIT_NEAR = 45.0       # no si estas pegado a el...
+SPLIT_FAR = 150.0       # ...ni si estas muy lejos
+SPLIT_SPEED = 0.55      # cuanto de su velocidad mantiene mientras avisa
+CORE_SPEED = 0.40       # idem mientras las partes vuelven
 SPLIT_WIND = 1.1
 
 FRAG_COUNT = 12
@@ -84,6 +96,25 @@ REGROUP_START = 120.0
 REGROUP_ACCEL = 200.0
 REGROUP_MAX = 300.0
 REGROUP_TIMEOUT = 7.0
+
+# embestida: recarga, marca las lineas en el piso y las recorre
+CHARGE_TIME = 1.2       # cuanto tarda en salir (tiempo para correrse)
+LINES_IN = 0.3          # en cuanto aparecen todas las lineas
+DASH_LINES = (6, 8)     # cantidad de tramos en fase 1 y fase 2
+DASH_SPEED = 750.0
+DASH_TOTAL = 10         # con clones: lineas entre todas (asi hay por donde pasar)
+
+# descanso (despues de las piñitas): quieta, y tira un charco verde
+REST_TIME = 5.0         # cuanto se queda quieta para que le pegues
+REST_THROW = 1.0        # en que momento tira el charco
+GOO_MAX = 6             # charcos como maximo a la vez
+GOO_RADIUS = 28.0       # tamano (mundo)
+GOO_SPEED = 32.0        # se mueven despacio, rebotando
+GOO_SLOW = 0.35         # tu velocidad adentro (0.35 = muy lento)
+
+# clones verdes (fase 2): uno al empezar la fase y otro en cada vuelta
+CLONE_MAX = 4           # como maximo a la vez
+CLONE_GRACE = 1.2       # al salir no lastima durante este tiempo
 
 SUMMON_WIND = 1.3
 SUMMON_REST = 1.3
@@ -105,8 +136,9 @@ CONTACT_PUSH = 300.0
 BOUNCE_AIM = 0.6
 
 CYCLE = (
-    "roll", "grow", "hold", "shrink", "center", "split", "frags", "regroup",
-    "roll", "grow", "hold", "shrink", "center", "summon",
+    "roll", "grow", "hold", "shrink", "seek", "split", "frags", "regroup",
+    "roll", "charge", "dash",
+    "roll", "grow", "hold", "shrink", "summon",
 )
 
 FLASH_TIME = 0.10
@@ -305,6 +337,7 @@ class Fragment:
 class PinaBoss:
 
     is_boss = True
+    aura = True             # los clones verdes no llevan el aura naranja
     HIT_SFX = "hit_pina"
     DIE_SFX = None
     fixed = False
@@ -331,7 +364,6 @@ class PinaBoss:
         self.max_size = max(self.max_size, self.base)
 
         self.pos = pygame.Vector2(x, y)
-        self.center = pygame.Vector2(room.center)
         self.vel = pygame.Vector2()
 
         self.size = self.base * 0.35
@@ -366,6 +398,20 @@ class PinaBoss:
         self.fragments = []
         self.absorbed = 0
         self.summoned = False
+
+        # clones verdes de la fase 2
+        self.clones = []
+        self._prev_state = ""
+
+        # charcos verdes: [posicion, velocidad]; quedan toda la pelea
+        self.goos = []
+        self._goo_thrown = False
+
+        # embestida: puntos que le faltan recorrer
+        self.path = []
+        self.dash_from = pygame.Vector2(self.pos)
+        self._lines = None
+        self._goo_img = None
 
         # la arena lo actualiza: cuantos enemigos invocados siguen vivos
         self.minions = 0
@@ -456,9 +502,24 @@ class PinaBoss:
     # ----------------------------------------------------------------- dano
 
     def contact_hit(self, body):
-        """(dano, punto de origen) si algo del jefe toca el cuerpo del jugador."""
+        """(dano, punto de origen) si el jefe o un clon toca al jugador."""
+
+        for who in [self] + self.clones:
+
+            hit = PinaBoss._own_hit(who, body)
+
+            if hit is not None:
+                return hit
+
+        return None
+
+    def _own_hit(self, body):
 
         if self.spawning or self.dying or self.hold_t > 0:
+            return None
+
+        # descansando no lastima: es el momento de pegarle
+        if self.state == "rest":
             return None
 
         if self.state in ("frags", "regroup"):
@@ -472,11 +533,26 @@ class PinaBoss:
 
         radius = self.size * 0.5 * 0.9
 
-        nx = max(body.left, min(self.pos.x, body.right))
-        ny = max(body.top, min(self.pos.y, body.bottom))
+        at = self.pos
 
-        if math.hypot(nx - self.pos.x, ny - self.pos.y) < radius:
-            return BODY_DAMAGE, self.pos
+        if self.state == "dash":
+
+            # el punto de todo lo que avanzo este cuadro mas cercano a vos
+            move = self.pos - self.dash_from
+
+            if move.length_squared() > 0:
+
+                k = (
+                    pygame.Vector2(body.center) - self.dash_from
+                ).dot(move) / move.length_squared()
+
+                at = self.dash_from + move * max(0.0, min(1.0, k))
+
+        nx = max(body.left, min(at.x, body.right))
+        ny = max(body.top, min(at.y, body.bottom))
+
+        if math.hypot(nx - at.x, ny - at.y) < radius:
+            return BODY_DAMAGE, at
 
         return None
 
@@ -488,6 +564,9 @@ class PinaBoss:
 
         if self.dead:
             return out
+
+        for clone in self.clones:
+            out.extend(clone.lights())
 
         if self.state in ("frags", "regroup"):
 
@@ -517,15 +596,23 @@ class PinaBoss:
         self.state = CYCLE[self.step]
         self.t = 0.0
 
+        # cada vuelta de la fase 2 sale otro clon
+        if self.step == 0 and self.phase == 2:
+            self._spawn_clone()
+
         if self.state == "split":
 
-            self.vel.update(0, 0)
             self.shake = 0.0
 
         elif self.state == "summon":
 
             self.vel.update(0, 0)
             self.summoned = False
+
+        elif self.state == "charge":
+
+            self.vel.update(0, 0)
+            self.path = []
 
         elif self.state == "regroup":
 
@@ -542,6 +629,7 @@ class PinaBoss:
 
             self.state = "wait"
             self.t = 0.0
+            self._spawn_clone()
 
         else:
 
@@ -648,6 +736,8 @@ class PinaBoss:
 
             return
 
+        self._move_goos(dt)
+
         if self.pending_phase and self.state != "phase":
             self._begin_phase()
 
@@ -658,6 +748,8 @@ class PinaBoss:
         handler(sdt, pygame.Vector2(target))
 
         self._sync_rect()
+
+        self._run_clones(dt, pygame.Vector2(target))
 
     # --- movimiento base
 
@@ -802,36 +894,33 @@ class PinaBoss:
             self.size = self.base
             self._next()
 
-    def _s_center(self, dt, target):
+    def _good_moment(self, target):
+        """Lejos de las paredes (las partes se abren para todos lados) y con
+        el jugador a media distancia."""
+
+        margin = min(self.room.width, self.room.height) * SPLIT_WALL
+
+        open_space = (
+            self.room.left + margin <= self.pos.x <= self.room.right - margin
+            and self.room.top + margin <= self.pos.y <= self.room.bottom - margin
+        )
+
+        dist = self.pos.distance_to(target)
+
+        return open_space and SPLIT_NEAR <= dist <= SPLIT_FAR
+
+    def _s_seek(self, dt, target):
 
         self.t += dt
-
         self.size = self.base
         self.shake = 0.0
 
-        to_center = self.center - self.pos
-        dist = to_center.length()
+        self._roll_move(dt, target)
 
-        step = CENTER_SPEED * dt
-
-        if dist <= step or self.t > 6.0:
-
-            self.pos = self.center.copy()
-            self.vel.update(0, 0)
+        if self.t >= SEEK_MAX or (
+            self.t >= SEEK_MIN and self._good_moment(target)
+        ):
             self._next()
-
-            return
-
-        direction = to_center / dist
-
-        self.pos += direction * step
-        self.vel = direction * 40.0
-
-        self.spin = (
-            self.spin + math.degrees(direction.x * step / (self.base / 2))
-        ) % 360.0
-
-        self._clamp()
 
     def _s_split(self, dt, target):
 
@@ -843,6 +932,10 @@ class PinaBoss:
         self.size = self.base * (1.0 + 0.10 * math.sin(self.t * 28.0) * k)
 
         self.spin = (self.spin + 400.0 * k * dt) % 360.0
+
+        # avisa sin frenar
+        self._roll_move(dt * SPLIT_SPEED, target)
+        self._clamp()
 
         if self.t >= SPLIT_WIND:
             self._burst()
@@ -893,11 +986,15 @@ class PinaBoss:
         self.t += dt
         self.shake = 0.0
 
+        # el nucleo sigue rodando y las partes lo persiguen
+        self._roll_move(dt * CORE_SPEED, target)
+        self._clamp()
+
         keep = []
 
         for frag in self.fragments:
 
-            to_core = self.center - frag.pos
+            to_core = self.pos - frag.pos
             dist = to_core.length()
 
             frag.speed = min(REGROUP_MAX, frag.speed + REGROUP_ACCEL * dt)
@@ -924,7 +1021,6 @@ class PinaBoss:
 
         k = min(1.0, self.absorbed / float(FRAG_COUNT))
 
-        self.pos = self.center.copy()
         self.size = self.base * (0.30 + 0.70 * k)
         self.spin = (self.spin + 200.0 * dt) % 360.0
 
@@ -933,10 +1029,263 @@ class PinaBoss:
             self.size = self.base
             self.flash = 0.18
             self.ring_t = 0.0
-            self.vel.update(0, 0)
-
             self._emit("merge")
             self._next()
+
+    # --- clones verdes
+
+    def _spawn_clone(self):
+
+        if len(self.clones) >= CLONE_MAX:
+            return
+
+        self.clones.append(GreenClone(self))
+        self.ring_t = 0.0
+        self._emit("split")
+
+    def _run_clones(self, dt, target):
+
+        changed = self.state != self._prev_state
+        self._prev_state = self.state
+
+        for clone in self.clones:
+
+            free = clone.state == "roll" and not clone.spawning
+
+            if changed and free and self.state == "charge":
+                # embisten juntos, cada uno con sus lineas
+                clone.begin("charge")
+
+            elif changed and free and self.state == "rest":
+                # mientras descansas vos pegando, el verde se rompe
+                clone.begin("split")
+
+            clone.update(dt, target)
+
+            self.events.extend(
+                e for e in clone.events
+                if e in ("wallhit", "split", "merge")
+            )
+            clone.events = []
+
+        self._bump()
+
+    def _bump(self):
+        """Los cuerpos no se traspasan: chocan y salen para otro lado. El
+        que descansa, recarga o embiste no se corre de su lugar."""
+
+        bodies = [
+            b for b in [self] + self.clones
+            if b.state not in ("frags", "regroup") and not b.spawning
+        ]
+
+        fixed = ("charge", "dash", "split", "summon", "rest", "phase")
+
+        for i, a in enumerate(bodies):
+
+            for b in bodies[i + 1:]:
+
+                gap = b.pos - a.pos
+                need = (a.size + b.size) * 0.45
+                dist = gap.length()
+
+                if dist >= need:
+                    continue
+
+                n = gap / dist if dist > 0.01 else pygame.Vector2(1, 0)
+
+                move_a = a.state not in fixed
+                move_b = b.state not in fixed
+
+                if not (move_a or move_b):
+                    continue
+
+                share = (need - dist) / (move_a + move_b)
+
+                for body, moves, away in ((a, move_a, -n), (b, move_b, n)):
+
+                    if not moves:
+                        continue
+
+                    body.pos += away * share
+
+                    into = body.vel.dot(away)
+
+                    if into < 0:
+                        body.vel -= away * (2.0 * into)
+
+                    body._clamp()
+                    body._sync_rect()
+
+    # --- embestida
+
+    def _make_path(self, target):
+
+        half = self.base / 2
+        box = self.room.inflate(-self.base, -self.base)
+
+        def anywhere():
+            side = random.randrange(4)
+            x = random.uniform(box.left, box.right)
+            y = random.uniform(box.top, box.bottom)
+
+            if side < 2:
+                y = box.top if side == 0 else box.bottom
+            else:
+                x = box.left if side == 2 else box.right
+
+            return pygame.Vector2(x, y)
+
+        def through(start, point):
+            # desde start, pasando por point, hasta la pared
+            d = point - start
+
+            if d.length_squared() < half * half:
+                return anywhere()
+
+            ks = []
+
+            for p, v, lo, hi in (
+                (start.x, d.x, box.left, box.right),
+                (start.y, d.y, box.top, box.bottom),
+            ):
+                if v:
+                    ks.append(((hi if v > 0 else lo) - p) / v)
+
+            return start + d * max(0.0, min(ks))
+
+        done = []           # tramos ya elegidos
+        cur = pygame.Vector2(self.pos)
+
+        def spread(end):
+            # que el tramo nuevo pase lejos de los que ya estan, para que
+            # las lineas cubran la sala y no queden una encima de otra
+            total = 0.0
+
+            for k in (0.25, 0.5, 0.75, 1.0):
+
+                p = cur.lerp(end, k)
+                near = 200.0
+
+                for a, b in done:
+
+                    ab = b - a
+                    u = (p - a).dot(ab) / max(1.0, ab.length_squared())
+                    near = min(
+                        near, p.distance_to(a + ab * max(0.0, min(1.0, u)))
+                    )
+
+                total += min(near, 90.0)
+
+            return total + min(cur.distance_to(end), 220.0) * 0.6
+
+        # con clones las lineas se reparten entre todas las piñas
+        bodies = 1 + len(getattr(self, "owner", self).clones)
+        count = DASH_LINES[self.phase - 1]
+
+        if bodies > 1:
+            count = max(2, min(count, DASH_TOTAL // bodies))
+
+        for i in range(count):
+
+            if i == 1:
+                # un tramo pasa por donde estas: hay que moverse
+                nxt = through(cur, target)
+            else:
+                nxt = max((anywhere() for _ in range(24)), key=spread)
+
+            done.append((cur, nxt))
+            cur = nxt
+
+        return [b for _, b in done]
+
+    def _s_charge(self, dt, target):
+
+        self.t += dt
+        self.size = self.base
+
+        if not self.path:
+            self.path = self._make_path(target)
+            self._emit("roar")
+
+        k = min(1.0, self.t / CHARGE_TIME)
+
+        self.shake = 0.5 + 3.0 * k
+        self.spin = (self.spin + 900.0 * k * dt) % 360.0
+
+        if self.t >= CHARGE_TIME:
+            self.shake = 0.0
+            self.dash_from = pygame.Vector2(self.pos)
+            self._next()
+
+    def _s_dash(self, dt, target):
+
+        self.t += dt
+        self.shake = 0.0
+        self.dash_from = pygame.Vector2(self.pos)
+
+        left = DASH_SPEED * dt
+
+        # un tramo por cuadro: asi el golpe sigue la linea, no la diagonal
+        if self.path:
+
+            to = self.path[0] - self.pos
+            dist = to.length()
+
+            if dist > 0:
+                self.vel = to / dist * ROLL_SPEED
+
+            if dist <= left:
+                self.pos = self.path.pop(0)
+                self._emit("wallhit")
+            else:
+                self.pos += to / dist * left
+
+            self.spin = (self.spin + 1400.0 * dt) % 360.0
+
+        if not self.path:
+            self._next()
+
+    def draw_fx(self, screen, camera):
+        """Charcos y lineas de la embestida. Se dibujan despues de la
+        oscuridad, para que se vean siempre."""
+
+        if not self.dying:
+            self._draw_goos(screen, camera)
+
+        for clone in self.clones:
+            clone.draw_fx(screen, camera)
+
+        if self.state not in ("charge", "dash") or not self.path or self.dying:
+            return
+
+        if self._lines is None or self._lines.get_size() != screen.get_size():
+            self._lines = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+
+        layer = self._lines
+        layer.fill((0, 0, 0, 0))
+
+        pts = [
+            self._world_to_screen(camera, p.x, p.y)
+            for p in [self.pos] + self.path
+        ]
+
+        count = len(pts) - 1
+
+        if self.state == "charge":
+            count = min(count, 1 + int(self.t / LINES_IN * count))
+
+        width = max(2, int(self.base * 0.9 * camera.zoom))
+
+        for color, w in (((40, 220, 70, 85), width), ((190, 255, 120, 230), 4)):
+
+            for a, b in zip(pts[:count], pts[1:count + 1]):
+
+                pygame.draw.line(layer, color, a, b, w)
+                pygame.draw.circle(layer, color, a, w // 2)
+                pygame.draw.circle(layer, color, b, w // 2)
+
+        screen.blit(layer, (0, 0))
 
     def _s_summon(self, dt, target):
 
@@ -982,7 +1331,101 @@ class PinaBoss:
         self._roll_move(dt, target)
 
         if self.minions <= 0 and self.t >= WAIT_MIN:
+
+            self.state = "rest"
+            self.t = 0.0
+            self.vel.update(0, 0)
+            self._goo_thrown = False
+
+    # --- descanso y charcos
+
+    def _s_rest(self, dt, target):
+
+        # sin el multiplicador de la fase 2: el descanso dura lo mismo
+        if self.phase == 2:
+            dt /= PHASE2_SPEED
+
+        self.t += dt
+        self.shake = 0.0
+        self.size = self.base * (1.0 + 0.05 * math.sin(self.t * 4.0))
+
+        if not self._goo_thrown and self.t >= REST_THROW:
+
+            self._goo_thrown = True
+
+            if len(self.goos) < GOO_MAX:
+
+                # sale para el lado contrario al tuyo, asi no te cae encima
+                away = self.pos - target
+
+                if away.length_squared() < 1.0:
+                    away = pygame.Vector2(1, 0)
+
+                away = away.normalize().rotate(random.uniform(-50, 50))
+
+                self.goos.append(
+                    [pygame.Vector2(self.pos), away * GOO_SPEED]
+                )
+
+                self.ring_t = 0.0
+                self._emit("summon")
+
+        if self.t >= REST_TIME:
+
+            self.size = self.base
             self._go(0)
+
+    def _move_goos(self, dt):
+
+        for pos, vel in self.goos:
+
+            pos += vel * dt
+
+            for axis, low, high in (
+                (0, self.room.left, self.room.right),
+                (1, self.room.top, self.room.bottom),
+            ):
+                low += GOO_RADIUS
+                high -= GOO_RADIUS
+
+                if pos[axis] < low:
+                    vel[axis] = abs(vel[axis])
+
+                elif pos[axis] > high:
+                    vel[axis] = -abs(vel[axis])
+
+    def slow_at(self, point):
+        """Multiplicador de velocidad del jugador en ese punto."""
+
+        if self.dying:
+            return 1.0
+
+        for pos, _ in self.goos:
+
+            if pos.distance_to(point) < GOO_RADIUS:
+                return GOO_SLOW
+
+        return 1.0
+
+    def _draw_goos(self, screen, camera):
+
+        r = max(2, int(GOO_RADIUS * camera.zoom))
+
+        if self._goo_img is None or self._goo_img.get_width() != r * 2:
+
+            img = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
+            pygame.draw.circle(img, (70, 210, 80, 80), (r, r), r)
+            pygame.draw.circle(img, (130, 255, 120, 200), (r, r), r, 4)
+            self._goo_img = img
+
+        for pos, _ in self.goos:
+
+            screen.blit(
+                self._goo_img,
+                self._goo_img.get_rect(
+                    center=self._world_to_screen(camera, pos.x, pos.y)
+                )
+            )
 
     # --- cambio de fase y muerte
 
@@ -995,6 +1438,7 @@ class PinaBoss:
         self.fragments = []
         self.absorbed = 0
         self.summoned = False
+        self.path = []
 
         self.vel.update(0, 0)
 
@@ -1032,6 +1476,7 @@ class PinaBoss:
         self.dying_t = DYING_TIME
 
         self.fragments = []
+        self.clones = []
         self.vel.update(0, 0)
 
         self._emit("die")
@@ -1117,6 +1562,9 @@ class PinaBoss:
 
         z = camera.zoom
 
+        for clone in self.clones:
+            clone.draw(screen, camera)
+
         for frag in self.fragments:
             self._draw_fragment(screen, camera, frag)
 
@@ -1178,7 +1626,7 @@ class PinaBoss:
         screen.blit(shadow, shadow.get_rect(center=(cx, cy + int(px * 0.46))))
 
         # aura de fase 2
-        if self.phase == 2 and not self.spawning:
+        if self.aura and self.phase == 2 and not self.spawning:
 
             r = _quant(px * 0.62)
 
@@ -1253,6 +1701,102 @@ class PinaBoss:
                 _lerp(self.base * 0.5, 120.0, 1.0 - (1.0 - k) ** 2),
                 color, int(4 * (1.0 - k)) + 1
             )
+
+
+# ------------------------------------------------------------------ clon verde
+
+def _green(img):
+
+    out = pygame.transform.grayscale(img)
+    out.fill((100, 255, 100), special_flags=pygame.BLEND_RGB_MULT)
+    out.fill((0, 30, 0), special_flags=pygame.BLEND_RGB_ADD)
+
+    return out
+
+
+def _green_art(art):
+
+    green = getattr(art, "green", None)
+
+    if green is None:
+
+        green = copy.copy(art)
+        body = [_green(f) for f in art.body[0]]
+        hit = _green(art.hit[0])
+
+        green.body = (body, body)
+        green.hit = (hit, hit)
+        green.frags = [_green(f) for f in art.frags]
+
+        art.green = green
+
+    return green
+
+
+class GreenClone(PinaBoss):
+    """Copia verde del jefe: mismo tamano y ataques, pero no se le puede
+    pegar. La maneja el jefe (ver PinaBoss._run_clones)."""
+
+    aura = False
+
+    def __init__(self, boss):
+
+        super().__init__(
+            boss.pos.x, boss.pos.y, boss.room, _green_art(boss.art),
+            intro_time=CLONE_GRACE
+        )
+
+        self.owner = boss
+        self.phase = 2
+        self.state = "roll"
+        self.vel = pygame.Vector2(ROLL_SPEED, 0).rotate(
+            random.uniform(0, 360)
+        )
+
+    def begin(self, state):
+
+        self.state = state
+        self.t = 0.0
+
+        if state == "charge":
+            self.vel.update(0, 0)
+            self.path = []
+
+    def _go(self, step):
+        # lo llaman _burst (partirse) y _s_frags (volver a juntarse)
+
+        self.begin("frags" if self.state == "split" else "regroup")
+        self.absorbed = 0
+
+    def _next(self):
+
+        self.begin("dash" if self.state == "charge" else "roll")
+
+    def update(self, dt, target):
+
+        self.anim_t += dt
+        self.ring_t += dt
+
+        if self.spawn_t > 0:
+
+            self.spawn_t -= dt
+
+            k = 1.0 - max(0.0, self.spawn_t) / self.intro_time
+
+            self.size = _lerp(self.base * 0.35, self.base, _ease(k))
+            self._roll_move(dt, target)
+
+        elif self.state == "roll":
+
+            self.size = self.base
+            self.shake = 0.0
+            self._roll_move(dt * PHASE2_SPEED, target)
+
+        else:
+
+            getattr(self, "_s_" + self.state)(dt * PHASE2_SPEED, target)
+
+        self._sync_rect()
 
 
 # ---------------------------------------------------------------- barra de vida

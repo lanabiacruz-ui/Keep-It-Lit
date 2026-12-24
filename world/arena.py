@@ -21,7 +21,7 @@ from world.boss_golem import (
     GolemBoss, GolemBossArt, BOSS_NAME as GOLEM_BOSS_NAME
 )
 from world.boss import (
-    PinaBoss, BossArt, draw_boss_bar, SUMMON_COUNT, CONTACT_PUSH, BOSS_NAME
+    PinaBoss, BossArt, draw_boss_bar, CONTACT_PUSH, BOSS_NAME
 )
 from world.melee import (
     ARC_DEGREES, COOLDOWN, INNER_RADIUS, OUTER_RADIUS, SWING_TIME,
@@ -1456,6 +1456,8 @@ MINI_LAUNCH_TIME = 0.40     # cuanto dura el disparo
 MINI_LAUNCH_SPEED = 150.0   # velocidad inicial (frena hasta 0)
 MINI_GRACE = 0.90           # sin dano (parpadeando) desde que nacen
 MINI_POP_SCALE = 0.70       # nacen un 70% mas grandes y se achican
+BOSS_PINAS = 30             # piñitas que tira el jefe piña al invocar
+BOSS_PINA_THROW = (0.8, 2.2)  # fuerza del tiro (multiplo del de la Brava)
 MINI_SPLIT_FX_TIME = 0.35   # duracion del "pop" donde se parte
 
 
@@ -5501,6 +5503,12 @@ class Arena:
         player_pos = pygame.Vector2(game.player.rect.center)
         center = pygame.Vector2(room.center)
 
+        if not isinstance(boss, GolemBoss):
+
+            # la piña no llama a otros bichos: tira piñitas de su cuerpo
+            self._boss_throw_pinas(game, boss, speed)
+            return
+
         if isinstance(boss, GolemBoss):
 
             # zona 2: guardianes, guardianes tiradores, golem, flashbang
@@ -5517,10 +5525,6 @@ class Arena:
                     + ["golem"] * 2 + ["destello"] * 3
                     + ["pino_brava"] * 3
                 )
-
-        else:
-
-            kinds = ["pino", "tronco", "mosquito", "hongun"] * SUMMON_COUNT
 
         random.shuffle(kinds)
 
@@ -5607,6 +5611,40 @@ class Arena:
                 f"¡{getattr(boss, 'boss_name', BOSS_NAME).capitalize()} "
                 "invoca refuerzos!"
             )
+        )
+
+    def _boss_throw_pinas(self, game, boss, speed):
+        """Las piñitas salen disparadas del cuerpo del jefe para todos
+        lados, frenan y salen a perseguirte."""
+
+        offset = random.uniform(0, 360)
+
+        for i in range(BOSS_PINAS):
+
+            dirv = pygame.Vector2(1, 0).rotate(
+                offset + i * 360.0 / BOSS_PINAS + random.uniform(-6, 6)
+            )
+
+            mini = MiniPina(
+                boss.pos.x, boss.pos.y, speed * MINI_SPEED_MULT,
+                launch_dir=dirv,
+            )
+
+            # unas vuelan mas lejos que otras, para que no salga un aro
+            mini.launch_dir = dirv * random.uniform(*BOSS_PINA_THROW)
+            mini.codex_key = "pino"
+            mini.room = self.cfg.room
+
+            # se van solas a los BOSS_MINION_LIFE segundos
+            mini.boss_life = BOSS_MINION_LIFE
+
+            self.enemies.append(mini)
+
+        self._split_fx(boss.pos)
+
+        game.show_message(
+            f"¡{getattr(boss, 'boss_name', BOSS_NAME).capitalize()} "
+            "tira piñas!"
         )
 
     def _expire_minions(self, game, boss, dt):
@@ -6868,6 +6906,9 @@ class Arena:
             shot.draw(screen, camera, self.tronco_art)
 
         for enemy in self.enemies:
+
+            if isinstance(enemy, PinaBoss):
+                enemy.draw_fx(screen, camera)
 
             if isinstance(enemy, Hongun) and enemy.fuse_t > 0 and not enemy.dead:
                 self._draw_hongun_glow(screen, camera, enemy)

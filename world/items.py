@@ -974,7 +974,7 @@ class WorldItem(MatchItem):
                 self._land_ms = None
 
         if (
-            self.item_id == SKUGGA_ID
+            getattr(self, "item_id", None) == SKUGGA_ID
             and f is None
             and getattr(self, "_land_ms", None) is None
         ):
