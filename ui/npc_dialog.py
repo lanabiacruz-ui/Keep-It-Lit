@@ -105,6 +105,41 @@ NPC_DIALOGS = {
 }
 
 
+# Lo que te dicen si intentas pegarles (el golpe se frena antes de salir).
+# La primera linea es la primera vez; si insistes, pasa a la siguiente (la
+# ultima se repite). Cada uno con su caracter.
+NPC_GUARD_LINES = {
+
+    # Ostragar: orgulloso y seco
+    "guerrero": [
+        "¿Qué intentas hacer, pequeñín? Guarda eso antes de hacerte daño.",
+        "¿Otra vez? Bloqueo golpes desde antes de que tuvieras mecha.",
+        "Inténtalo de nuevo y barres mi puesto una semana.",
+    ],
+
+    # Emberbeard: viejo, gracioso y quejoso
+    "enano": [
+        "¡Eh, eh! ¿Qué intentas hacer? ¡Soy de cera vieja, me abollo!",
+        "¿Otra vez? Mis rodillas no esquivan, solo se quejan.",
+        "Sigue así y tu próxima paga será un botón. Uno feo.",
+    ],
+
+    # Escupin: el vendedor, inocente y despistado
+    "escupin": [
+        "¡Ehhh! ¿Qué haces? ¿Eso es para mí? Jiji... no lo quiero.",
+        "¡Otra vez! Si me rompes, ¿quién te escupe las cosas, eh?",
+        "Me duele la cabeza de pensar por qué me quieres pegar. ¡Para!",
+    ],
+
+    # Farolero: habla como cavernicola, carinoso
+    "farolero": [
+        "¿Tú qué querer hacer? Yo ser amigo. Amigo no pegarse.",
+        "¿Otra vez? Yo quererte mucho... pero eso doler aquí.",
+        "Tú bajar eso. O yo ponerme triste, y farol ponerse triste.",
+    ],
+}
+
+
 class NPCDialog(Tutorial):
     """Igual que Tutorial, pero con el guerrero o el enano en vez de Cenizo."""
 

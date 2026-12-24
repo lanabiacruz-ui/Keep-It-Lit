@@ -760,7 +760,11 @@ class RelojCera:
             )
 
     def draw_prompt(self, screen, camera, player_rect, icon):
-        """El icono de la tecla de uso sobre lo que se puede usar."""
+        """El icono de la tecla de uso sobre lo que se puede usar (solo
+        cuando la mision ya te pidio arreglar el reloj)."""
+
+        if not self.activo or self.state != "parado":
+            return
 
         if icon is None or not self.in_reach(player_rect):
             return

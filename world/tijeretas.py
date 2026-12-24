@@ -1583,10 +1583,12 @@ class TijeretaManager:
         screen.blit(img, img.get_rect(center=(cx, cy)))
 
     def draw_prompt(self, screen, camera, game, icon):
-        """El icono de la tecla de usar sobre la caja cerrada."""
+        """El icono de la tecla de usar sobre la caja cerrada (solo cuando
+        la mision ya te pidio abrirla)."""
 
         if (
-            self.caja != CAJA_CERRADA
+            not self._mission_active(game)
+            or self.caja != CAJA_CERRADA
             or self.fight
             or not self._here(game)
             or icon is None

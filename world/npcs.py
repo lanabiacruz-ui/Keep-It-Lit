@@ -24,6 +24,7 @@ Los dibujos salen de tools/make_npc_sprites.py -> assets/maps/npcs/*.png
 
 import math
 import random
+import time
 from pathlib import Path
 
 import pygame
@@ -73,6 +74,7 @@ DOOR_EDGE_X = 1068           # borde del agujero oscuro de su casita (mundo)
 DOOR_DEPTH = 30              # cuanto camina hacia adentro del agujero
 DOOR_SPEED = 24.0            # velocidad al entrar o salir (px por segundo)
 WANDER_SPEED = 26.0          # px por segundo (es un viejo: va despacio)
+GUARD_POSE_TIME = 1.6        # segundos en guardia si intentas pegarle
 WANDER_IDLE = (2.0, 5.0)     # segundos que se queda parado entre paseos
 WANDER_INSIDE = (8.0, 16.0)  # segundos que se queda adentro de su casita
 WANDER_HOME_CHANCE = 0.30    # probabilidad de ir a casa tras pasear un poco
@@ -130,6 +132,8 @@ class TalkNPC:
         self.stuck_t = 0.0
         self.trips = 0           # paseos desde la ultima vez que fue a casa
 
+        self.guard_until = 0.0   # pose de defensa (ver defend)
+
     @property
     def inside(self):
         """True mientras esta adentro de su casita (no se ve ni choca)."""
@@ -155,6 +159,37 @@ class TalkNPC:
         r.midbottom = (int(self.x), int(self.y))
 
         return r
+
+    def body_rect(self, zoom):
+        """El cuerpo que se ve (mundo): hasta donde llegaria un golpe."""
+
+        if self.inside:
+            return pygame.Rect(0, 0, 0, 0)
+
+        zoom = max(0.1, float(zoom))
+
+        r = pygame.Rect(
+            0, 0,
+            max(10, int(self.screen_height * 0.6 / zoom)),
+            max(12, int(self.screen_height * 0.65 / zoom)),
+        )
+        r.midbottom = (int(self.x), int(self.y))
+
+        return r
+
+    def defend(self, from_pos):
+        """Se cubre: te mira y se agacha detras de su guardia."""
+
+        dx = from_pos[0] - self.x
+        dy = from_pos[1] - self.y
+
+        if abs(dx) > abs(dy):
+            face = "left" if dx < 0 else "right"
+        else:
+            face = "up" if dy < 0 else "down"
+
+        self.facing = self.last_facing = face
+        self.guard_until = time.monotonic() + GUARD_POSE_TIME
 
     def solid_rect(self):
         """El cuerpo contra el que rebotan los items (mundo): mas ancho y
@@ -538,6 +573,14 @@ class TalkNPC:
         level = int(round(math.sin(self._t * 2.0 + self._phase) * 2))
 
         img = self._sprite(self.facing, height, level)
+
+        # en guardia: agachado y un poco echado hacia atras
+        if time.monotonic() < self.guard_until:
+
+            img = pygame.transform.smoothscale(
+                img,
+                (int(img.get_width() * 1.08), int(img.get_height() * 0.88)),
+            )
 
         # al caminar: saltito en cada paso y un balanceo de un lado a otro
         hop = 0

@@ -1,4 +1,5 @@
 import math
+import time
 import random
 import re
 from pathlib import Path
@@ -437,6 +438,12 @@ def killer_name(source):
             return name
 
     return None
+
+
+# resplandor de la luz del viejo: color (R, G, B) e intensidad (0 a 1)
+ELDER_GLOW_COLOR = (255, 110, 20)
+ELDER_GLOW_INTENSITY = 0.42
+ELDER_TINT = (255, 206, 158)   # tono con el que tiñe lo que alumbra
 
 
 class NewGame:
@@ -4189,14 +4196,24 @@ class NewGame:
 
         return found
 
-    def _npc_guard_target(self):
-        """El NPC al que llegaria el golpe que vas a dar, o None."""
+    def _npc_guard_target(self, ranged=False):
+        """El NPC al que llegaria el golpe (o la bola de fuego, con
+        `ranged`) que vas a dar, o None."""
 
         if self.tutorial is not None or self.state != "playing":
             return None
 
         px, py = self._attack_pivot()
         aim = self.melee.aim
+
+        if ranged:
+
+            mx, my = self._mouse_world()
+
+            if math.hypot(mx - px, my - py) >= AIM_DEADZONE:
+                aim = math.atan2(my - py, mx - px)
+
+            return self._npc_in_fire_line(px, py, aim)
 
         reach = OUTER_RADIUS * 1.35 + 8
 
@@ -4226,6 +4243,81 @@ class NewGame:
 
         return None
 
+    def _npc_in_fire_line(self, px, py, aim, length=260):
+        """El primer NPC que cruzaria una bola de fuego (sin paredes en el
+        medio), o None."""
+
+        end = (px + math.cos(aim) * length, py + math.sin(aim) * length)
+
+        ground = max(0.0, self.player.rect.centery - py)
+
+        for cand in self._npc_guard_candidates():
+
+            hit = cand[2].inflate(8, 8).clipline((px, py), end)
+
+            if not hit:
+                continue
+
+            hx, hy = hit[0]
+            steps = int(math.hypot(hx - px, hy - py) // 8)
+
+            clear = all(
+                self.collision_map.point_is_walkable(
+                    px + (hx - px) * i / (steps + 1),
+                    py + (hy - py) * i / (steps + 1) + ground,
+                )
+                for i in range(1, steps + 1)
+            )
+
+            # el vendedor esta detras del mostrador: ahi no se mira la pared
+            if clear or cand[0] == "escupin":
+                return cand
+
+        return None
+
+    def _draw_npc_guard(self):
+        """El escudo que aparece delante del NPC que se esta cubriendo."""
+
+        guard = getattr(self, "_npc_guard_fx", None)
+
+        if guard is None:
+            return
+
+        rect, ang, start = guard
+
+        t = time.monotonic() - start
+
+        if t > 1.6:
+            self._npc_guard_fx = None
+            return
+
+        dest = self.camera.apply(rect)
+
+        r = int(max(dest.width, dest.height) * 0.62) + 6
+        r += int(6 * max(0.0, 1.0 - t / 0.18))     # golpecito al aparecer
+
+        alpha = int(230 * min(1.0, (1.6 - t) / 0.4))
+
+        surf = pygame.Surface((r * 2 + 8, r * 2 + 8), pygame.SRCALPHA)
+
+        mid = r + 4
+
+        # arco del lado del jugador (ang apunta del jugador al NPC)
+        back = ang + math.pi
+
+        points = [
+            (mid + math.cos(back + a / 10.0) * r,
+             mid + math.sin(back + a / 10.0) * r)
+            for a in range(-10, 11)
+        ]
+
+        pygame.draw.lines(surf, (120, 170, 255, alpha // 2), False, points, 9)
+        pygame.draw.lines(surf, (225, 240, 255, alpha), False, points, 4)
+
+        screen_pos = surf.get_rect(center=dest.center)
+
+        self.screen.blit(surf, screen_pos)
+
     def _npc_defends(self, cand):
         """El golpe se frena: el personaje se cubre y te pregunta que
         intentas (frase segun su caracter; si insistes, mas dura)."""
@@ -4243,6 +4335,9 @@ class NewGame:
         if hasattr(obj, "defend"):
             obj.defend((px, py))
 
+        # que no siga disparando/pegando solo mientras te habla
+        self._fire_hold = False
+
         # chispas azules de la guardia, entre los dos
         ang = math.atan2(rect.centery - py, rect.centerx - px)
 
@@ -4254,6 +4349,8 @@ class NewGame:
         )
 
         audio.play("shield_up")
+
+        self._npc_guard_fx = (rect.copy(), ang, time.monotonic())
 
         size = (self.width, self.height)
 
@@ -4287,6 +4384,19 @@ class NewGame:
             return
 
         if self._fire_available() and self.attack_mode == "fuego":
+
+            # a los NPC tampoco se les dispara
+            guard = (
+                self._npc_guard_target(ranged=True)
+                if self.fire_cooldown <= 0 else None
+            )
+
+            if guard is not None:
+
+                self.attack_buffer.clear()
+                self._npc_defends(guard)
+
+                return
 
             if not self._shoot_fireball() and buffered:
                 self.attack_buffer.arm()
@@ -4855,6 +4965,46 @@ class NewGame:
         "antorcha": (255, 120, 45),
     }
 
+    def _tint_elder_light(self, wx, wy, radius):
+        """Filtro naranja redondo y difuminado sobre la luz del viejo."""
+
+        r = max(8, int(round(radius / 4.0)) * 4)
+
+        cache = getattr(self, "_elder_tint_cache", None)
+
+        if cache is None:
+            cache = self._elder_tint_cache = {}
+
+        surf = cache.get(r)
+
+        if surf is None:
+
+            surf = pygame.Surface((r * 2, r * 2))
+            surf.fill((255, 255, 255))
+
+            for i in range(r, 0, -1):
+
+                # 0 en el borde, 1 desde la mitad hacia adentro
+                k = min(1.0, (1.0 - i / r) * 2.0)
+
+                color = tuple(
+                    int(255 + (c - 255) * k) for c in ELDER_TINT
+                )
+
+                pygame.draw.circle(surf, color, (r, r), i)
+
+            cache[r] = surf
+
+        center = (
+            int(wx * self.camera.zoom - self.camera.x),
+            int(wy * self.camera.zoom - self.camera.y),
+        )
+
+        self.screen.blit(
+            surf, surf.get_rect(center=center),
+            special_flags=pygame.BLEND_RGB_MULT
+        )
+
     def _draw_warm_glows(self, sources):
 
         t = pygame.time.get_ticks() / 1000.0
@@ -4863,7 +5013,25 @@ class NewGame:
 
         guard_ids = {id(s) for s in getattr(self, "_guard_src", ())}
 
+        elder_ids = {id(s) for s in getattr(self, "_elder_src", ())}
+
         for i, src in enumerate(sources):
+
+            if id(src) in elder_ids:
+
+                # Emberbeard: naranja suave, sin llamar mucho la atencion.
+                # Primero tiñe lo que alumbra (quita verde y azul, asi el
+                # pasto no lo vuelve amarillo) y despues suma un resplandor
+                wx, wy, radius = src
+
+                self._tint_elder_light(wx, wy, radius)
+
+                self.light.add_glow(
+                    self.screen, self.camera, wx, wy, radius,
+                    ELDER_GLOW_COLOR,
+                    ELDER_GLOW_INTENSITY + 0.03 * math.sin(t * 2.0),
+                )
+                continue
 
             if id(src) in guard_ids:
 
@@ -5316,7 +5484,8 @@ class NewGame:
                 and self.attack_mode == "fuego"
             ):
 
-                self._shoot_fireball()
+                # (_attack frena el disparo si apuntas a un NPC)
+                self._attack()
 
             elif (
                 self.state == "playing"
@@ -9519,6 +9688,7 @@ class NewGame:
 
         # el viejo y el encapuchado alumbran (world/npcs.py: "light")
         self._guard_src = []
+        self._elder_src = []
 
         if self._m1_here():
 
@@ -9531,6 +9701,9 @@ class NewGame:
 
                     if npc.key == OSTRAGAR_KEY:
                         self._guard_src.append(src)
+
+                    elif npc.key == "enano":
+                        self._elder_src.append(src)
 
         if self.has_match:
 
@@ -9861,6 +10034,8 @@ class NewGame:
             self.quest_banner.draw(self.screen, self._quest_banner_top())
 
             self._draw_guidance()
+
+            self._draw_npc_guard()
 
             self.zone_banner.draw(self.screen)
 
