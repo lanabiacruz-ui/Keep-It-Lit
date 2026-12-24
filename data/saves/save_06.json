@@ -2,31 +2,28 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-24T13:56:21",
+    "last_played": "2026-12-24T15:12:52",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1190,
-    "y": 520,
-    "coins": 77669,
+    "x": 1005,
+    "y": 528,
+    "coins": 77670,
     "gems": 6,
     "gems_green": 1,
     "has_match": true,
     "light": "antorcha",
-    "vida": 0.3215783199999949,
+    "vida": 0.7190788933333321,
     "escudo": 0.0,
     "inventory": [
         [
             "aceite",
-            10
+            5
         ],
         [
             "polvora",
             7
         ],
-        [
-            "llave_oro",
-            1
-        ],
+        null,
         [
             "hongo_azul",
             5
@@ -35,19 +32,20 @@
         null
     ],
     "collected": [
-        "madera_05#0",
-        "moneda_pasillo_der#0",
-        "moneda_pasillo_cabana#0",
-        "madera_10#0",
-        "moneda_pasillo_tienda#1",
-        "moneda_sala_central#0",
         "madera_04#0",
+        "moneda_pasillo_der#0",
+        "madera_05#0",
+        "moneda_sala_central#0",
+        "moneda_pasillo_tienda#0",
+        "moneda_pasillo_tienda#1",
         "moneda_pasillo_cabana#1",
-        "moneda_pasillo_tienda#0"
+        "moneda_sala_central#1",
+        "madera_10#0",
+        "moneda_pasillo_cabana#0"
     ],
     "item_seed": 757481128,
-    "arena_wave": 12,
-    "arena_completed": true,
+    "arena_wave": 11,
+    "arena_completed": false,
     "arena_left_wave": 11,
     "arena_left_completed": false,
     "broken_doors": [
@@ -264,13 +262,12 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2598,
+        "items_used": 2603,
         "chests_opened": 95,
         "purchases": 158,
         "fireballs": 6272,
         "kills": 636,
-        "slimes": 9,
-        "oleadas_ganadas": 1
+        "slimes": 9
     },
     "zones_seen": [
         "central",
@@ -314,86 +311,6 @@
         0
     ],
     "death_drops": [
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 942,
-            "y": 142,
-            "map": "mapa1",
-            "ttl": 66.0
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 942,
-            "y": 142,
-            "map": "mapa1",
-            "ttl": 66.7
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 942,
-            "y": 142,
-            "map": "mapa1",
-            "ttl": 66.9
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 942,
-            "y": 142,
-            "map": "mapa1",
-            "ttl": 67.0
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 962,
-            "y": 169,
-            "map": "mapa1",
-            "ttl": 69.7
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 918,
-            "y": 169,
-            "map": "mapa1",
-            "ttl": 69.8
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 1005,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 70.0
-        },
-        {
-            "k": "item",
-            "id": "hongo_azul",
-            "x": 912,
-            "y": 147,
-            "map": "mapa1",
-            "ttl": 70.1
-        },
-        {
-            "k": "item",
-            "id": "polvora",
-            "x": 952,
-            "y": 223,
-            "map": "mapa1",
-            "ttl": 89.4
-        },
-        {
-            "k": "item",
-            "id": "polvora",
-            "x": 954,
-            "y": 220,
-            "map": "mapa1",
-            "ttl": 89.6
-        },
         {
             "k": "item",
             "id": "gelea",
@@ -863,7 +780,7 @@
                 ],
                 null
             ],
-            "hits": 1
+            "hits": 2
         },
         {
             "map": "mapa1",
@@ -908,7 +825,7 @@
         "gelea": 15,
         "madera": 5,
         "hongo_amarillo": 1,
-        "aceite": 169,
+        "aceite": 174,
         "hongo_azul": 146,
         "cera": 3,
         "polvora": 50,

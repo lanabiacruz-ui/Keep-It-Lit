@@ -47,6 +47,9 @@ HUD_DIR = BASE_DIR / "assets" / "maps" / "hud"
 
 ROOM = pygame.Rect(1244, 388, 436, 284)
 
+# esquina del parche que tapa los ojos del agujero (en pixeles de mapa.png)
+EYES_POS = (1449, 518)
+
 TRIGGER = pygame.Rect(1262, 400, 400, 260)
 
 EXIT_POS = (1190, 520)
@@ -5462,11 +5465,61 @@ class Arena:
         elif event == "beam":
             audio.play("explosion")
 
+    def _pina_wall_hit(self, game, boss, event):
+        """Choque de la Piña contra la pared: temblor corto y chispas verdes."""
+
+        fx = game.fx
+
+        # suave para que se sienta pesada sin molestar
+        if event == "wallhit":
+            fx.shake(4.5, 0.25)
+            audio.play("boss_slam")
+        else:
+            fx.shake(3.0, 0.18)
+
+        at = getattr(boss, "event_pos", None) or boss.pos
+        room = boss.room
+        reach = boss.base * 0.5 + 6
+
+        # (punto de la pared que toco, hacia donde saltan las chispas)
+        sides = (
+            (at.x - room.left, (room.left, at.y), 0.0),
+            (room.right - at.x, (room.right, at.y), math.pi),
+            (at.y - room.top, (at.x, room.top), math.pi / 2),
+            (room.bottom - at.y, (at.x, room.bottom), -math.pi / 2),
+        )
+
+        for gap, (x, y), out in sides:
+
+            if gap > reach:
+                continue
+
+            for _ in range(16):
+
+                fx._spark(
+                    x, y, out + random.uniform(-1.3, 1.3),
+                    random.uniform(60, 190),
+                    random.uniform(0.25, 0.6),
+                    random.choice(
+                        ((90, 255, 120), (40, 210, 80), (200, 255, 170))
+                    ),
+                    size=random.uniform(1.6, 2.8), drag=2.6, streak=True,
+                )
+
     def _boss_event(self, game, boss, event):
 
         fx = game.fx
 
-        if event == "slam":
+        if event == "pant":
+
+            audio.play("pina_jadeo")
+
+        elif (event in ("wallhit", "bounce")
+              and not getattr(boss, "uses_jump", False)):
+
+            self._pina_wall_hit(game, boss, event)
+
+        elif event == "slam":
 
             self.cinematic.on_slam(game, boss)
 
@@ -6874,7 +6927,41 @@ class Arena:
                 self._open_menu(game)
 
 
+    def _draw_eyes_gone(self, screen, camera):
+        """Los ojos de Ananthra estan pintados en mapa.png: cuando sale del
+        agujero (o ya la venciste) se tapan. Si perdes, vuelven a verse."""
+
+        if not self.cfg.boss or self.cfg.boss_kind == "golem":
+            return
+
+        out = any(isinstance(e, PinaBoss) for e in self.enemies)
+
+        if not out and not self.completed:
+            return
+
+        if not hasattr(self, "_hole_img"):
+            path = (Path(__file__).resolve().parent.parent / "assets" / "maps"
+                    / "region_01" / "anantra_sin_ojos.png")
+            self._hole_img = (
+                pygame.image.load(str(path)).convert_alpha()
+                if path.exists() else None
+            )
+
+        if self._hole_img is None:
+            return
+
+        z = camera.zoom
+        x, y = EYES_POS
+        w, h = self._hole_img.get_size()
+
+        screen.blit(
+            scaled(self._hole_img, (math.ceil(w * z), math.ceil(h * z)), smooth=False),
+            (round(x * z - camera.x), round(y * z - camera.y)),
+        )
+
     def draw_world(self, screen, camera):
+
+        self._draw_eyes_gone(screen, camera)
 
         # las trampas van en el piso, debajo de todo lo demas
         self.traps.draw_world(screen, camera)

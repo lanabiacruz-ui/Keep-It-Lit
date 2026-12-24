@@ -124,6 +124,8 @@ DASH_TOTAL = 10         # con clones: lineas entre todas (asi hay por donde pasa
 # descanso (despues de las piñitas): quieta, y tira un charco verde
 REST_TIME = 5.0         # cuanto se queda quieta para que le pegues
 REST_THROW = 1.0        # en que momento tira el charco
+PANT_PERIOD = 0.9       # cada cuanto jadea mientras esta cansada
+REST_WARN = 1.2         # ultimos segundos: avisa que se recupera
 GOO_MAX = 6             # charcos como maximo a la vez
 GOO_RADIUS = 48.0       # tamano (mundo)
 GOO_SPEED = 32.0        # se mueven despacio, rebotando
@@ -1130,7 +1132,7 @@ class PinaBoss:
 
             passed = [
                 e for e in clone.events
-                if e in ("wallhit", "split", "merge")
+                if e in ("wallhit", "bounce", "split", "merge")
             ]
 
             if passed:
@@ -1430,9 +1432,19 @@ class PinaBoss:
         if self.phase == 2:
             dt /= PHASE2_SPEED
 
+        before = self.t
         self.t += dt
+
+        # el jadeo y el aplastado se hacen al dibujar (_tired_pose)
+        self.size = self.base
         self.shake = 0.0
-        self.size = self.base * (1.0 + 0.05 * math.sin(self.t * 4.0))
+
+        # al final tiembla: se esta recuperando
+        if self.t >= REST_TIME - REST_WARN:
+            self.shake = 2.0
+
+        elif int(before / PANT_PERIOD) != int(self.t / PANT_PERIOD) or before == 0:
+            self._emit("pant")
 
         if not self._goo_thrown and self.t >= REST_THROW:
 
@@ -1667,7 +1679,10 @@ class PinaBoss:
         else:
             img = self._sprite(frames[idx], None, px, ("body", p, idx))
 
-        if ROTATE_SPRITE:
+        # cansada: solo la jefa, no los clones
+        tired = self.state == "rest" and not hasattr(self, "owner")
+
+        if ROTATE_SPRITE and not tired:
             img = pygame.transform.rotate(img, self.spin)
 
         if self.spawning:
@@ -1708,14 +1723,113 @@ class PinaBoss:
 
         if not self.spawning and not self.dying:
             magic = (0.25 if not self.aura else 1.0 if p else 0.55)
-            boss_fx.draw_magic(screen, cx, cy, px, self.anim_t, magic, False)
 
-        screen.blit(img, img.get_rect(center=(cx, cy)))
+            if tired:
+                magic = None    # sin fuerzas: se le apaga la magia
+
+            else:
+                boss_fx.draw_magic(screen, cx, cy, px, self.anim_t, magic, False)
+
+        if tired:
+            img, rect = self._tired_pose(img, cx, cy, px)
+            screen.blit(img, rect)
+            self._draw_tired_fx(screen, cx, cy, px)
+        else:
+            screen.blit(img, img.get_rect(center=(cx, cy)))
 
         if magic is not None:
             boss_fx.draw_magic(screen, cx, cy, px, self.anim_t, magic, True)
 
         self._draw_telegraph(screen, camera)
+
+    # --- cansancio
+
+    def _breath(self):
+        """0 = pulmones vacios, 1 = llenos."""
+
+        return 0.5 - 0.5 * math.cos(self.t / PANT_PERIOD * math.tau)
+
+    def _tired_pose(self, img, cx, cy, px):
+        """Caida, jadeando y colorada. Los pies quedan en el piso."""
+
+        b = self._breath()
+
+        w = max(4, int(px * (1.18 - 0.14 * b)))
+        h = max(4, int(px * (0.76 + 0.18 * b)))
+
+        img = pygame.transform.smoothscale(img, (w, h))
+
+        # colorada del esfuerzo (mas fuerte al soltar el aire)
+        if self.flash <= 0:
+            fade = int(70 + 60 * b)
+            img.fill((255, fade + 80, fade + 80), special_flags=pygame.BLEND_RGB_MULT)
+
+        # se tambalea
+        img = pygame.transform.rotate(img, 7.0 * math.sin(self.t * 2.3))
+
+        if self.shake > 0:
+            cx += int(random.uniform(-3, 3))
+
+        return img, img.get_rect(midbottom=(cx, cy + px // 2))
+
+    def _draw_tired_fx(self, screen, cx, cy, px):
+        """Gotas de sudor, bufidos, cartel y barra del tiempo que queda."""
+
+        # sudor: gotas que saltan para los dos lados
+        for i in range(6):
+
+            k = (self.t * 1.4 + i / 6.0) % 1.0
+            side = -1 if i % 2 else 1
+
+            x = cx + side * px * (0.28 + 0.38 * k)
+            y = cy - px * (0.28 + 0.04 * (i % 3)) + px * (0.75 * k * k - 0.18 * k)
+            r = max(2, int(px * 0.045 * (1.0 - 0.5 * k)))
+
+            pygame.draw.circle(screen, (20, 40, 80), (int(x), int(y)), r + 1)
+            pygame.draw.polygon(screen, (20, 40, 80), [
+                (x - r - 1, y), (x + r + 1, y), (x, y - 2 * r - 2)
+            ])
+            pygame.draw.circle(screen, (120, 200, 255), (int(x), int(y)), r)
+            pygame.draw.polygon(screen, (120, 200, 255), [
+                (x - r, y), (x + r, y), (x, y - 2 * r)
+            ])
+
+        # bufido: nubecitas cuando suelta el aire
+        k = (self.t / PANT_PERIOD - 0.5) % 1.0
+
+        if k < 0.6:
+
+            puff = pygame.Surface((px, px), pygame.SRCALPHA)
+            alpha = int(190 * (1.0 - k / 0.6))
+
+            for dx, dy, s in ((0.0, 0.0, 1.0), (0.11, -0.05, 0.7), (0.19, 0.02, 0.5)):
+                pygame.draw.circle(
+                    puff, (235, 240, 245, alpha),
+                    (int(px * (0.3 + dx + 0.2 * k)), int(px * (0.5 + dy))),
+                    max(2, int(px * 0.09 * s * (0.6 + k)))
+                )
+
+            screen.blit(puff, (cx + int(px * 0.15), cy - int(px * 0.3)))
+
+        left = max(0.0, 1.0 - self.t / REST_TIME)
+        warn = self.t >= REST_TIME - REST_WARN
+
+        color = (255, 90, 70) if warn else (255, 220, 90)
+        label = "¡SE RECUPERA!" if warn else "¡ESTÁ CANSADA! ¡PEGALE!"
+
+        bob = int(3 * math.sin(self.t * 7.0))
+        top = max(40, cy - int(px * 0.78))
+
+        _text(screen, label, 26, color, midbottom=(cx, top + bob))
+
+        bar = pygame.Rect(0, 0, max(60, px), 8)
+        bar.midtop = (cx, top + 4 + bob)
+
+        pygame.draw.rect(screen, (22, 12, 12), bar.inflate(4, 4), border_radius=4)
+        pygame.draw.rect(
+            screen, color,
+            (bar.x, bar.y, int(bar.width * left), bar.height), border_radius=3
+        )
 
     def _draw_fragment(self, screen, camera, frag):
 

@@ -95,6 +95,7 @@ SOUNDS = {
     "golem_c":        (0.55, 0.0),
     "golem_thud":     (0.85, 0.15),
     "golem_intro":    (0.95, 0.50),
+    "pina_jadeo":     (0.55, 0.0),
     "pina_a":         (0.38, 0.0),
     "pina_b":         (0.38, 0.0),
     "pina_c":         (0.38, 0.0),
