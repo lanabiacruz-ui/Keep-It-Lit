@@ -9,6 +9,12 @@ Sprites propios (carpeta assets/maps/combate/), todos PNG con fondo transparente
     jefe_pina_golpe.png         opcional, cuando recibe un golpe
     jefe_pina_fragmentos.png    tira de 12 cuadros (uno por fragmento)
                                 o jefe_pina_fragmento.png (uno solo para todos)
+    jefe_pina_barra_fondo.png       barra de vida: hueco oscuro
+    jefe_pina_barra_golpe.png       barra de vida: rastro del daño
+    jefe_pina_barra_vida.png        barra de vida: relleno fase 1
+    jefe_pina_barra_vida_fase2.png  barra de vida: relleno fase 2
+    jefe_pina_barra_marco.png       barra de vida: marco y cara (va arriba)
+                                (las 5 de 1120x192, mismo lienzo)
 
 El tamaño en el juego NO depende de la resolucion de tu imagen: el cuerpo mide
 BASE_SIZE y cada fragmento FRAG_SIZE (unidades de mundo, ver mas abajo). Podes
@@ -35,6 +41,7 @@ Fase 2: todo va mas rapido (PHASE2_SPEED).
 import copy
 import math
 import random
+from pathlib import Path
 
 import pygame
 
@@ -1897,6 +1904,72 @@ def _text(screen, text, size, color, **anchor):
     return rect
 
 
+# Barra de Ananthra hecha con imagenes (assets/maps/combate/). Las 5 miden
+# 1120x192 y se apilan en el mismo lugar; en pantalla se ven a 560x96.
+BAR_IMG_DIR = Path(__file__).resolve().parent.parent / "assets" / "maps" / "combate"
+BAR_IMG_NAMES = ("fondo", "golpe", "vida", "vida_fase2", "marco")
+BAR_IMG_SIZE = (560, 96)
+BAR_IMG_TOP = 82            # borde de arriba de la imagen en pantalla
+BAR_IMG_FILL_X = 50         # donde empieza la vida dentro de la imagen
+BAR_IMG_FILL_W = 460        # cuanto mide la vida llena
+BAR_IMG_TEXT_TOP = 160      # nombre y fase, debajo de la barra
+
+_bar_imgs = None
+
+
+def _bar_images():
+    """Carga una sola vez. Si falta alguna imagen devuelve {} (barra vieja)."""
+
+    global _bar_imgs
+
+    if _bar_imgs is None:
+
+        imgs = {}
+
+        try:
+            for name in BAR_IMG_NAMES:
+                img = pygame.image.load(
+                    str(BAR_IMG_DIR / f"jefe_pina_barra_{name}.png")
+                ).convert_alpha()
+                imgs[name] = pygame.transform.smoothscale(img, BAR_IMG_SIZE)
+        except (pygame.error, FileNotFoundError):
+            imgs = {}
+
+        _bar_imgs = imgs
+
+    return _bar_imgs
+
+
+def _draw_image_bar(screen, boss, imgs):
+
+    w = screen.get_width()
+    x = (w - BAR_IMG_SIZE[0]) // 2
+    y = BAR_IMG_TOP
+
+    frac = max(0.0, min(1.0, boss.hp / boss.max_hp))
+    shown = max(frac, min(1.0, boss.shown_hp / boss.max_hp))
+
+    screen.blit(imgs["fondo"], (x, y))
+
+    fill = "vida" if boss.phase == 1 else "vida_fase2"
+
+    for name, amount in (("golpe", shown), (fill, frac)):
+
+        if amount > 0:
+
+            cut = BAR_IMG_FILL_X + max(2, int(BAR_IMG_FILL_W * amount))
+            screen.blit(imgs[name], (x, y), (0, 0, cut, BAR_IMG_SIZE[1]))
+
+    screen.blit(imgs["marco"], (x, y))
+
+    _text(
+        screen, f"{boss.boss_name if hasattr(boss, 'boss_name') else BOSS_NAME}"
+        f"  -  FASE {boss.phase}", 24,
+        (255, 235, 190) if boss.phase == 1 else (255, 170, 110),
+        midtop=(w // 2, BAR_IMG_TEXT_TOP)
+    )
+
+
 def draw_boss_bar(screen, boss):
     """Barra arriba y centrada, debajo de la barra de efectos (no la tapa).
 
@@ -1905,6 +1978,15 @@ def draw_boss_bar(screen, boss):
 
     if boss.dead or boss.spawning:
         return
+
+    # las imagenes son solo de la Piña: el Golem sigue con su barra
+    if getattr(boss, "boss_name", BOSS_NAME) == BOSS_NAME:
+
+        imgs = _bar_images()
+
+        if imgs:
+            _draw_image_bar(screen, boss, imgs)
+            return
 
     w = screen.get_width()
 
