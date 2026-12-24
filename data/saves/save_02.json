@@ -2,10 +2,10 @@
     "player_name": "Tester",
     "mode": "normal",
     "created_at": "2026-11-21T05:00:00",
-    "last_played": "2026-11-21T16:54:19",
-    "x": 126,
-    "y": 1388,
-    "coins": 99233,
+    "last_played": "2026-12-24T20:13:03",
+    "x": 1604,
+    "y": 554,
+    "coins": 99625,
     "gel_coins": 10000,
     "ganzua_uses": 0,
     "boss_intro_seen": false,
@@ -16,30 +16,30 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 15,
+    "shop_visits": 18,
     "gems": 0,
     "gems_green": 0,
     "has_match": true,
-    "light": "antorcha",
-    "vida": 0.7122406666666699,
+    "light": "vela",
+    "vida": 0.6881499999999989,
     "escudo": 0.0,
     "finished": true,
     "inventory": [
         [
-            "cera",
-            2
-        ],
-        [
             "aceite",
-            3
-        ],
-        [
-            "aceite",
-            14
+            11
         ],
         [
             "aceite",
             15
+        ],
+        [
+            "aceite",
+            6
+        ],
+        [
+            "aceite",
+            10
         ],
         null,
         null
@@ -69,17 +69,19 @@
         ]
     ],
     "collected": [
-        "madera_04#0",
-        "moneda_pasillo_tienda#0",
         "cera_02#0",
+        "moneda_sala_central#0",
+        "moneda_pasillo_der#0",
+        "moneda_pasillo_tienda#0",
+        "madera_05#0",
+        "moneda_pasillo_tienda#1",
+        "moneda_pasillo_cabana#1",
         "madera_08#0",
         "moneda_pasillo_cabana#0",
-        "moneda_pasillo_cabana#1",
-        "madera_05#0",
-        "moneda_pasillo_tienda#1"
+        "madera_04#0"
     ],
     "item_seed": 950147820,
-    "arena_wave": 1,
+    "arena_wave": 5,
     "arena_completed": false,
     "arena_left_wave": 1,
     "arena_left_completed": false,
@@ -87,15 +89,17 @@
         "cabana",
         "hub_abajo",
         "hub_arriba",
+        "hub_derecha",
         "hub_izquierda",
         "puerta_final",
+        "sala_der",
         "sup_central_abajo",
         "sup_der_sala",
         "sup_izq_central",
         "sup_izq_sala"
     ],
     "final_door_slots": {},
-    "current_map": "mapa2",
+    "current_map": "mapa1",
     "chests": {
         "cofre_01": {
             "usos": 9
@@ -121,27 +125,36 @@
     },
     "enemies_seen": [
         "arana",
+        "pino",
         "slime",
         "slime2",
-        "slime3"
+        "slime3",
+        "tronco"
     ],
     "enemies_claimed": [],
     "stats": {
-        "items_used": 106,
+        "items_used": 132,
         "chests_opened": 3,
-        "purchases": 6,
+        "purchases": 9,
         "fireballs": 3,
-        "kills": 0
+        "kills": 18,
+        "slimes": 0,
+        "oleadas_ganadas": 4
     },
     "zones_seen": [
         "central",
         "cofres",
+        "combate",
         "inicio",
         "tienda"
     ],
     "shop_unlocked": [
         "antorcha",
-        "mapa"
+        "bolsa",
+        "ganzua",
+        "mapa",
+        "polvora",
+        "resina"
     ],
     "tuto_seen": [
         0,
@@ -347,11 +360,259 @@
     "death_drops": [
         {
             "k": "item",
+            "id": "aceite",
+            "x": 908,
+            "y": 172,
+            "map": "mapa1",
+            "ttl": 141.8
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 904,
+            "y": 164,
+            "map": "mapa1",
+            "ttl": 142.0
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 918,
+            "y": 162,
+            "map": "mapa1",
+            "ttl": 142.1
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 893,
+            "y": 167,
+            "map": "mapa1",
+            "ttl": 142.2
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 885,
+            "y": 151,
+            "map": "mapa1",
+            "ttl": 142.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 980,
+            "y": 147,
+            "map": "mapa1",
+            "ttl": 142.7
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 934,
+            "y": 166,
+            "map": "mapa1",
+            "ttl": 143.0
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 968,
+            "y": 155,
+            "map": "mapa1",
+            "ttl": 143.1
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 898,
+            "y": 175,
+            "map": "mapa1",
+            "ttl": 143.2
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 976,
+            "y": 146,
+            "map": "mapa1",
+            "ttl": 143.4
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 984,
+            "y": 153,
+            "map": "mapa1",
+            "ttl": 143.6
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 907,
+            "y": 170,
+            "map": "mapa1",
+            "ttl": 143.6
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 969,
+            "y": 151,
+            "map": "mapa1",
+            "ttl": 143.8
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 970,
+            "y": 176,
+            "map": "mapa1",
+            "ttl": 143.9
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 882,
+            "y": 149,
+            "map": "mapa1",
+            "ttl": 144.1
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 935,
+            "y": 166,
+            "map": "mapa1",
+            "ttl": 144.2
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1002,
+            "y": 149,
+            "map": "mapa1",
+            "ttl": 144.6
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 981,
+            "y": 148,
+            "map": "mapa1",
+            "ttl": 144.8
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 928,
+            "y": 169,
+            "map": "mapa1",
+            "ttl": 144.9
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1008,
+            "y": 162,
+            "map": "mapa1",
+            "ttl": 145.0
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 916,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 155.6
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 917,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 155.8
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 918,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 156.0
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 917,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 156.1
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 912,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 160.1
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 916,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 160.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 916,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 160.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 912,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 160.6
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 917,
+            "y": 174,
+            "map": "mapa1",
+            "ttl": 163.0
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1022,
+            "y": 170,
+            "map": "mapa1",
+            "ttl": 167.3
+        },
+        {
+            "k": "item",
+            "id": "madera",
+            "x": 1029,
+            "y": 173,
+            "map": "mapa1",
+            "ttl": 173.8
+        },
+        {
+            "k": "item",
             "id": "moneda_10",
             "x": 230,
             "y": 1338,
             "map": "mapa2",
-            "ttl": 137.9
+            "ttl": 134.6
         },
         {
             "k": "item",
@@ -359,7 +620,7 @@
             "x": 229,
             "y": 1322,
             "map": "mapa2",
-            "ttl": 138.0
+            "ttl": 134.7
         },
         {
             "k": "item",
@@ -367,7 +628,7 @@
             "x": 293,
             "y": 1320,
             "map": "mapa2",
-            "ttl": 140.0
+            "ttl": 136.7
         },
         {
             "k": "item",
@@ -375,7 +636,7 @@
             "x": 232,
             "y": 1314,
             "map": "mapa2",
-            "ttl": 140.1
+            "ttl": 136.8
         },
         {
             "k": "item",
@@ -383,7 +644,7 @@
             "x": 277,
             "y": 1320,
             "map": "mapa2",
-            "ttl": 140.1
+            "ttl": 136.8
         },
         {
             "k": "item",
@@ -391,7 +652,7 @@
             "x": 223,
             "y": 1300,
             "map": "mapa2",
-            "ttl": 173.1
+            "ttl": 169.8
         },
         {
             "k": "item",
@@ -399,7 +660,7 @@
             "x": 204,
             "y": 1339,
             "map": "mapa2",
-            "ttl": 173.2
+            "ttl": 169.9
         },
         {
             "k": "item",
@@ -407,7 +668,7 @@
             "x": 123,
             "y": 1263,
             "map": "mapa2",
-            "ttl": 180.5
+            "ttl": 177.2
         },
         {
             "k": "item",
@@ -415,7 +676,7 @@
             "x": 85,
             "y": 1250,
             "map": "mapa2",
-            "ttl": 180.6
+            "ttl": 177.3
         },
         {
             "k": "item",
@@ -423,7 +684,7 @@
             "x": 209,
             "y": 1331,
             "map": "mapa2",
-            "ttl": 258.9
+            "ttl": 255.6
         },
         {
             "k": "item",
@@ -431,7 +692,7 @@
             "x": 208,
             "y": 1290,
             "map": "mapa2",
-            "ttl": 258.8
+            "ttl": 255.5
         },
         {
             "k": "item",
@@ -439,7 +700,7 @@
             "x": 212,
             "y": 1296,
             "map": "mapa2",
-            "ttl": 259.3
+            "ttl": 256.0
         },
         {
             "k": "item",
@@ -447,7 +708,7 @@
             "x": 206,
             "y": 1302,
             "map": "mapa2",
-            "ttl": 259.5
+            "ttl": 256.2
         },
         {
             "k": "item",
@@ -455,7 +716,7 @@
             "x": 51,
             "y": 1309,
             "map": "mapa2",
-            "ttl": 261.2
+            "ttl": 257.9
         },
         {
             "k": "item",
@@ -463,7 +724,7 @@
             "x": 54,
             "y": 1320,
             "map": "mapa2",
-            "ttl": 261.2
+            "ttl": 257.9
         },
         {
             "k": "item",
@@ -471,7 +732,7 @@
             "x": 34,
             "y": 1334,
             "map": "mapa2",
-            "ttl": 262.6
+            "ttl": 259.3
         },
         {
             "k": "item",
@@ -479,7 +740,7 @@
             "x": 76,
             "y": 1269,
             "map": "mapa2",
-            "ttl": 262.6
+            "ttl": 259.3
         },
         {
             "k": "item",
@@ -487,7 +748,7 @@
             "x": 79,
             "y": 1274,
             "map": "mapa2",
-            "ttl": 262.7
+            "ttl": 259.4
         },
         {
             "k": "item",
@@ -495,7 +756,7 @@
             "x": 114,
             "y": 1562,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -503,7 +764,7 @@
             "x": 135,
             "y": 1548,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -511,7 +772,7 @@
             "x": 133,
             "y": 1470,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -519,7 +780,7 @@
             "x": 139,
             "y": 1467,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -527,7 +788,7 @@
             "x": 64,
             "y": 1512,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -535,7 +796,7 @@
             "x": 60,
             "y": 1506,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -543,7 +804,7 @@
             "x": 149,
             "y": 1468,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -551,7 +812,7 @@
             "x": 145,
             "y": 1499,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -559,7 +820,7 @@
             "x": 107,
             "y": 1521,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -567,7 +828,7 @@
             "x": 123,
             "y": 1450,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -575,7 +836,7 @@
             "x": 110,
             "y": 1456,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -583,7 +844,7 @@
             "x": 139,
             "y": 1510,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -591,7 +852,7 @@
             "x": 139,
             "y": 1534,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -599,7 +860,7 @@
             "x": 95,
             "y": 1443,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -607,7 +868,7 @@
             "x": 153,
             "y": 1552,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -615,7 +876,7 @@
             "x": 159,
             "y": 1513,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -623,7 +884,7 @@
             "x": 108,
             "y": 1548,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -631,7 +892,7 @@
             "x": 134,
             "y": 1485,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -639,7 +900,7 @@
             "x": 140,
             "y": 1503,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -647,7 +908,7 @@
             "x": 109,
             "y": 1441,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -655,7 +916,7 @@
             "x": 87,
             "y": 1546,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -663,7 +924,7 @@
             "x": 132,
             "y": 1547,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -671,7 +932,7 @@
             "x": 135,
             "y": 1507,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -679,7 +940,7 @@
             "x": 136,
             "y": 1473,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -687,7 +948,7 @@
             "x": 64,
             "y": 1537,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -695,7 +956,7 @@
             "x": 130,
             "y": 1450,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -703,7 +964,7 @@
             "x": 66,
             "y": 1522,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -711,7 +972,7 @@
             "x": 106,
             "y": 1476,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -719,7 +980,7 @@
             "x": 118,
             "y": 1565,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -727,7 +988,7 @@
             "x": 126,
             "y": 1473,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -735,7 +996,7 @@
             "x": 134,
             "y": 1458,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -743,7 +1004,7 @@
             "x": 139,
             "y": 1462,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -751,7 +1012,7 @@
             "x": 137,
             "y": 1567,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -759,7 +1020,7 @@
             "x": 122,
             "y": 1535,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -767,7 +1028,7 @@
             "x": 140,
             "y": 1480,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -775,7 +1036,7 @@
             "x": 132,
             "y": 1525,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -783,7 +1044,7 @@
             "x": 133,
             "y": 1433,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -791,7 +1052,7 @@
             "x": 142,
             "y": 1504,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -799,7 +1060,7 @@
             "x": 129,
             "y": 1486,
             "map": "mapa2",
-            "ttl": 289.2
+            "ttl": 285.9
         },
         {
             "k": "item",
@@ -807,873 +1068,7 @@
             "x": 59,
             "y": 1473,
             "map": "mapa2",
-            "ttl": 289.2
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1329,
-            "y": 122,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1320,
-            "y": 181,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1303,
-            "y": 150,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1276,
-            "y": 171,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1246,
-            "y": 128,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1248,
-            "y": 179,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1266,
-            "y": 90,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1306,
-            "y": 156,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1287,
-            "y": 162,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1302,
-            "y": 141,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1301,
-            "y": 118,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1239,
-            "y": 138,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1283,
-            "y": 163,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1255,
-            "y": 97,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1246,
-            "y": 196,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1265,
-            "y": 190,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1311,
-            "y": 118,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1303,
-            "y": 121,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1250,
-            "y": 164,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1260,
-            "y": 111,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1246,
-            "y": 75,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1283,
-            "y": 208,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1239,
-            "y": 120,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1218,
-            "y": 126,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "cera",
-            "x": 1247,
-            "y": 183,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1274,
-            "y": 186,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1288,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1248,
-            "y": 139,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1280,
-            "y": 208,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1254,
-            "y": 155,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1295,
-            "y": 90,
-            "map": "mapa1",
-            "ttl": 2.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1312,
-            "y": 125,
-            "map": "mapa1",
-            "ttl": 100.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 884,
-            "y": 171,
-            "map": "mapa1",
-            "ttl": 114.3
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1018,
-            "y": 171,
-            "map": "mapa1",
-            "ttl": 114.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 974,
-            "y": 150,
-            "map": "mapa1",
-            "ttl": 115.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1244,
-            "y": 164,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1260,
-            "y": 167,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1311,
-            "y": 195,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1293,
-            "y": 105,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1304,
-            "y": 91,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1249,
-            "y": 152,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1232,
-            "y": 126,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1281,
-            "y": 161,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1256,
-            "y": 109,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1292,
-            "y": 128,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1249,
-            "y": 143,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1250,
-            "y": 84,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1307,
-            "y": 121,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1300,
-            "y": 113,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1219,
-            "y": 124,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1300,
-            "y": 93,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1306,
-            "y": 93,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1294,
-            "y": 158,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1212,
-            "y": 122,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1255,
-            "y": 120,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1301,
-            "y": 125,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1320,
-            "y": 109,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1279,
-            "y": 115,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1241,
-            "y": 161,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1312,
-            "y": 91,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1322,
-            "y": 177,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1313,
-            "y": 129,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1245,
-            "y": 156,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1219,
-            "y": 123,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1295,
-            "y": 116,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1302,
-            "y": 114,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1250,
-            "y": 140,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1259,
-            "y": 180,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1277,
-            "y": 117,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1288,
-            "y": 101,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1252,
-            "y": 78,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 1303,
-            "y": 112,
-            "map": "mapa1",
-            "ttl": 127.8
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 943,
-            "y": 527,
-            "map": "mapa1",
-            "ttl": 173.7
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1026,
-            "y": 142,
-            "map": "mapa1",
-            "ttl": 200.2
-        },
-        {
-            "k": "item",
-            "id": "gelea",
-            "x": 1030,
-            "y": 136,
-            "map": "mapa1",
-            "ttl": 200.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 890,
-            "y": 146,
-            "map": "mapa1",
-            "ttl": 203.1
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 946,
-            "y": 163,
-            "map": "mapa1",
-            "ttl": 271.0
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 954,
-            "y": 183,
-            "map": "mapa1",
-            "ttl": 271.4
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 933,
-            "y": 172,
-            "map": "mapa1",
-            "ttl": 271.6
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 939,
-            "y": 166,
-            "map": "mapa1",
-            "ttl": 271.9
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 940,
-            "y": 170,
-            "map": "mapa1",
-            "ttl": 272.1
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 944,
-            "y": 183,
-            "map": "mapa1",
-            "ttl": 272.3
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 955,
-            "y": 183,
-            "map": "mapa1",
-            "ttl": 272.5
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1017,
-            "y": 155,
-            "map": "mapa1",
-            "ttl": 279.5
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 951,
-            "y": 159,
-            "map": "mapa1",
-            "ttl": 279.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 898,
-            "y": 151,
-            "map": "mapa1",
-            "ttl": 279.7
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 986,
-            "y": 148,
-            "map": "mapa1",
-            "ttl": 279.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 961,
-            "y": 158,
-            "map": "mapa1",
-            "ttl": 280.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 990,
-            "y": 150,
-            "map": "mapa1",
-            "ttl": 280.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 929,
-            "y": 155,
-            "map": "mapa1",
-            "ttl": 280.3
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 978,
-            "y": 146,
-            "map": "mapa1",
-            "ttl": 280.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 999,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 280.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 963,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 280.7
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 949,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 280.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 928,
-            "y": 165,
-            "map": "mapa1",
-            "ttl": 281.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 984,
-            "y": 171,
-            "map": "mapa1",
-            "ttl": 281.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 988,
-            "y": 176,
-            "map": "mapa1",
-            "ttl": 281.3
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 894,
-            "y": 147,
-            "map": "mapa1",
-            "ttl": 281.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 960,
-            "y": 155,
-            "map": "mapa1",
-            "ttl": 281.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1015,
-            "y": 153,
-            "map": "mapa1",
-            "ttl": 281.7
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 900,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 281.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1014,
-            "y": 176,
-            "map": "mapa1",
-            "ttl": 282.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 945,
-            "y": 146,
-            "map": "mapa1",
-            "ttl": 282.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 957,
-            "y": 159,
-            "map": "mapa1",
-            "ttl": 282.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 959,
-            "y": 163,
-            "map": "mapa1",
-            "ttl": 282.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 990,
-            "y": 162,
-            "map": "mapa1",
-            "ttl": 282.5
-        },
-        {
-            "k": "light",
-            "id": "fosforo",
-            "life": 0.9347999999999972,
-            "x": 944,
-            "y": 889,
-            "map": "mapa1",
-            "ttl": 169.7
-        },
-        {
-            "k": "light",
-            "id": "fosforo",
-            "life": 0.47219999999996404,
-            "x": 944,
-            "y": 313,
-            "map": "mapa1",
-            "ttl": 255.6
+            "ttl": 285.9
         }
     ],
     "objective_index": 1000000,
@@ -1681,5 +1076,52 @@
     "objectives_minimized": false,
     "hero_name": "Tester",
     "door_damage": {},
-    "first_match": false
+    "first_match": false,
+    "map2_finale": false,
+    "map2_rescue": false,
+    "quests_v2": {
+        "index": 0,
+        "active": true,
+        "base": 0,
+        "met": true,
+        "lore": true,
+        "suspect": false,
+        "use_base": {
+            "madera": 0,
+            "cera": 2,
+            "aceite": 11
+        },
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "caja_mago": {
+        "caja": "cerrada",
+        "papel": null
+    },
+    "reloj_cera": {
+        "estado": "parado",
+        "activo": false,
+        "paginas_sueltas": false
+    },
+    "use_counts": {
+        "aceite": 24,
+        "cera": 2
+    },
+    "quests_ostragar": {
+        "index": 0,
+        "active": false,
+        "base": 0,
+        "met": false,
+        "lore": false,
+        "suspect": false,
+        "use_base": {},
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "sombras_mundo": [],
+    "sombras": 10,
+    "mochila": null,
+    "map2_fight_cp": null
 }

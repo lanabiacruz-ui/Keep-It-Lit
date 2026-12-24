@@ -15,6 +15,7 @@ from world.traps import ArenaTraps, TRAP_MAX
 from world.items import (
     WorldItem, coin_id_for, split_coins, get_gem_icon, get_green_gem_icon
 )
+from world.miniboss import TreeMiniBoss, NAME as MINIBOSS_NAME
 from world.boss_cinematic import BossCinematic
 from ui.boss_dialog import GolemDialog, PinaDialog
 from world.boss_golem import (
@@ -32,10 +33,13 @@ from world.melee import (
 BOSS_TYPES = (PinaBoss, GolemBoss)
 
 
+MINIBOSS_WAVE = 5    # el mini jefe sale justo antes de esta oleada (zona 1)
+
+
 def _is_common(enemy):
     """Enemigo comun para las mejoras del yunque (no Hongun, Golem ni jefes)."""
 
-    return not isinstance(enemy, (Hongun, Golem) + BOSS_TYPES)
+    return not isinstance(enemy, (Hongun, Golem, TreeMiniBoss) + BOSS_TYPES)
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -5095,6 +5099,7 @@ class Arena:
 
         self.enemies = []
         self.shots = []
+        self.mini_done = False
         self.art = EnemyArt()
         self.brava_art = VariantArt(
             "pina_brava", BRAVA_DRAW_SIZE, (255, 120, 105, 255)
@@ -5263,7 +5268,7 @@ class Arena:
                 if light is not None:
                     sources.append(light)
 
-            elif isinstance(enemy, BOSS_TYPES):
+            elif isinstance(enemy, BOSS_TYPES + (TreeMiniBoss,)):
 
                 sources.extend(enemy.lights())
 
@@ -5350,7 +5355,7 @@ class Arena:
 
         self._spawn_wave(game)
 
-        if not self._is_boss_wave():
+        if not self._is_boss_wave() and not self._mini_fight():
             game.show_message(f"Oleada {self.wave}")
 
 
@@ -5393,6 +5398,34 @@ class Arena:
 
         self._close_gate(game)
 
+
+    def _draw_mini_bar(self, screen, boss):
+
+        rect = pygame.Rect(0, 128, min(360, screen.get_width() - 80), 16)
+        rect.centerx = screen.get_width() // 2
+
+        pygame.draw.rect(screen, (30, 18, 10), rect.inflate(8, 8), 0, 6)
+
+        fill = rect.copy()
+        fill.width = int(rect.width * max(0.0, boss.hp / boss.max_hp))
+
+        if fill.width:
+            pygame.draw.rect(screen, (170, 112, 64), fill, 0, 4)
+
+        pygame.draw.rect(screen, (112, 80, 56), rect.inflate(8, 8), 2, 6)
+
+        draw_text(
+            screen, boss.boss_name, 30, (255, 235, 190),
+            center=(rect.centerx, rect.top - 18)
+        )
+
+    def _mini_fight(self):
+
+        return any(isinstance(e, TreeMiniBoss) for e in self.enemies)
+
+    def _boss_label(self):
+
+        return "Segundo jefe" if self.cfg.boss_kind == "golem" else "Primer jefe"
 
     def _is_boss_wave(self):
 
@@ -5892,6 +5925,16 @@ class Arena:
 
             return
 
+        if (
+            self.cfg is RIGHT_ARENA
+            and self.wave == MINIBOSS_WAVE
+            and not self.mini_done
+        ):
+            self.enemies = [TreeMiniBoss(self.cfg.room)]
+            game.show_message("¡Mini jefe! " + MINIBOSS_NAME.title())
+
+            return
+
         (pinos, troncos, mosquitos, honguns, guardians,
          shooters, destellos, golems) = wave_composition(
             self.wave, self.cfg.table
@@ -6198,6 +6241,7 @@ class Arena:
 
         self.enemies = []
         self.shots = []
+        self.mini_done = False
         self.chest = None
         self.reward = 0
         self.mode = None
@@ -6500,7 +6544,17 @@ class Arena:
                 e_target = target
                 e_on, e_light = light_on, light_world
 
-            if isinstance(enemy, BOSS_TYPES):
+            if isinstance(enemy, TreeMiniBoss):
+                hurt = enemy.update(
+                    dt, target, body,
+                    lambda q: (
+                        not self.cfg.room.collidepoint(q)
+                        or not game.collision_map.point_is_walkable(q[0], q[1])
+                    )
+                )
+                if hurt and p.hurt(hurt[1]):
+                    game.take_damage(hurt[0], source=enemy)
+            elif isinstance(enemy, BOSS_TYPES):
                 self._update_boss(game, enemy, dt, target, body)
             elif isinstance(enemy, Mosquito):
                 enemy.update(dt, e_target, game.collision_map, e_on, e_light, repel, lamp_zones)
@@ -6551,7 +6605,10 @@ class Arena:
             audio.play("alert")
 
         bounce_enemies(
-            [e for e in self.enemies if not isinstance(e, BOSS_TYPES)],
+            [
+                e for e in self.enemies
+                if not isinstance(e, BOSS_TYPES + (TreeMiniBoss,))
+            ],
             game.collision_map, target
         )
 
@@ -6614,6 +6671,10 @@ class Arena:
         else:
             last = None
 
+        mini_dead = any(
+            isinstance(e, TreeMiniBoss) and e.dead for e in self.enemies
+        )
+
         splits = []
 
         for enemy in self.enemies:
@@ -6658,7 +6719,13 @@ class Arena:
 
         if not self.enemies:
             self.shots = []
-            self._wave_cleared(game)
+
+            if mini_dead:
+                self.mini_done = True
+                self._spawn_wave(game)
+                game.show_message(f"Oleada {self.wave}")
+            else:
+                self._wave_cleared(game)
 
 
     def _golem_step(self, game, enemy, body, dt):
@@ -6973,7 +7040,7 @@ class Arena:
                 and not view.colliderect(camera.apply(enemy.rect))
             ):
                 continue
-            if isinstance(enemy, BOSS_TYPES):
+            if isinstance(enemy, BOSS_TYPES + (TreeMiniBoss,)):
                 enemy.draw(screen, camera)
             elif isinstance(enemy, Mosquito):
                 enemy.draw(screen, camera, self.mosquito_art)
@@ -7039,7 +7106,7 @@ class Arena:
 
         for enemy in self.enemies:
 
-            if isinstance(enemy, PinaBoss):
+            if isinstance(enemy, (PinaBoss, TreeMiniBoss)):
                 enemy.draw_fx(screen, camera)
 
             if isinstance(enemy, Hongun) and enemy.fuse_t > 0 and not enemy.dead:
@@ -7175,12 +7242,14 @@ class Arena:
 
         number = self.wave - 1 if self.state == self.COLLECT else self.wave
 
-        if self.cfg.boss and number == self.cfg.last_wave:
-            label = "JEFE"
+        boss = self.cfg.boss and number == self.cfg.last_wave
+
+        if boss:
+            label = self._boss_label()
         else:
             label = f"Oleada {number}"
 
-        if self.cfg.show_total and label != "JEFE":
+        if self.cfg.show_total and not boss:
             label += f"/{self.cfg.last_wave}"
 
         draw_text(
@@ -7237,7 +7306,9 @@ class Arena:
         if self.state == self.WAVE and not self.cinematic.active:
 
             for enemy in self.enemies:
-                if getattr(enemy, "is_boss", False):
+                if isinstance(enemy, TreeMiniBoss):
+                    self._draw_mini_bar(screen, enemy)
+                elif getattr(enemy, "is_boss", False):
                     draw_boss_bar(screen, enemy)
 
         if self.banner_t > 0 and not self.cinematic.active:
@@ -7563,7 +7634,7 @@ class Arena:
 
         draw_text(
             screen,
-            f"{'JEFE' if self._is_boss_wave() else 'Oleada ' + str(self.wave)}   Premio: {reward}   "
+            f"{self._boss_label() if self._is_boss_wave() else 'Oleada ' + str(self.wave)}   Premio: {reward}   "
             f"(sin escape: {reward * NO_ESCAPE_MULT})",
             22, (255, 225, 120),
             center=(self.panel_rect.centerx, self.panel_rect.top + 54)

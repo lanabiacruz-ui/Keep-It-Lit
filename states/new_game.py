@@ -404,6 +404,7 @@ KILLER_NAMES = {
     "Tijereta": RAZORWIG_NAME,
     "Aurantula": "Aurantula",
     "PinaBoss": "Piña Colosal",
+    "TreeMiniBoss": "Old Grimstump",
     "GolemBoss": "Golem Colosal",
     "PinaBrava": "Piña Brava",
     "MiniPina": "Piña",

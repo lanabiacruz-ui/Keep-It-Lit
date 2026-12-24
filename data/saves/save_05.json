@@ -2,31 +2,31 @@
     "player_name": "o",
     "mode": "normal",
     "created_at": "2026-11-21T17:32:33",
-    "last_played": "2026-11-21T17:35:38",
+    "last_played": "2026-12-24T20:06:40",
     "password_salt": "9ccc3e591673d3647b086fe61e9c641e",
     "password_hash": "754223bb3060946d671f049001ddc12d38a18669c2bd1721489ca7a5e0e3a649",
-    "x": 1050,
-    "y": 142,
+    "x": 1600,
+    "y": 135,
     "coins": 13,
     "gel_coins": 0,
     "ganzua_uses": 0,
     "boss_intro_seen": false,
     "boss2_intro_seen": false,
-    "shop_intro_seen": false,
+    "shop_intro_seen": true,
     "shop_red_seen": false,
     "shop_said": [],
-    "shop_visits": 0,
+    "shop_visits": 1,
     "gems": 0,
     "gems_green": 0,
     "has_match": true,
     "light": "fosforo",
-    "vida": 1.0,
+    "vida": 0.881630000000002,
     "escudo": 0.0,
-    "finished": false,
+    "finished": true,
     "inventory": [
         [
             "madera",
-            3
+            2
         ],
         null,
         null,
@@ -34,24 +34,32 @@
         null,
         null
     ],
-    "shop_inventory": [],
+    "shop_inventory": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+    ],
     "collected": [
-        "madera_03#0",
-        "madera_10#0",
-        "madera_12#0",
-        "moneda_pasillo_tienda#1",
-        "madera_04#0",
-        "madera_05#0",
-        "moneda5_pasillo_cofres#0",
-        "moneda_sala_central#1",
         "moneda_pasillo_izq#0",
+        "moneda_sala_central#1",
         "madera_02#0",
-        "moneda_pasillo_cofres#0",
-        "madera_11#0",
+        "moneda_sala_central#0",
+        "madera_05#0",
         "moneda_pasillo_cabana#0",
         "moneda_pasillo_tienda#0",
+        "moneda_pasillo_tienda#1",
+        "madera_12#0",
         "moneda_pasillo_cabana#1",
-        "moneda_sala_central#0"
+        "madera_10#0",
+        "moneda5_pasillo_cofres#0",
+        "moneda_pasillo_cofres#0",
+        "madera_04#0",
+        "madera_11#0",
+        "madera_03#0"
     ],
     "item_seed": 915906846,
     "arena_wave": 1,
@@ -87,16 +95,18 @@
         "activas": []
     },
     "enemies_seen": [
+        "arana",
         "slime",
         "slime2"
     ],
     "enemies_claimed": [],
     "stats": {
-        "items_used": 4,
+        "items_used": 5,
         "chests_opened": 0,
         "purchases": 0,
         "fireballs": 0,
-        "kills": 0
+        "kills": 0,
+        "slimes": 0
     },
     "zones_seen": [
         "central",
@@ -312,5 +322,47 @@
     "death_drops": [],
     "objective_index": 1000000,
     "objective_version": 5,
-    "objectives_minimized": false
+    "objectives_minimized": false,
+    "map2_finale": false,
+    "map2_rescue": false,
+    "quests_v2": {
+        "index": 0,
+        "active": false,
+        "base": 0,
+        "met": false,
+        "lore": false,
+        "suspect": false,
+        "use_base": {},
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "caja_mago": {
+        "caja": "cerrada",
+        "papel": null
+    },
+    "reloj_cera": {
+        "estado": "parado",
+        "activo": false,
+        "paginas_sueltas": false
+    },
+    "use_counts": {
+        "madera": 1
+    },
+    "quests_ostragar": {
+        "index": 0,
+        "active": false,
+        "base": 0,
+        "met": false,
+        "lore": false,
+        "suspect": false,
+        "use_base": {},
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "sombras_mundo": [],
+    "sombras": 10,
+    "mochila": null,
+    "map2_fight_cp": null
 }
