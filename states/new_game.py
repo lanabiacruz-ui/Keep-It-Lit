@@ -111,7 +111,9 @@ from ui.guide import Guide
 from ui.Zone_banner import ZoneBanner
 from ui.achievement_toast import AchievementToast
 from ui.shop_unlock_toast import ShopUnlockToast
-from ui.npc_dialog import NPCDialog, NPC_DIALOGS, NPC_GUARD_LINES
+from ui.npc_dialog import NPCDialog, NPC_DIALOGS
+from ui.npc_dialog import NPC_GUARD_LINES
+from ui import flames
 from world.npcs import make_npcs, NPC_SPOTS
 from world.techo import HomeRoof
 from world.quests import (
@@ -1184,6 +1186,7 @@ class NewGame:
         self.message_timer = 0.0
 
         self.no_light_timer = None
+        self.flames_lost = 0           # golpes de jefe en esta pelea
 
         self.selected_slot = "equipped"
 
@@ -1325,6 +1328,26 @@ class NewGame:
         # el golpe que apaga la luz es el que te mata
         if self.vida <= 0:
             self._killer = killer_name(source)
+
+        # los jefes ademas te quitan un fueguito (ui/flames.py)
+        if type(source).__name__ in flames.FLAME_SOURCES:
+            self._lose_flame(source)
+
+    def _lose_flame(self, source):
+
+        self.player.invuln_timer = max(
+            self.player.invuln_timer, flames.FLAME_INVULN
+        )
+
+        if flames.lose(self) > 0:
+            return
+
+        # sin fueguitos: mueres de una, aunque te quede luz
+        self._killer = killer_name(source)
+        self.no_light_timer = 0.0
+        self.state = "dying"
+        self.fade_alpha = 0
+        self.flash_t = 0.0
 
 
     def _first_match_mult(self):
@@ -8845,6 +8868,10 @@ class NewGame:
 
         self.spiders.update(dt, self)
 
+        # fuera de una pelea de jefe los fueguitos estan llenos
+        if not flames.fight_active(self):
+            self.flames_lost = 0
+
         self.tijeretas.update(dt, self)
 
         self._sync_reloj()
@@ -10005,6 +10032,9 @@ class NewGame:
             ),
             attack_mode=self._hud_attack_mode()
         )
+
+        # fueguitos arriba de la vida
+        flames.draw(self.screen, self.hud.vida_pos, self)
 
         self._draw_gems()
 
