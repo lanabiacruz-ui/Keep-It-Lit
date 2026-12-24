@@ -11,8 +11,9 @@
     },
     "counters": {
         "defeats": 25,
-        "fireballs": 830,
+        "fireballs": 895,
         "doors": 17,
-        "slimes": 122
+        "slimes": 122,
+        "kills": 28
     }
 }

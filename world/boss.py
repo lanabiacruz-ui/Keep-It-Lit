@@ -90,6 +90,11 @@ CORE_SPEED = 0.40       # idem mientras las partes vuelven
 SPLIT_WIND = 1.1
 
 FRAG_COUNT = 12
+
+# los fragmentos se dibujan DESPUES de la oscuridad (ver draw_fx), asi se ven
+# siempre aunque esten lejos de tu luz: antes quedaban casi negros y parecian
+# invisibles. Poner en False para volver a que los tape la oscuridad.
+FRAGS_ALWAYS_VISIBLE = True
 FRAG_SPEED = 175.0
 FRAG_TIME = 4.5
 REGROUP_START = 120.0
@@ -419,6 +424,11 @@ class PinaBoss:
         self.summon_request = False
         self.events = []
 
+        # donde ocurrio el ultimo evento (la arena lo usa para las chispas y
+        # el temblor: world/arena.py _boss_event). Sin esto, el "wallhit" de
+        # la piña rodando rompia el juego (AttributeError: event_pos)
+        self.event_pos = pygame.Vector2(self.pos)
+
         self.dying = False
         self.dying_t = 0.0
         self.cleanup_done = False
@@ -586,9 +596,11 @@ class PinaBoss:
 
     # ---------------------------------------------------------------- estados
 
-    def _emit(self, name):
+    def _emit(self, name, pos=None):
 
         self.events.append(name)
+
+        self.event_pos = pygame.Vector2(self.pos if pos is None else pos)
 
     def _go(self, step):
 
@@ -1062,10 +1074,16 @@ class PinaBoss:
 
             clone.update(dt, target)
 
-            self.events.extend(
+            passed = [
                 e for e in clone.events
                 if e in ("wallhit", "split", "merge")
-            )
+            ]
+
+            if passed:
+                # el evento ocurrio donde esta el clon, no donde esta el jefe
+                self.event_pos = pygame.Vector2(clone.pos)
+
+            self.events.extend(passed)
             clone.events = []
 
         self._bump()
@@ -1249,6 +1267,11 @@ class PinaBoss:
     def draw_fx(self, screen, camera):
         """Charcos y lineas de la embestida. Se dibujan despues de la
         oscuridad, para que se vean siempre."""
+
+        if FRAGS_ALWAYS_VISIBLE and not self.dead:
+
+            for frag in self.fragments:
+                self._draw_fragment(screen, camera, frag)
 
         if not self.dying:
             self._draw_goos(screen, camera)
@@ -1565,8 +1588,10 @@ class PinaBoss:
         for clone in self.clones:
             clone.draw(screen, camera)
 
-        for frag in self.fragments:
-            self._draw_fragment(screen, camera, frag)
+        if not FRAGS_ALWAYS_VISIBLE:
+
+            for frag in self.fragments:
+                self._draw_fragment(screen, camera, frag)
 
         if self.state == "frags":
 

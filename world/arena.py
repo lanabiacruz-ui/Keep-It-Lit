@@ -5458,7 +5458,10 @@ class Arena:
 
             self._boss_sound(event)
 
-            x, y = boss.event_pos.x, boss.event_pos.y
+            # (si un jefe no informa donde paso, se usa donde esta)
+            where = getattr(boss, "event_pos", None) or boss.pos
+
+            x, y = where.x, where.y
 
             for _ in range(10 if event == "rock" else 18):
 

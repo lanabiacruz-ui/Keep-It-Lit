@@ -2,17 +2,17 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-23T22:51:05",
+    "last_played": "2026-12-23T23:09:40",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1415,
-    "y": 391,
+    "x": 1081,
+    "y": 520,
     "coins": 85319,
     "gems": 5,
     "gems_green": 1,
     "has_match": true,
     "light": "antorcha",
-    "vida": 0.5266658933333312,
+    "vida": 0.7418776266666665,
     "escudo": 0.0,
     "inventory": [
         [
@@ -21,15 +21,15 @@
         ],
         [
             "aceite",
-            15
+            6
         ],
         [
             "hongo_azul",
-            15
+            11
         ],
         [
             "hongo_azul",
-            15
+            13
         ],
         [
             "pocion_invisibilidad",
@@ -41,17 +41,17 @@
         ]
     ],
     "collected": [
+        "madera_08#0",
         "moneda_pasillo_tienda#0",
-        "moneda_pasillo_izq#0",
         "moneda_pasillo_der#0",
-        "moneda_sala_central#1",
-        "cera_02#0",
-        "madera_10#0",
-        "moneda_pasillo_cabana#1",
         "moneda_pasillo_cabana#0",
-        "moneda_sala_central#0",
+        "madera_10#0",
         "moneda_pasillo_tienda#1",
-        "madera_08#0"
+        "moneda_pasillo_cabana#1",
+        "cera_02#0",
+        "moneda_pasillo_izq#0",
+        "moneda_sala_central#1",
+        "moneda_sala_central#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 11,
@@ -272,11 +272,11 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2265,
+        "items_used": 2280,
         "chests_opened": 95,
         "purchases": 143,
-        "fireballs": 3835,
-        "kills": 384,
+        "fireballs": 3900,
+        "kills": 412,
         "slimes": 9
     },
     "zones_seen": [
@@ -327,7 +327,7 @@
             "x": 951,
             "y": 164,
             "map": "mapa1",
-            "ttl": 270.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -335,7 +335,7 @@
             "x": 954,
             "y": 173,
             "map": "mapa1",
-            "ttl": 270.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -343,7 +343,7 @@
             "x": 894,
             "y": 163,
             "map": "mapa1",
-            "ttl": 270.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -351,7 +351,7 @@
             "x": 966,
             "y": 173,
             "map": "mapa1",
-            "ttl": 270.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -359,7 +359,7 @@
             "x": 1000,
             "y": 153,
             "map": "mapa1",
-            "ttl": 270.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -367,16 +367,7 @@
             "x": 986,
             "y": 148,
             "map": "mapa1",
-            "ttl": 270.0
-        },
-        {
-            "k": "light",
-            "id": "antorcha",
-            "life": 1.0,
-            "x": 957,
-            "y": 176,
-            "map": "mapa1",
-            "ttl": 60.0
+            "ttl": 205.7
         },
         {
             "k": "item",
@@ -749,8 +740,8 @@
         "gelea": 15,
         "madera": 4,
         "hongo_amarillo": 1,
-        "aceite": 30,
-        "hongo_azul": 13,
+        "aceite": 39,
+        "hongo_azul": 19,
         "cera": 3
     },
     "caja_mago": {
