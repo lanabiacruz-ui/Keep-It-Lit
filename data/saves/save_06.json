@@ -2,46 +2,34 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-24T15:12:52",
+    "last_played": "2026-12-24T15:29:17",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1005,
-    "y": 528,
-    "coins": 77670,
+    "x": 954,
+    "y": 158,
+    "coins": 76805,
     "gems": 6,
     "gems_green": 1,
-    "has_match": true,
-    "light": "antorcha",
-    "vida": 0.7190788933333321,
+    "has_match": false,
+    "light": "fosforo",
+    "vida": 0.0,
     "escudo": 0.0,
     "inventory": [
-        [
-            "aceite",
-            5
-        ],
-        [
-            "polvora",
-            7
-        ],
         null,
-        [
-            "hongo_azul",
-            5
-        ],
+        null,
+        null,
+        null,
         null,
         null
     ],
     "collected": [
-        "madera_04#0",
-        "moneda_pasillo_der#0",
-        "madera_05#0",
         "moneda_sala_central#0",
-        "moneda_pasillo_tienda#0",
-        "moneda_pasillo_tienda#1",
+        "moneda_pasillo_cabana#0",
         "moneda_pasillo_cabana#1",
-        "moneda_sala_central#1",
         "madera_10#0",
-        "moneda_pasillo_cabana#0"
+        "madera_05#0",
+        "moneda_pasillo_tienda#1",
+        "moneda_pasillo_tienda#0"
     ],
     "item_seed": 757481128,
     "arena_wave": 11,
@@ -262,11 +250,11 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2603,
+        "items_used": 2653,
         "chests_opened": 95,
-        "purchases": 158,
-        "fireballs": 6272,
-        "kills": 636,
+        "purchases": 159,
+        "fireballs": 6335,
+        "kills": 679,
         "slimes": 9
     },
     "zones_seen": [
@@ -311,6 +299,470 @@
         0
     ],
     "death_drops": [
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1387,
+            "y": 628,
+            "map": "mapa1",
+            "ttl": 39.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1387,
+            "y": 652,
+            "map": "mapa1",
+            "ttl": 39.7
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1408,
+            "y": 674,
+            "map": "mapa1",
+            "ttl": 39.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1403,
+            "y": 643,
+            "map": "mapa1",
+            "ttl": 39.7
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1396,
+            "y": 671,
+            "map": "mapa1",
+            "ttl": 39.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1381,
+            "y": 606,
+            "map": "mapa1",
+            "ttl": 39.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1318,
+            "y": 632,
+            "map": "mapa1",
+            "ttl": 39.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 946,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 946,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 947,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 949,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 945,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 948,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 944,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 946,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 950,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 946,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 949,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 945,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 951,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 947,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 949,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 950,
+            "y": 250,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 950,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 949,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 950,
+            "y": 250,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 946,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 949,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 946,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 951,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 948,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 947,
+            "y": 251,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 952,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 946,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 949,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 945,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 952,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 949,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 945,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 947,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 948,
+            "y": 251,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 950,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "polvora",
+            "x": 945,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 945,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 946,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 946,
+            "y": 256,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 949,
+            "y": 253,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 946,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 951,
+            "y": 252,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 949,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 950,
+            "y": 255,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 944,
+            "y": 254,
+            "map": "mapa1",
+            "ttl": 100.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 1018,
+            "y": 166,
+            "map": "mapa1",
+            "ttl": 103.2
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 978,
+            "y": 146,
+            "map": "mapa1",
+            "ttl": 103.3
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 887,
+            "y": 157,
+            "map": "mapa1",
+            "ttl": 103.5
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 1018,
+            "y": 150,
+            "map": "mapa1",
+            "ttl": 103.6
+        },
+        {
+            "k": "item",
+            "id": "madera",
+            "x": 950,
+            "y": 571,
+            "map": "mapa1",
+            "ttl": 211.2
+        },
+        {
+            "k": "item",
+            "id": "madera",
+            "x": 922,
+            "y": 156,
+            "map": "mapa1",
+            "ttl": 219.3
+        },
         {
             "k": "item",
             "id": "gelea",
@@ -635,7 +1087,7 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 72,
+    "shop_visits": 73,
     "hero_name": "",
     "door_damage": {},
     "first_match": false,
@@ -663,7 +1115,7 @@
         "spot": null
     },
     "sombra": null,
-    "sombras": 5,
+    "sombras": 4,
     "mochila": null,
     "sombras_mundo": [
         {
@@ -725,61 +1177,6 @@
                     1
                 ]
             ],
-            "hits": 1
-        },
-        {
-            "map": "mapa1",
-            "x": 1370,
-            "y": 664,
-            "slots": [
-                [
-                    "aceite",
-                    1
-                ],
-                [
-                    "polvora",
-                    9
-                ],
-                [
-                    "hongo_azul",
-                    6
-                ],
-                [
-                    "aceite",
-                    15
-                ],
-                null,
-                [
-                    "pocion_velocidad",
-                    1
-                ]
-            ],
-            "hits": 0
-        },
-        {
-            "map": "mapa1",
-            "x": 1278,
-            "y": 562,
-            "slots": [
-                [
-                    "aceite",
-                    12
-                ],
-                [
-                    "polvora",
-                    12
-                ],
-                null,
-                [
-                    "hongo_azul",
-                    7
-                ],
-                [
-                    "pocion_invisibilidad",
-                    1
-                ],
-                null
-            ],
             "hits": 2
         },
         {
@@ -807,6 +1204,38 @@
                 null
             ],
             "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1576,
+            "y": 572,
+            "slots": [
+                [
+                    "polvora",
+                    13
+                ],
+                [
+                    "aceite",
+                    2
+                ],
+                [
+                    "hongo_azul",
+                    9
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 0
         }
     ],
     "quests_v2": {
@@ -825,12 +1254,12 @@
         "gelea": 15,
         "madera": 5,
         "hongo_amarillo": 1,
-        "aceite": 174,
-        "hongo_azul": 146,
+        "aceite": 201,
+        "hongo_azul": 161,
         "cera": 3,
-        "polvora": 50,
-        "pocion_velocidad": 5,
-        "pocion_invisibilidad": 5
+        "polvora": 56,
+        "pocion_velocidad": 6,
+        "pocion_invisibilidad": 6
     },
     "caja_mago": {
         "caja": "abierta",

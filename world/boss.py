@@ -122,7 +122,7 @@ DASH_SPEED_P2 = 850.0
 DASH_TOTAL = 10         # con clones: lineas entre todas (asi hay por donde pasar)
 
 # descanso (despues de las piñitas): quieta, y tira un charco verde
-REST_TIME = 5.0         # cuanto se queda quieta para que le pegues
+REST_TIME = 8.0         # cuanto se queda quieta para que le pegues
 REST_THROW = 1.0        # en que momento tira el charco
 PANT_PERIOD = 0.9       # cada cuanto jadea mientras esta cansada
 REST_WARN = 1.2         # ultimos segundos: avisa que se recupera
@@ -1773,7 +1773,7 @@ class PinaBoss:
         return img, img.get_rect(midbottom=(cx, cy + px // 2))
 
     def _draw_tired_fx(self, screen, cx, cy, px):
-        """Gotas de sudor, bufidos, cartel y barra del tiempo que queda."""
+        """Gotas de sudor y bufidos."""
 
         # sudor: gotas que saltan para los dos lados
         for i in range(6):
@@ -1810,26 +1810,6 @@ class PinaBoss:
                 )
 
             screen.blit(puff, (cx + int(px * 0.15), cy - int(px * 0.3)))
-
-        left = max(0.0, 1.0 - self.t / REST_TIME)
-        warn = self.t >= REST_TIME - REST_WARN
-
-        color = (255, 90, 70) if warn else (255, 220, 90)
-        label = "¡SE RECUPERA!" if warn else "¡ESTÁ CANSADA! ¡PEGALE!"
-
-        bob = int(3 * math.sin(self.t * 7.0))
-        top = max(40, cy - int(px * 0.78))
-
-        _text(screen, label, 26, color, midbottom=(cx, top + bob))
-
-        bar = pygame.Rect(0, 0, max(60, px), 8)
-        bar.midtop = (cx, top + 4 + bob)
-
-        pygame.draw.rect(screen, (22, 12, 12), bar.inflate(4, 4), border_radius=4)
-        pygame.draw.rect(
-            screen, color,
-            (bar.x, bar.y, int(bar.width * left), bar.height), border_radius=3
-        )
 
     def _draw_fragment(self, screen, camera, frag):
 

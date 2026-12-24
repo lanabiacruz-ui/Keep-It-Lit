@@ -5470,12 +5470,12 @@ class Arena:
 
         fx = game.fx
 
-        # suave para que se sienta pesada sin molestar
+        # fuerte para que se note el peso de la piña
         if event == "wallhit":
-            fx.shake(4.5, 0.25)
+            fx.shake(10.0, 0.4)
             audio.play("boss_slam")
         else:
-            fx.shake(3.0, 0.18)
+            fx.shake(7.0, 0.3)
 
         at = getattr(boss, "event_pos", None) or boss.pos
         room = boss.room
@@ -6940,8 +6940,7 @@ class Arena:
             return
 
         if not hasattr(self, "_hole_img"):
-            path = (Path(__file__).resolve().parent.parent / "assets" / "maps"
-                    / "region_01" / "anantra_sin_ojos.png")
+            path = (COMBAT_DIR / "anantra_sin_ojos.png")
             self._hole_img = (
                 pygame.image.load(str(path)).convert_alpha()
                 if path.exists() else None
