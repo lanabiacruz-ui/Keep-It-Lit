@@ -388,6 +388,44 @@ def draw_text(screen, text, size, color, **anchor):
 _SHADOWS = {}
 
 
+_SHADED = {}
+_kills_saved_at = 0
+
+
+def shaded(img, shade):
+    """Copia oscurecida de `img`, guardada para no rehacerla en cada cuadro."""
+
+    key = (img, shade)
+
+    out = _SHADED.get(key)
+
+    if out is None:
+
+        if len(_SHADED) > 300:
+            _SHADED.clear()
+
+        out = img.copy()
+        out.fill((shade, shade, shade, 255), special_flags=pygame.BLEND_RGBA_MULT)
+
+        _SHADED[key] = out
+
+    return out
+
+
+def save_kills(force=False):
+    """Guarda el contador de muertes como mucho cada 3 s (escribir el
+    archivo en cada muerte trababa el juego)."""
+
+    global _kills_saved_at
+
+    now = pygame.time.get_ticks()
+
+    if force or now - _kills_saved_at >= 3000:
+
+        _kills_saved_at = now
+        achievements.save()
+
+
 def get_shadow(size, alpha=90):
 
     w = max(1, int(size[0]))
@@ -1289,11 +1327,7 @@ class Enemy:
 
                 shade = int(255 * (0.55 + 0.45 * self.hp / self.max_hp))
 
-                img = img.copy()
-                img.fill(
-                    (shade, shade, shade, 255),
-                    special_flags=pygame.BLEND_RGBA_MULT
-                )
+                img = shaded(img, shade)
 
         if not self.spawning:
             img = pygame.transform.rotate(img, self.spin)
@@ -1443,10 +1477,9 @@ BRAVA_JITTER_BOUNCES = 6    # a los 6 rebotes ya no tiene desvio
 # "Se parte": al morir suelta mini-piñas
 BRAVA_SPLIT_COUNT = 2
 
-MINI_HP = 1
-MINI_HITBOX = (8, 7)
-MINI_DRAW_SIZE = 9
-MINI_SPEED_MULT = 1.15
+# lo que sale son PIÑAS comunes: mismo tamaño, vida y velocidad
+MINI_HITBOX = ENEMY_HITBOX
+MINI_SPEED_MULT = 1.0
 MINI_SPAWN_TIME = 0.3       # (ya no se usa: ahora salen disparadas)
 
 # Al partirse, las minis SALEN DISPARADAS hacia los costados (no hacia vos),
@@ -1455,8 +1488,8 @@ MINI_SPAWN_TIME = 0.3       # (ya no se usa: ahora salen disparadas)
 MINI_LAUNCH_TIME = 0.40     # cuanto dura el disparo
 MINI_LAUNCH_SPEED = 150.0   # velocidad inicial (frena hasta 0)
 MINI_GRACE = 0.90           # sin dano (parpadeando) desde que nacen
-MINI_POP_SCALE = 0.70       # nacen un 70% mas grandes y se achican
-BOSS_PINAS = 30             # piñitas que tira el jefe piña al invocar
+MINI_POP_SCALE = 0.30       # nacen un 30% mas grandes y se achican
+BOSS_PINAS = 18             # piñas que tira el jefe piña al invocar
 BOSS_PINA_THROW = (0.8, 2.2)  # fuerza del tiro (multiplo del de la Brava)
 MINI_SPLIT_FX_TIME = 0.35   # duracion del "pop" donde se parte
 
@@ -1607,9 +1640,10 @@ class MiniPina(Enemy):
     perseguir. Mientras vuela y durante MINI_GRACE no hace dano.
     """
 
-    def __init__(self, x, y, max_speed, spawn_delay=0.0, launch_dir=None):
+    def __init__(self, x, y, hp, max_speed, spawn_delay=0.0,
+                 launch_dir=None):
 
-        super().__init__(x, y, MINI_HP, max_speed, spawn_delay)
+        super().__init__(x, y, hp, max_speed, spawn_delay)
 
         self.rect = pygame.Rect(0, 0, *MINI_HITBOX)
         self.rect.center = (round(x), round(y))
@@ -1671,6 +1705,10 @@ class MiniPina(Enemy):
             self.vel = self.launch_dir * self.ball_speed
 
     def draw(self, screen, camera, art):
+
+        # ya aterrizada se ve y se mueve como cualquier piña
+        if not self.launching and self.touch_cd <= 0:
+            return super().draw(screen, camera, art)
 
         frames, hit = art.get(camera.zoom)
 
@@ -5058,9 +5096,6 @@ class Arena:
         self.brava_art = VariantArt(
             "pina_brava", BRAVA_DRAW_SIZE, (255, 120, 105, 255)
         )
-        self.mini_art = VariantArt(
-            "mini_pina", MINI_DRAW_SIZE, (255, 150, 120, 255)
-        )
         self.tronco_art = TroncoArt()
         self.mosquito_art = MosquitoArt()
         self.hongun_art = HongunArt()
@@ -5509,7 +5544,7 @@ class Arena:
         if not isinstance(boss, GolemBoss):
 
             # la piña no llama a otros bichos: tira piñitas de su cuerpo
-            self._boss_throw_pinas(game, boss, speed)
+            self._boss_throw_pinas(game, boss, hp, speed)
             return
 
         if isinstance(boss, GolemBoss):
@@ -5616,7 +5651,7 @@ class Arena:
             )
         )
 
-    def _boss_throw_pinas(self, game, boss, speed):
+    def _boss_throw_pinas(self, game, boss, hp, speed):
         """Las piñitas salen disparadas del cuerpo del jefe para todos
         lados, frenan y salen a perseguirte."""
 
@@ -5629,7 +5664,7 @@ class Arena:
             )
 
             mini = MiniPina(
-                boss.pos.x, boss.pos.y, speed * MINI_SPEED_MULT,
+                boss.pos.x, boss.pos.y, hp, speed * MINI_SPEED_MULT,
                 launch_dir=dirv,
             )
 
@@ -6324,6 +6359,7 @@ class Arena:
 
             mini = MiniPina(
                 brava.pos.x, brava.pos.y,
+                brava.max_hp - BRAVA_HP_EXTRA,
                 brava.max_speed * MINI_SPEED_MULT,
                 launch_dir=dirv,
             )
@@ -6519,6 +6555,12 @@ class Arena:
                 enemy.hp = 0
                 self._destello_explode(game, enemy)
 
+        # la ultima muerte de la sala se guarda al instante
+        if any(e.dead for e in self.enemies):
+            last = all(e.dead for e in self.enemies)
+        else:
+            last = None
+
         splits = []
 
         for enemy in self.enemies:
@@ -6532,7 +6574,8 @@ class Arena:
                     self.cinematic.finale(game, enemy)
 
                 game.count_stat("kills")
-                achievements.add_counter("kills")
+                achievements.add_counter("kills", save=False)
+                save_kills(force=bool(last))
 
                 # mejora del yunque "Brasas": matar enemigos comunes
                 # recupera un poco de luz (solo con la antorcha)
@@ -6861,7 +6904,7 @@ class Arena:
             elif isinstance(enemy, PinaBrava):
                 enemy.draw(screen, camera, self.brava_art)
             elif isinstance(enemy, MiniPina):
-                enemy.draw(screen, camera, self.mini_art)
+                enemy.draw(screen, camera, self.art)
             else:
                 enemy.draw(
                     screen, camera,

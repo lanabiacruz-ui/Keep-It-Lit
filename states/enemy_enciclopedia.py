@@ -129,7 +129,7 @@ DEFAULT_DATA = {
             "Reemplaza a la mitad de las piñas comunes de la Zona 2 desde la "
             "oleada 6. Rebote certero: apunta mejor después de cada rebote. "
             "Cuesta abajo: gana velocidad con cada rebote (hasta +40%) y se "
-            "frena al recibir un golpe. Se parte: al morir suelta 2 mini-piñas."
+            "frena al recibir un golpe. Se parte: al morir suelta 2 piñas."
         ),
     },
 

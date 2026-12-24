@@ -63,7 +63,7 @@ MAX_MULT = 2.4
 MAX_ROOM_FRACTION = 0.8
 
 # En fase 2 todo (movimiento, tiempos, ataques) corre a esta velocidad.
-PHASE2_SPEED = 1.55
+PHASE2_SPEED = 1.1
 
 # Girar el sprite mientras rueda (como la piña normal). Ponelo en False si
 # tu dibujo tiene cara y no queres que gire.
@@ -103,17 +103,20 @@ REGROUP_MAX = 300.0
 REGROUP_TIMEOUT = 7.0
 
 # embestida: recarga, marca las lineas en el piso y las recorre
-CHARGE_TIME = 1.2       # cuanto tarda en salir (tiempo para correrse)
-LINES_IN = 0.3          # en cuanto aparecen todas las lineas
+CHARGE_TIME = 0.8       # cuanto tarda en salir (tiempo para correrse)
+LINES_IN = 0.2          # en cuanto aparecen todas las lineas
 DASH_LINES = (6, 8)     # cantidad de tramos en fase 1 y fase 2
-DASH_SPEED = 750.0
+DASH_SPEED = 1100.0
+# en fase 2 (valores reales, en segundos y px/s): mas aviso y menos velocidad
+CHARGE_TIME_P2 = 1.4
+DASH_SPEED_P2 = 850.0
 DASH_TOTAL = 10         # con clones: lineas entre todas (asi hay por donde pasar)
 
 # descanso (despues de las piñitas): quieta, y tira un charco verde
 REST_TIME = 5.0         # cuanto se queda quieta para que le pegues
 REST_THROW = 1.0        # en que momento tira el charco
 GOO_MAX = 6             # charcos como maximo a la vez
-GOO_RADIUS = 28.0       # tamano (mundo)
+GOO_RADIUS = 48.0       # tamano (mundo)
 GOO_SPEED = 32.0        # se mueven despacio, rebotando
 GOO_SLOW = 0.35         # tu velocidad adentro (0.35 = muy lento)
 
@@ -139,6 +142,11 @@ FRAG_DAMAGE = 0.25
 CONTACT_PUSH = 300.0
 
 BOUNCE_AIM = 0.6
+
+# anti "me quedo en la esquina": a menos de CORNER_ZONE px de dos paredes,
+# la piña va a buscarte y pega con todo su cuadrado (llega a la esquina)
+CORNER_ZONE = 40
+CORNER_HOMING = 3.0     # que tan rapido dobla hacia vos
 
 CYCLE = (
     "roll", "grow", "hold", "shrink", "seek", "split", "frags", "regroup",
@@ -523,6 +531,15 @@ class PinaBoss:
 
         return None
 
+    def _cornered(self, point):
+
+        x, y = point
+
+        return (
+            min(x - self.room.left, self.room.right - x) < CORNER_ZONE
+            and min(y - self.room.top, self.room.bottom - y) < CORNER_ZONE
+        )
+
     def _own_hit(self, body):
 
         if self.spawning or self.dying or self.hold_t > 0:
@@ -540,6 +557,14 @@ class PinaBoss:
                     return FRAG_DAMAGE, frag.pos
 
             return None
+
+        if self._cornered(body.center):
+
+            square = pygame.Rect(0, 0, round(self.size), round(self.size))
+            square.center = (round(self.pos.x), round(self.pos.y))
+
+            if square.colliderect(body):
+                return BODY_DAMAGE, self.pos
 
         radius = self.size * 0.5 * 0.9
 
@@ -784,6 +809,15 @@ class PinaBoss:
 
             cur += (speed - cur) * min(1.0, 4.0 * dt)
             self.vel.scale_to_length(cur)
+
+        # estas arrinconado: dobla hacia vos
+        if self._cornered(target) and self.pos.distance_squared_to(target) > 1:
+
+            want = (target - self.pos).normalize() * speed
+            turned = self.vel.lerp(want, min(1.0, CORNER_HOMING * dt))
+
+            if turned.length_squared() > 1:
+                self.vel = turned.normalize() * self.vel.length()
 
         self.pos += self.vel * dt
 
@@ -1051,11 +1085,22 @@ class PinaBoss:
         if len(self.clones) >= CLONE_MAX:
             return
 
+        # con un clon encima pareceria que lo tiro el: espera a que se aleje
+        self._clone_due = any(
+            c.pos.distance_to(self.pos) < self.base * 1.5 for c in self.clones
+        )
+
+        if self._clone_due:
+            return
+
         self.clones.append(GreenClone(self))
         self.ring_t = 0.0
         self._emit("split")
 
     def _run_clones(self, dt, target):
+
+        if getattr(self, "_clone_due", False):
+            self._spawn_clone()
 
         changed = self.state != self._prev_state
         self._prev_state = self.state
@@ -1226,12 +1271,17 @@ class PinaBoss:
             self.path = self._make_path(target)
             self._emit("roar")
 
-        k = min(1.0, self.t / CHARGE_TIME)
+        # el reloj de la fase 2 corre a PHASE2_SPEED: se compensa
+        wait = CHARGE_TIME
+        if self.phase == 2:
+            wait = CHARGE_TIME_P2 * PHASE2_SPEED
+
+        k = min(1.0, self.t / wait)
 
         self.shake = 0.5 + 3.0 * k
         self.spin = (self.spin + 900.0 * k * dt) % 360.0
 
-        if self.t >= CHARGE_TIME:
+        if self.t >= wait:
             self.shake = 0.0
             self.dash_from = pygame.Vector2(self.pos)
             self._next()
@@ -1242,7 +1292,11 @@ class PinaBoss:
         self.shake = 0.0
         self.dash_from = pygame.Vector2(self.pos)
 
-        left = DASH_SPEED * dt
+        speed = DASH_SPEED
+        if self.phase == 2:
+            speed = DASH_SPEED_P2 / PHASE2_SPEED
+
+        left = speed * dt
 
         # un tramo por cuadro: asi el golpe sigue la linea, no la diagonal
         if self.path:
@@ -1268,13 +1322,16 @@ class PinaBoss:
         """Charcos y lineas de la embestida. Se dibujan despues de la
         oscuridad, para que se vean siempre."""
 
+        if not self.dying:
+            self._draw_goos(screen, camera)
+
+        # la jefa y sus clones se ven siempre, por lejos que esten de tu luz
+        self._draw_body(screen, camera)
+
         if FRAGS_ALWAYS_VISIBLE and not self.dead:
 
             for frag in self.fragments:
                 self._draw_fragment(screen, camera, frag)
-
-        if not self.dying:
-            self._draw_goos(screen, camera)
 
         for clone in self.clones:
             clone.draw_fx(screen, camera)
@@ -1579,14 +1636,14 @@ class PinaBoss:
         )
 
     def draw(self, screen, camera):
+        """El cuerpo se dibuja en draw_fx, despues de la oscuridad."""
+
+    def _draw_body(self, screen, camera):
 
         if self.dead:
             return
 
         z = camera.zoom
-
-        for clone in self.clones:
-            clone.draw(screen, camera)
 
         if not FRAGS_ALWAYS_VISIBLE:
 
@@ -1764,6 +1821,9 @@ class GreenClone(PinaBoss):
 
     aura = False
 
+    def _spawn_clone(self):
+        """Un clon nunca crea otro clon."""
+
     def __init__(self, boss):
 
         super().__init__(
@@ -1813,7 +1873,11 @@ class GreenClone(PinaBoss):
 
         elif self.state == "roll":
 
-            self.size = self.base
+            boss = self.owner
+            self.size = (
+                boss.size if boss.state in ("grow", "hold", "shrink")
+                else self.base
+            )
             self.shake = 0.0
             self._roll_move(dt * PHASE2_SPEED, target)
 
