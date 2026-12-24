@@ -7,13 +7,14 @@
         "pirotecnico": "2026-11-22T22:02:14",
         "derribapuertas": "2026-11-24T18:59:31",
         "slime_brillante": "2026-11-28T20:32:20",
-        "gelatinero": "2026-11-28T20:44:37"
+        "gelatinero": "2026-11-28T20:44:37",
+        "exterminador": "2026-12-24T13:47:51"
     },
     "counters": {
-        "defeats": 29,
-        "fireballs": 1897,
+        "defeats": 35,
+        "fireballs": 3267,
         "doors": 17,
         "slimes": 122,
-        "kills": 135
+        "kills": 252
     }
 }

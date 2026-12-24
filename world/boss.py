@@ -38,6 +38,8 @@ import random
 
 import pygame
 
+from world import boss_fx
+
 
 from core.fonts import load_font
 BOSS_NAME = "ANANTHRA"
@@ -121,7 +123,7 @@ GOO_SPEED = 32.0        # se mueven despacio, rebotando
 GOO_SLOW = 0.35         # tu velocidad adentro (0.35 = muy lento)
 
 # clones verdes (fase 2): uno al empezar la fase y otro en cada vuelta
-CLONE_MAX = 4           # como maximo a la vez
+CLONE_MAX = 1           # un solo clon: uno solo en toda la pelea (no se puede matar)
 CLONE_GRACE = 1.2       # al salir no lastima durante este tiempo
 
 SUMMON_WIND = 1.3
@@ -1357,13 +1359,9 @@ class PinaBoss:
 
         width = max(2, int(self.base * 0.9 * camera.zoom))
 
-        for color, w in (((40, 220, 70, 85), width), ((190, 255, 120, 230), 4)):
-
-            for a, b in zip(pts[:count], pts[1:count + 1]):
-
-                pygame.draw.line(layer, color, a, b, w)
-                pygame.draw.circle(layer, color, a, w // 2)
-                pygame.draw.circle(layer, color, b, w // 2)
+        boss_fx.draw_lines(
+            layer, pts, count, width, self.anim_t, self.state == "dash"
+        )
 
         screen.blit(layer, (0, 0))
 
@@ -1491,20 +1489,11 @@ class PinaBoss:
 
         r = max(2, int(GOO_RADIUS * camera.zoom))
 
-        if self._goo_img is None or self._goo_img.get_width() != r * 2:
+        for i, (pos, _) in enumerate(self.goos):
 
-            img = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
-            pygame.draw.circle(img, (70, 210, 80, 80), (r, r), r)
-            pygame.draw.circle(img, (130, 255, 120, 200), (r, r), r, 4)
-            self._goo_img = img
-
-        for pos, _ in self.goos:
-
-            screen.blit(
-                self._goo_img,
-                self._goo_img.get_rect(
-                    center=self._world_to_screen(camera, pos.x, pos.y)
-                )
+            boss_fx.draw_cloud(
+                screen, self._world_to_screen(camera, pos.x, pos.y),
+                r, self.anim_t, i
             )
 
     # --- cambio de fase y muerte
@@ -1707,28 +1696,17 @@ class PinaBoss:
 
         screen.blit(shadow, shadow.get_rect(center=(cx, cy + int(px * 0.46))))
 
-        # aura de fase 2
-        if self.aura and self.phase == 2 and not self.spawning:
+        # magia verde: la jefa mas fuerte que los clones, y mas en fase 2
+        magic = None
 
-            r = _quant(px * 0.62)
-
-            aura = self._aura.get(r)
-
-            if aura is None:
-
-                if len(self._aura) > 40:
-                    self._aura.clear()
-
-                aura = pygame.Surface((r * 2, r * 2), pygame.SRCALPHA)
-
-                pygame.draw.circle(aura, (255, 70, 30, 55), (r, r), r)
-                pygame.draw.circle(aura, (255, 140, 40, 55), (r, r), int(r * 0.7))
-
-                self._aura[r] = aura
-
-            screen.blit(aura, aura.get_rect(center=(cx, cy)))
+        if not self.spawning and not self.dying:
+            magic = (0.25 if not self.aura else 1.0 if p else 0.55)
+            boss_fx.draw_magic(screen, cx, cy, px, self.anim_t, magic, False)
 
         screen.blit(img, img.get_rect(center=(cx, cy)))
+
+        if magic is not None:
+            boss_fx.draw_magic(screen, cx, cy, px, self.anim_t, magic, True)
 
         self._draw_telegraph(screen, camera)
 
