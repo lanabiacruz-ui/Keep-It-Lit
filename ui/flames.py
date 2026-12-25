@@ -22,6 +22,7 @@ import pygame
 
 from world.arena import BOSS_TYPES
 from world.miniboss import TreeMiniBoss
+from world.slime_duo import SlimeDuo
 
 
 FLAMES_BY_LIGHT = {"fosforo": 3, "vela": 6, "antorcha": 10}
@@ -29,7 +30,7 @@ FLAMES_BY_LIGHT = {"fosforo": 3, "vela": 6, "antorcha": 10}
 FLAME_INVULN = 1.0              # segundos de invulnerabilidad tras un golpe
 
 # clases cuyos golpes quitan fueguitos (los dos jefes y el minijefe)
-FLAME_TYPES = BOSS_TYPES + (TreeMiniBoss,)
+FLAME_TYPES = BOSS_TYPES + (TreeMiniBoss, SlimeDuo)
 FLAME_SOURCES = tuple(c.__name__ for c in FLAME_TYPES)
 
 SIZE = (14, 19)                 # tamano de cada fueguito en pantalla

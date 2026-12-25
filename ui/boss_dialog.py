@@ -463,3 +463,33 @@ class StumpDialog(BossDialog):
             pages = ["Otra vez tú."]
 
         return cls(screen_size, pages=pages)
+
+
+DUO_PAGES = [
+    "Orkun nos dejó una sola orden: nadie pasa.",
+    "Uno golpea. El otro remata.",
+    "Nunca peleamos solos. Tú sí.",
+]
+
+
+class DuoDialog(StumpDialog):
+    """Los dos slimes de Orkun."""
+
+    PORTRAITS = ("orkun_slimes.png",)
+
+    @classmethod
+    def default_pages(cls):
+        return DUO_PAGES
+
+    @classmethod
+    def for_visit(cls, screen_size, visits):
+
+        if visits <= 1:
+            pages = DUO_PAGES
+        elif visits <= 3:
+            pages = [("Volviste. Seguimos siendo dos.",
+                      "Orkun no olvida. Nosotros tampoco.")[visits - 2]]
+        else:
+            pages = ["Otra vez tú."]
+
+        return cls(screen_size, pages=pages)

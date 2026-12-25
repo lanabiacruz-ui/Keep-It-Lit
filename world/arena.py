@@ -19,7 +19,8 @@ from world.miniboss import (
     TreeMiniBoss, draw_bar as draw_mini_bar
 )
 from world.boss_cinematic import BossCinematic
-from ui.boss_dialog import GolemDialog, PinaDialog, StumpDialog
+from ui.boss_dialog import GolemDialog, PinaDialog, StumpDialog, DuoDialog
+from world.slime_duo import SlimeDuo
 from world.boss_golem import (
     GolemBoss, GolemBossArt, BOSS_NAME as GOLEM_BOSS_NAME
 )
@@ -36,6 +37,7 @@ BOSS_TYPES = (PinaBoss, GolemBoss)
 
 
 MINIBOSS_WAVE = 5    # el mini jefe sale justo antes de esta oleada (zona 1)
+DUO_WAVE = 9         # los slimes de Orkun: despues de la 8, antes de la 9
 
 
 def _is_common(enemy):
@@ -141,6 +143,7 @@ REWARD_STEP = 300
 
 # Stump King vale como una "oleada 4,5": entre la 4 (420) y la 5 (560)
 MINI_REWARD = 500
+DUO_REWARD = 1250    # entre la oleada 8 (1100) y la 9 (1350)
 # Skuggas que sueltan Stump King y el jefe Piña
 BOSS_SKUGGAS = 3
 NO_ESCAPE_MULT = 2
@@ -5107,6 +5110,8 @@ class Arena:
         self.enemies = []
         self.shots = []
         self.mini_done = False
+        self.duo_done = False
+        self.mini_kind = "stump"
         self.mini_reward = False
         self.art = EnemyArt()
         self.brava_art = VariantArt(
@@ -5228,7 +5233,7 @@ class Arena:
         mult = NO_ESCAPE_MULT if self.mode == "noescape" else 1
 
         if self.mini_now():
-            return MINI_REWARD * mult
+            return self.mini_prize() * mult
 
         return base_reward(self.wave, self.cfg.rewards) * mult
 
@@ -5425,11 +5430,35 @@ class Arena:
         if self.state in (self.CLEAR, self.COLLECT):
             return self.mini_reward or getattr(self, "mini_collect", False)
 
-        return (
-            self.cfg is RIGHT_ARENA
-            and self.wave == MINIBOSS_WAVE
-            and (self._mini_fight() or not self.mini_done)
-        )
+        return self._mini_fight() or self._mini_pending() is not None
+
+    def _mini_pending(self):
+        """"stump", "duo" o None: que mini jefe toca antes de esta oleada."""
+
+        if self.cfg is RIGHT_ARENA:
+
+            if self.wave == MINIBOSS_WAVE and not self.mini_done:
+                return "stump"
+
+            if self.wave == DUO_WAVE and not self.duo_done:
+                return "duo"
+
+        return None
+
+    def _mini_key(self):
+
+        if self.state in (self.CLEAR, self.COLLECT) or self._mini_fight():
+            return self.mini_kind
+
+        return self._mini_pending()
+
+    def mini_prize(self):
+
+        return DUO_REWARD if self._mini_key() == "duo" else MINI_REWARD
+
+    def mini_title(self):
+
+        return "Segundo miniboss" if self._mini_key() == "duo" else "Primer miniboss"
 
     def _boss_label(self):
 
@@ -5521,10 +5550,15 @@ class Arena:
 
             first = self.cinematic.take_dialog()
 
-            audio.play("stump_bostezo")
-            game.tutorial = StumpDialog.for_visit(
-                (game.width, game.height), game.stump_visits
-            )
+            if isinstance(boss, SlimeDuo):
+                game.tutorial = DuoDialog.for_visit(
+                    (game.width, game.height), game.duo_visits
+                )
+            else:
+                audio.play("stump_bostezo")
+                game.tutorial = StumpDialog.for_visit(
+                    (game.width, game.height), game.stump_visits
+                )
 
     def _stump_solid(self, game):
 
@@ -5533,12 +5567,32 @@ class Arena:
             or not game.collision_map.point_is_walkable(q[0], q[1])
         )
 
+    def _start_duo(self, game):
+        """Los slimes de Orkun, con la misma entrada de jefe."""
+
+        cin = self.cinematic
+        game.duo_visits = getattr(game, "duo_visits", 0) + 1
+        first = game.duo_visits == 1
+        self.mini_kind = "duo"
+
+        boss = SlimeDuo(
+            self.cfg.room,
+            intro_time=cin.intro_time(first),
+            hold_time=cin.hold_time(first),
+        )
+        boss.place(self._stump_solid(game), game.player.rect.center)
+
+        self.enemies = [boss]
+
+        cin.start_intro(game, first, boss)
+
     def _start_stump(self, game):
         """Entrada de jefe: la camara lo apunta y sale de la tierra."""
 
         cin = self.cinematic
         game.stump_visits = getattr(game, "stump_visits", 0) + 1
         first = game.stump_visits == 1
+        self.mini_kind = "stump"
 
         boss = TreeMiniBoss(
             self.cfg.room,
@@ -6006,13 +6060,14 @@ class Arena:
 
             return
 
-        if (
-            self.cfg is RIGHT_ARENA
-            and self.wave == MINIBOSS_WAVE
-            and not self.mini_done
-        ):
-            self._start_stump(game)
+        pending = self._mini_pending()
 
+        if pending == "stump":
+            self._start_stump(game)
+            return
+
+        if pending == "duo":
+            self._start_duo(game)
             return
 
         (pinos, troncos, mosquitos, honguns, guardians,
@@ -6162,12 +6217,16 @@ class Arena:
         pos = self.last_death or self.cfg.room.center
 
         self.mini_reward = True
-        self.reward = MINI_REWARD * mult
+        game.save_progress()      # queda vencido aunque despues pierdas
+        self.reward = mult * (
+            DUO_REWARD if self.mini_kind == "duo" else MINI_REWARD)
         self.chest = RewardChest(pos[0], pos[1])
         self.state = self.CLEAR
 
         audio.play("wave_clear")
-        game.show_message("Stump King derrotado")
+        game.show_message(
+            "Gemelos de Orkun derrotados" if self.mini_kind == "duo"
+            else "Stump King derrotado")
         self._open_gate(game)
 
     def _skugga_prize(self):
@@ -6366,7 +6425,7 @@ class Arena:
 
         self.enemies = []
         self.shots = []
-        self.mini_done = False
+        # mini_done NO se reinicia: Stump King (oleada 4,5) se vence una vez
         self.mini_reward = False
         self.mini_collect = False
         self.chest = None
@@ -6854,7 +6913,10 @@ class Arena:
             self.shots = []
 
             if mini_dead:
-                self.mini_done = True
+                if self.mini_kind == "duo":
+                    self.duo_done = True
+                else:
+                    self.mini_done = True
                 self._mini_cleared(game)
             else:
                 self._wave_cleared(game)
@@ -7379,7 +7441,7 @@ class Arena:
         mini = self.mini_now()
 
         if mini:
-            label = "Primer miniboss"
+            label = self.mini_title()
         elif boss:
             label = self._boss_label()
         else:
@@ -7706,7 +7768,9 @@ class Arena:
             lines = [("¡JEFE! Prepara tus objetos y tu luz.", (255, 125, 100))]
             advice = self._rest_advice(game, True)
         elif self.mini_now():
-            lines = [("¡MINIBOSS! Stump King te espera.", (255, 125, 100))]
+            who = ("Los Gemelos de Orkun te esperan."
+                   if self._mini_key() == "duo" else "Stump King te espera.")
+            lines = [(f"¡MINIBOSS! {who}", (255, 125, 100))]
             advice = self._rest_advice(game, True)
         else:
             hard = is_hard_wave(self.wave, cfg.table, cfg.last_wave)
@@ -7771,7 +7835,7 @@ class Arena:
         )
 
         if self.mini_now():
-            reward, label = MINI_REWARD, "Miniboss"
+            reward, label = self.mini_prize(), "Miniboss"
         else:
             reward = base_reward(self.wave, self.cfg.rewards)
             label = "Boss" if self._is_boss_wave() else f"Oleada {self.wave}"

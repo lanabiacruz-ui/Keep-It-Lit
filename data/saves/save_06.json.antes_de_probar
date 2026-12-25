@@ -1,0 +1,891 @@
+{
+    "player_name": "123",
+    "mode": "normal",
+    "created_at": "2026-10-25T03:00:00-03:00",
+    "last_played": "2026-12-25T07:31:27",
+    "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
+    "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
+    "x": 1030,
+    "y": 522,
+    "coins": 75882,
+    "gems": 6,
+    "gems_green": 1,
+    "has_match": true,
+    "light": "vela",
+    "vida": 0.7139833333333319,
+    "escudo": 0.0,
+    "inventory": [
+        [
+            "aceite",
+            13
+        ],
+        [
+            "polvora",
+            15
+        ],
+        [
+            "hongo_azul",
+            15
+        ],
+        [
+            "aceite",
+            13
+        ],
+        [
+            "pocion_invisibilidad",
+            1
+        ],
+        [
+            "pocion_velocidad",
+            1
+        ]
+    ],
+    "collected": [
+        "moneda_pasillo_cabana#0",
+        "moneda_pasillo_cabana#1",
+        "madera_10#0",
+        "moneda_sala_central#1",
+        "moneda_pasillo_tienda#1",
+        "moneda_sala_central#0",
+        "madera_05#0",
+        "moneda_pasillo_der#0",
+        "moneda_pasillo_tienda#0"
+    ],
+    "item_seed": 757481128,
+    "arena_wave": 11,
+    "arena_completed": false,
+    "arena_left_wave": 11,
+    "arena_left_completed": false,
+    "broken_doors": [
+        "cabana",
+        "hub_abajo",
+        "hub_arriba",
+        "hub_derecha",
+        "hub_izquierda",
+        "puerta_final",
+        "sala_der",
+        "sup_central_abajo",
+        "sup_der_sala",
+        "sup_izq_central",
+        "sup_izq_sala"
+    ],
+    "final_door_slots": {},
+    "current_map": "mapa1",
+    "chests": {
+        "cofre_03": {
+            "usos": 3
+        }
+    },
+    "placeables": [
+        {
+            "t": "faro",
+            "x": 1017,
+            "y": 170,
+            "fuel": 0.0
+        },
+        {
+            "t": "cofre",
+            "x": 905,
+            "y": 169,
+            "slots": [
+                [
+                    "hongo_azul",
+                    15
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "madera",
+                    10
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "hongo_azul",
+                    15
+                ],
+                [
+                    "gelea",
+                    7
+                ]
+            ]
+        },
+        {
+            "t": "faro",
+            "x": 1030,
+            "y": 168,
+            "fuel": 0.0
+        },
+        {
+            "t": "tacho",
+            "x": 1030,
+            "y": 72
+        },
+        {
+            "t": "yunque",
+            "x": 1009,
+            "y": 73
+        },
+        {
+            "t": "cofre",
+            "x": 884,
+            "y": 169,
+            "slots": [
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "repelente",
+                    8
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "hongo_amarillo",
+                    1
+                ],
+                [
+                    "mapa",
+                    1
+                ],
+                [
+                    "hongo_azul",
+                    10
+                ],
+                [
+                    "ganzua",
+                    2
+                ]
+            ]
+        },
+        {
+            "t": "maquina",
+            "x": 1008,
+            "y": 97,
+            "maquina": {
+                "gel": 0,
+                "prog": 0.0,
+                "ready": 0
+            }
+        },
+        {
+            "t": "maquina",
+            "x": 1008,
+            "y": 117,
+            "maquina": {
+                "gel": 0,
+                "prog": 0.0,
+                "ready": 0
+            }
+        },
+        {
+            "t": "maquina",
+            "x": 1008,
+            "y": 135,
+            "maquina": {
+                "gel": 0,
+                "prog": 0.0,
+                "ready": 0
+            }
+        },
+        {
+            "t": "ruleta",
+            "x": 867,
+            "y": 111,
+            "ruleta": {
+                "bet": 5000,
+                "bet_gelea": 100,
+                "cur": "coins",
+                "pick": "V"
+            }
+        },
+        {
+            "t": "bolsa",
+            "x": 866,
+            "y": 171,
+            "slots": [
+                [
+                    "cera",
+                    4
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "polvora",
+                    15
+                ]
+            ]
+        },
+        {
+            "t": "fogata",
+            "x": 940,
+            "y": 425,
+            "fuel": 0.0
+        }
+    ],
+    "enemies_seen": [
+        "arana",
+        "aurantula",
+        "destello",
+        "golem",
+        "grimstump",
+        "guardian",
+        "guardian_tirador",
+        "hongun",
+        "jefe_golem",
+        "jefe_pina",
+        "mosquito",
+        "pino",
+        "slime",
+        "slime2",
+        "slime3",
+        "slime4",
+        "slime5",
+        "tijereta",
+        "trampa",
+        "tronco"
+    ],
+    "stats": {
+        "items_used": 2657,
+        "chests_opened": 95,
+        "purchases": 161,
+        "fireballs": 6337,
+        "kills": 679,
+        "slimes": 9
+    },
+    "zones_seen": [
+        "central",
+        "cofres",
+        "combate",
+        "combate_izq",
+        "inicio",
+        "tienda"
+    ],
+    "shop_inventory": [
+        [
+            "aceite",
+            15
+        ],
+        [
+            "polvora",
+            15
+        ],
+        [
+            "hongo_azul",
+            19
+        ],
+        [
+            "aceite",
+            15
+        ],
+        [
+            "pocion_invisibilidad",
+            1
+        ],
+        [
+            "pocion_velocidad",
+            1
+        ],
+        [
+            "antorcha",
+            1
+        ]
+    ],
+    "tuto_seen": [
+        0
+    ],
+    "death_drops": [
+        {
+            "k": "item",
+            "id": "madera",
+            "x": 950,
+            "y": 571,
+            "map": "mapa1",
+            "ttl": 97.7
+        },
+        {
+            "k": "item",
+            "id": "madera",
+            "x": 922,
+            "y": 156,
+            "map": "mapa1",
+            "ttl": 105.8
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 982,
+            "y": 154,
+            "map": "mapa1",
+            "ttl": 193.6
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 995,
+            "y": 158,
+            "map": "mapa1",
+            "ttl": 193.8
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 931,
+            "y": 156,
+            "map": "mapa1",
+            "ttl": 193.9
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 1018,
+            "y": 147,
+            "map": "mapa1",
+            "ttl": 194.1
+        },
+        {
+            "k": "light",
+            "id": "antorcha",
+            "life": 1.0,
+            "x": 953,
+            "y": 164,
+            "map": "mapa1",
+            "ttl": 41.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 325,
+            "y": 1293,
+            "map": "mapa2",
+            "ttl": 12.4
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 374,
+            "y": 1318,
+            "map": "mapa2",
+            "ttl": 12.4
+        },
+        {
+            "k": "item",
+            "id": "gelea_elastica",
+            "x": 365,
+            "y": 1260,
+            "map": "mapa2",
+            "ttl": 12.5
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 373,
+            "y": 1296,
+            "map": "mapa2",
+            "ttl": 12.4
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 452,
+            "y": 1191,
+            "map": "mapa2",
+            "ttl": 106.0
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 405,
+            "y": 1211,
+            "map": "mapa2",
+            "ttl": 106.1
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 456,
+            "y": 1201,
+            "map": "mapa2",
+            "ttl": 106.2
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 480,
+            "y": 1360,
+            "map": "mapa2",
+            "ttl": 113.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 467,
+            "y": 1358,
+            "map": "mapa2",
+            "ttl": 113.9
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 468,
+            "y": 1365,
+            "map": "mapa2",
+            "ttl": 113.9
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 454,
+            "y": 1366,
+            "map": "mapa2",
+            "ttl": 114.0
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 481,
+            "y": 1318,
+            "map": "mapa2",
+            "ttl": 113.9
+        },
+        {
+            "k": "item",
+            "id": "cristal_rojo",
+            "x": 462,
+            "y": 1317,
+            "map": "mapa2",
+            "ttl": 113.9
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 557,
+            "y": 1341,
+            "map": "mapa2",
+            "ttl": 154.7
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 546,
+            "y": 1375,
+            "map": "mapa2",
+            "ttl": 154.8
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 372,
+            "y": 1305,
+            "map": "mapa2",
+            "ttl": 159.5
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 348,
+            "y": 1318,
+            "map": "mapa2",
+            "ttl": 159.6
+        },
+        {
+            "k": "item",
+            "id": "moneda_10",
+            "x": 348,
+            "y": 1319,
+            "map": "mapa2",
+            "ttl": 159.7
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 456,
+            "y": 1243,
+            "map": "mapa2",
+            "ttl": 161.5
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 466,
+            "y": 1309,
+            "map": "mapa2",
+            "ttl": 161.6
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 631,
+            "y": 1270,
+            "map": "mapa2",
+            "ttl": 166.2
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 592,
+            "y": 1265,
+            "map": "mapa2",
+            "ttl": 166.3
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 617,
+            "y": 1252,
+            "map": "mapa2",
+            "ttl": 166.3
+        },
+        {
+            "k": "item",
+            "id": "moneda_5",
+            "x": 627,
+            "y": 1289,
+            "map": "mapa2",
+            "ttl": 166.3
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 636,
+            "y": 1284,
+            "map": "mapa2",
+            "ttl": 166.4
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 751,
+            "y": 1314,
+            "map": "mapa2",
+            "ttl": 181.5
+        },
+        {
+            "k": "item",
+            "id": "gelea",
+            "x": 778,
+            "y": 1297,
+            "map": "mapa2",
+            "ttl": 181.6
+        },
+        {
+            "k": "item",
+            "id": "moneda_5",
+            "x": 774,
+            "y": 1261,
+            "map": "mapa2",
+            "ttl": 181.6
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 752,
+            "y": 1281,
+            "map": "mapa2",
+            "ttl": 181.7
+        },
+        {
+            "k": "item",
+            "id": "moneda",
+            "x": 758,
+            "y": 1308,
+            "map": "mapa2",
+            "ttl": 181.7
+        }
+    ],
+    "ganzua_uses": 2,
+    "boss_intro_seen": true,
+    "enemies_claimed": [
+        "arana",
+        "aurantula",
+        "destello",
+        "golem",
+        "guardian",
+        "guardian_tirador",
+        "hongun",
+        "jefe_golem",
+        "jefe_pina",
+        "mosquito",
+        "pino",
+        "slime",
+        "slime2",
+        "slime3",
+        "slime4",
+        "slime5",
+        "tijereta",
+        "trampa",
+        "tronco"
+    ],
+    "boss2_intro_seen": true,
+    "effects": {
+        "aceite": {
+            "timer": 4.084,
+            "total": 6.0,
+            "mult": 1.3
+        },
+        "furia": {
+            "left": 14.192,
+            "timer": -0.045
+        }
+    },
+    "yunque": {
+        "niveles": {
+            "resistencia": 3,
+            "brasas": 3,
+            "repelente": 3,
+            "llama_amplia": 3,
+            "llama_larga": 3,
+            "manos": 3
+        },
+        "activas": [
+            "resistencia",
+            "llama_larga",
+            "repelente"
+        ]
+    },
+    "gel_coins": 9102,
+    "shop_unlocked": [
+        "antorcha",
+        "bolsa",
+        "cofre",
+        "esfera",
+        "faro",
+        "fogata",
+        "ganzua",
+        "hongo_azul",
+        "iman",
+        "mapa",
+        "maquina",
+        "martillo",
+        "pocion_ascua",
+        "pocion_invisibilidad",
+        "pocion_ira",
+        "pocion_velocidad",
+        "polvora",
+        "repelente",
+        "resina",
+        "tacho",
+        "yunque"
+    ],
+    "finished": true,
+    "shop_intro_seen": true,
+    "shop_red_seen": true,
+    "shop_said": [
+        "elegante",
+        "gemas",
+        "rico",
+        "visitas"
+    ],
+    "shop_visits": 75,
+    "hero_name": "",
+    "door_damage": {},
+    "first_match": false,
+    "map2_finale": false,
+    "map2_rescue": false,
+    "map2_fight_cp": null,
+    "quests": {
+        "index": 3,
+        "active": true,
+        "base": 369,
+        "met": true,
+        "lore": true,
+        "suspect": false
+    },
+    "quests_ostragar": {
+        "index": 1,
+        "active": false,
+        "base": 0,
+        "met": true,
+        "lore": true,
+        "suspect": true,
+        "use_base": {},
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "sombra": null,
+    "sombras": 4,
+    "mochila": null,
+    "sombras_mundo": [
+        {
+            "map": "mapa1",
+            "x": 1613,
+            "y": 429,
+            "slots": [
+                [
+                    "aceite",
+                    9
+                ],
+                [
+                    "polvora",
+                    12
+                ],
+                [
+                    "hongo_azul",
+                    5
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 5
+        },
+        {
+            "map": "mapa1",
+            "x": 1251,
+            "y": 489,
+            "slots": [
+                null,
+                [
+                    "hongo_azul",
+                    9
+                ],
+                [
+                    "polvora",
+                    12
+                ],
+                [
+                    "aceite",
+                    11
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 2
+        },
+        {
+            "map": "mapa1",
+            "x": 969,
+            "y": 415,
+            "slots": [
+                [
+                    "aceite",
+                    10
+                ],
+                [
+                    "polvora",
+                    5
+                ],
+                [
+                    "hongo_azul",
+                    10
+                ],
+                [
+                    "aceite",
+                    12
+                ],
+                null,
+                null
+            ],
+            "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1576,
+            "y": 572,
+            "slots": [
+                [
+                    "polvora",
+                    13
+                ],
+                [
+                    "aceite",
+                    2
+                ],
+                [
+                    "hongo_azul",
+                    9
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 0
+        }
+    ],
+    "quests_v2": {
+        "index": 11,
+        "active": false,
+        "base": 0,
+        "met": true,
+        "lore": true,
+        "suspect": false,
+        "use_base": {},
+        "letter_done": false,
+        "event_done": false,
+        "spot": null
+    },
+    "use_counts": {
+        "gelea": 15,
+        "madera": 5,
+        "hongo_amarillo": 1,
+        "aceite": 205,
+        "hongo_azul": 161,
+        "cera": 3,
+        "polvora": 56,
+        "pocion_velocidad": 6,
+        "pocion_invisibilidad": 6
+    },
+    "caja_mago": {
+        "caja": "abierta",
+        "papel": "recogido"
+    },
+    "reloj_cera": {
+        "estado": "reparado",
+        "activo": true,
+        "paginas_sueltas": true
+    },
+    "stump_visits": 0,
+    "stump_done": true,
+    "duo_done": true,
+    "duo_visits": 0
+}

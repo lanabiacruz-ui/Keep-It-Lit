@@ -405,6 +405,7 @@ KILLER_NAMES = {
     "Aurantula": "Aurantula",
     "PinaBoss": "Piña Colosal",
     "TreeMiniBoss": "Stump King",
+    "SlimeDuo": "Gemelos de Orkun",
     "GolemBoss": "Golem Colosal",
     "PinaBrava": "Piña Brava",
     "MiniPina": "Piña",
@@ -525,6 +526,17 @@ class NewGame:
             arena.wave = max(
                 1, int(self.save_data.get(arena.cfg.save_wave, 1))
             )
+
+        # Stump King ya vencido (o partida que ya paso de la oleada 5)
+        self.arena.mini_done = bool(
+            self.save_data.get("stump_done", False)
+            or self.arena.wave > 5
+            or self.save_data.get("arena_completed", False))
+
+        self.arena.duo_done = bool(
+            self.save_data.get("duo_done", False)
+            or self.arena.wave > 9
+            or self.save_data.get("arena_completed", False))
 
         self.minigame = None
         self.minigame_chest = None
@@ -881,6 +893,7 @@ class NewGame:
 
         self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
         self.stump_visits = int(self.save_data.get("stump_visits", 0))
+        self.duo_visits = int(self.save_data.get("duo_visits", 0))
 
         # mochila: UN casillero extra que solo se ve y se usa dentro de la
         # pantalla de inventario (ui/inventory_panel.py). [item_id, cantidad]
@@ -6463,6 +6476,9 @@ class NewGame:
             "item_seed": self.item_seed,
 
             "arena_wave": self.arena.wave,
+            "stump_done": self.arena.mini_done,
+            "duo_done": self.arena.duo_done,
+            "duo_visits": self.duo_visits,
             "arena_completed": self.arena.completed,
             "arena_left_wave": self.arena_left.wave,
             "arena_left_completed": self.arena_left.completed,
