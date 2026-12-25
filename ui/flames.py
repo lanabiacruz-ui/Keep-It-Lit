@@ -31,7 +31,7 @@ FLAME_INVULN = 1.0              # segundos de invulnerabilidad tras un golpe
 
 # clases cuyos golpes quitan fueguitos (los dos jefes y el minijefe)
 FLAME_TYPES = BOSS_TYPES + (TreeMiniBoss, SlimeDuo)
-FLAME_SOURCES = tuple(c.__name__ for c in FLAME_TYPES)
+FLAME_SOURCES = tuple(c.__name__ for c in FLAME_TYPES) + ("Ysmar",)
 
 SIZE = (14, 19)                 # tamano de cada fueguito en pantalla
 STEP = 16                       # separacion entre fueguitos
@@ -84,7 +84,12 @@ def lose(game):
 
 
 def fight_active(game):
-    """Hay un jefe vivo en alguna arena."""
+    """Hay un jefe vivo en alguna arena (o Ysmar peleando)."""
+
+    ysmar = getattr(game, "ysmar", None)
+
+    if ysmar is not None and ysmar.fighting:
+        return True
 
     for arena in game.arenas:
 

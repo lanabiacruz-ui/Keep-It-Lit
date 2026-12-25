@@ -684,6 +684,35 @@ QUESTS = [
             "todavía: déjame verlas con calma.",
         ],
     },
+    {
+        "id": "ysmar",
+        "titulo": "El Céreo verde",
+        "tipo": "evento",
+        "evento": "ysmar",
+        "cantidad": 1,
+        "requiere": {"mision": "reloj_cera"},
+        "al_aceptar": "start_ysmar",
+        "monedas": 1500,
+        "sombras": 3,
+        "oferta": [
+            "Ysmar era un Céreo que entró a las cuevas a buscar su Mecha. "
+            "Tardó tanto que todos lo dieron por derretido.",
+
+            "Cuando volvió ya no era el mismo: estaba verde, frío, no "
+            "reconocía a nadie y solo respondía a Umbralgar.",
+
+            "Ha vuelto a la sala del reloj. No podrás alcanzarlo: "
+            "devuélvele lo que te lance. Lleva una luz encendida.",
+        ],
+        "recordatorio": [
+            "Ysmar espera junto al reloj, en la sala central. No vayas sin "
+            "luz.",
+        ],
+        "gracias": [
+            "Así que ya descansa. Era de los nuestros. Toma tus monedas y "
+            "tres Skuggas.",
+        ],
+    },
 
 ]
 

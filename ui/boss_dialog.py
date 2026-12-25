@@ -641,3 +641,20 @@ class DuoDialog(BossDialog):
                 screen, self.THEME["spark"],
                 (int(s["x"]) + dx, int(s["y"] + 120 * k * k)),
                 max(1, int(s["size"] * (1 - k))))
+
+
+YSMAR_PAGES = [
+    "Entré a buscar mi Mecha.",
+    "Encontré otra cosa. Umbralgar me dio esta luz.",
+    "Quédate dentro. Nadie vuelve a salir de la oscuridad.",
+]
+
+
+class YsmarDialog(StumpDialog):
+    """El Cereo verde, antes de la pelea."""
+
+    PORTRAITS = ("ysmar_retrato.png",)
+
+    @classmethod
+    def default_pages(cls):
+        return YSMAR_PAGES

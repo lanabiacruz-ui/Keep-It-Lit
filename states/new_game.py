@@ -67,6 +67,8 @@ from world.elastic import (
 )
 from world.spider import SpiderManager
 from world.tijeretas import TijeretaManager, RAZORWIG_NAME
+from world.ysmar import Ysmar, CENTER as YSMAR_CENTER, TRIGGER_R as YSMAR_TRIGGER
+from ui.boss_dialog import YsmarDialog
 from world.reloj_cera import RelojCera
 from ui.debug_quest_menu import DebugQuestMenu
 from world.shop import (
@@ -1216,6 +1218,11 @@ class NewGame:
         # (world/tijeretas.py). `caja_mago_pelea` la lee Tumbaldo.
         self.caja_mago_pelea = False
         self.tijeretas = TijeretaManager(self.save_data.get("caja_mago"))
+
+        # mision "El Cereo verde" (world/ysmar.py)
+        self.ysmar = Ysmar()
+        self.ysmar_met = False
+        self._ysmar_prev = None
 
         # mision 11 "El reloj de cera": reloj + 4 velas en la sala central
         # (world/reloj_cera.py). Aparece al cobrar la mision 10 y se puede
@@ -4112,6 +4119,10 @@ class NewGame:
 
         want = self.base_zoom
 
+        # contra Ysmar la camara se aleja para ver todo el circulo
+        if self.ysmar.fighting:
+            want = 3
+
         if in_map2 and self.map2_scene is None:
             want = map2_intro.MAP2_ZOOM
 
@@ -4195,6 +4206,9 @@ class NewGame:
         self.screen.blit(surf, (0, 0))
 
     def _cinematic_focus(self):
+
+        if self.ysmar.fighting:
+            return (*YSMAR_CENTER, 1.0, 0.5)
 
         # escena del mapa 2: la camara mira entre el jugador y el monstruo
         scene = getattr(self, "map2_scene", None)
@@ -4534,6 +4548,65 @@ class NewGame:
         la caja aparece cerrada en el nicho."""
 
         self.tijeretas.start(self)
+
+    def start_ysmar(self):
+        """Al aceptar la mision: Ysmar espera junto al reloj."""
+
+        self.show_message("Ysmar espera en la sala del reloj")
+
+    def _update_ysmar(self, dt):
+        """Empieza, mueve y termina la pelea contra el Cereo verde."""
+
+        boss = self.ysmar
+        book = getattr(self, "quests", None)
+        quest = book.current() if book is not None else None
+
+        wanted = (
+            quest is not None and book.active and not book.event_done
+            and quest.get("id") == "ysmar" and self._m1_here()
+        )
+
+        center = pygame.Vector2(self.player.rect.center)
+        last, self._ysmar_prev = self._ysmar_prev, pygame.Vector2(center)
+
+        if not wanted:
+            if boss.state != "idle":
+                boss.reset()
+            return
+
+        if not boss.fighting:
+
+            if (boss.state == "idle" and self.has_match
+                    and center.distance_to(YSMAR_CENTER) <= YSMAR_TRIGGER):
+
+                boss.start()
+
+                if not self.ysmar_met:
+                    self.ysmar_met = True
+                    self.tutorial = YsmarDialog((self.width, self.height))
+
+            return
+
+        boss.keep_inside(self.player)
+        center = pygame.Vector2(self.player.rect.center)
+
+        velocity = pygame.Vector2()
+
+        if last is not None and dt > 0:
+            velocity = (center - last) / dt
+
+            # un teletransporte no es correr
+            if velocity.length() > 130:
+                velocity.scale_to_length(130)
+
+        hit = boss.update(dt, center, self.player.rect, velocity)
+
+        if hit is not None and self.player.hurt(hit):
+            self.take_damage(0.10, source=boss)
+
+        if boss.dead:
+            book.complete_event(self, "ysmar")
+            self.show_message("Ysmar descansa. Vuelve con Tumbaldo")
 
     def start_reloj_cera(self):
         """Al aceptar la mision 11 (gancho `al_aceptar`): el reloj de cera
@@ -4964,6 +5037,7 @@ class NewGame:
         targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
+        targets += self.ysmar.targets()
 
         targets.extend(self._shadows_here())
 
@@ -5026,6 +5100,7 @@ class NewGame:
         targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
         targets += self.slimes.targets()
         targets += self.spiders.targets()
+        targets += self.ysmar.targets()
         targets.extend(self._shadows_here())
 
         self.melee.cancel()
@@ -5686,6 +5761,7 @@ class NewGame:
         targets += self.slimes.targets()
         targets += self.spiders.targets()
         targets += self.tijeretas.targets()
+        targets += self.ysmar.targets()
 
         walkable = self.collision_map.point_is_walkable
 
@@ -6969,6 +7045,7 @@ class NewGame:
 
         # mision 10: las Razorwigs desaparecen y la caja vuelve a cerrada
         self.tijeretas.reset_fight(self)
+        self.ysmar.reset()
 
         # el puzzle del reloj se cancela (arranca de nuevo la ronda 1)
         self.reloj.cancel()
@@ -9182,6 +9259,7 @@ class NewGame:
             self.flames_lost = 0
 
         self.tijeretas.update(dt, self)
+        self._update_ysmar(dt)
 
         self._sync_reloj()
         self.reloj.update(
@@ -10204,6 +10282,9 @@ class NewGame:
         for arena in self.arenas:
             arena.draw_fx(self.screen, self.camera)
 
+        if self._m1_here():
+            self.ysmar.draw(self.screen, self.camera)
+
         now = pygame.time.get_ticks() / 1000.0
 
         for item in self.world_items:
@@ -10361,6 +10442,7 @@ class NewGame:
         )
 
         # fueguitos arriba de la vida
+        self.ysmar.draw_bar(self.screen)
         flames.draw(self.screen, self.hud.vida_pos, self)
 
         self._draw_gems()
