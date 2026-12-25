@@ -880,6 +880,7 @@ class NewGame:
         self.gems_green = int(self.save_data.get("gems_green", 0))
 
         self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
+        self.stump_visits = int(self.save_data.get("stump_visits", 0))
 
         # mochila: UN casillero extra que solo se ve y se usa dentro de la
         # pantalla de inventario (ui/inventory_panel.py). [item_id, cantidad]
@@ -2455,7 +2456,7 @@ class NewGame:
             audio.play("gem")
 
             self.show_message(
-                f"+1 Skugga (tienes {self.sombras})", (170, 210, 255)
+                f"+{int(getattr(item, 'value', 1))} Skugga (tienes {self.sombras})", (170, 210, 255)
             )
 
         else:
@@ -6501,6 +6502,7 @@ class NewGame:
             "death_drops": self._collect_drops_for_save(),
             "sombras_mundo": [sh.save() for sh in self.shadows],
             "sombras": int(self.sombras),
+            "stump_visits": self.stump_visits,
             "mochila": list(self.backpack) if self.backpack else None,
         }
 
@@ -9147,6 +9149,10 @@ class NewGame:
 
             if arena.completed:
                 text = "Completada"
+            elif arena.mini_now():
+                text = "Miniboss"
+            elif cfg.boss and arena.wave >= cfg.last_wave:
+                text = "Boss"
             elif cfg.show_total:
                 text = f"Oleada {min(arena.wave, cfg.last_wave)}/{cfg.last_wave}"
             else:

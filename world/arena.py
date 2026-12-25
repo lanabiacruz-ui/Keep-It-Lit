@@ -60,13 +60,13 @@ TRIGGER = pygame.Rect(1262, 400, 400, 260)
 
 EXIT_POS = (1190, 520)
 
-GATE = pygame.Rect(1224, 498, 14, 44)
+GATE = pygame.Rect(1215, 498, 24, 44)
 
 
 ROOM_LEFT = pygame.Rect(148, 336, 500, 408)
 TRIGGER_LEFT = pygame.Rect(166, 348, 464, 384)
 EXIT_POS_LEFT = (700, 518)
-GATE_LEFT = pygame.Rect(660, 495, 14, 46)
+GATE_LEFT = pygame.Rect(655, 495, 24, 46)
 
 
 LEFT_WAVE_COMPOSITION = {
@@ -138,6 +138,11 @@ WAVE_REWARDS = {
     11: 3000,
 }
 REWARD_STEP = 300
+
+# Stump King vale como una "oleada 4,5": entre la 4 (420) y la 5 (560)
+MINI_REWARD = 500
+# Skuggas que sueltan Stump King y el jefe Piña
+BOSS_SKUGGAS = 3
 NO_ESCAPE_MULT = 2
 
 ENEMY_HP_BASE = 2
@@ -5102,6 +5107,7 @@ class Arena:
         self.enemies = []
         self.shots = []
         self.mini_done = False
+        self.mini_reward = False
         self.art = EnemyArt()
         self.brava_art = VariantArt(
             "pina_brava", BRAVA_DRAW_SIZE, (255, 120, 105, 255)
@@ -5221,6 +5227,9 @@ class Arena:
 
         mult = NO_ESCAPE_MULT if self.mode == "noescape" else 1
 
+        if self.mini_now():
+            return MINI_REWARD * mult
+
         return base_reward(self.wave, self.cfg.rewards) * mult
 
     def targets(self):
@@ -5309,6 +5318,7 @@ class Arena:
     def _open_menu(self, game):
 
         self.state = self.MENU
+        self.mini_collect = False
         self.armed = False
         self.banner_t = 0.0
 
@@ -5409,9 +5419,21 @@ class Arena:
 
         return any(isinstance(e, TreeMiniBoss) for e in self.enemies)
 
+    def mini_now(self):
+        """True antes, durante y al cobrar la pelea contra Stump King."""
+
+        if self.state in (self.CLEAR, self.COLLECT):
+            return self.mini_reward or getattr(self, "mini_collect", False)
+
+        return (
+            self.cfg is RIGHT_ARENA
+            and self.wave == MINIBOSS_WAVE
+            and (self._mini_fight() or not self.mini_done)
+        )
+
     def _boss_label(self):
 
-        return "Segundo jefe" if self.cfg.boss_kind == "golem" else "Primer jefe"
+        return "Segundo boss" if self.cfg.boss_kind == "golem" else "Primer boss"
 
     def _is_boss_wave(self):
 
@@ -5501,7 +5523,7 @@ class Arena:
 
             audio.play("stump_bostezo")
             game.tutorial = StumpDialog.for_visit(
-                (game.width, game.height), bool(first)
+                (game.width, game.height), game.stump_visits
             )
 
     def _stump_solid(self, game):
@@ -5515,8 +5537,8 @@ class Arena:
         """Entrada de jefe: la camara lo apunta y sale de la tierra."""
 
         cin = self.cinematic
-        first = not getattr(game, "stump_met", False)
-        game.stump_met = True
+        game.stump_visits = getattr(game, "stump_visits", 0) + 1
+        first = game.stump_visits == 1
 
         boss = TreeMiniBoss(
             self.cfg.room,
@@ -6132,6 +6154,32 @@ class Arena:
 
         self._open_gate(game)
 
+    def _mini_cleared(self, game):
+        """Stump King vencido: cofre propio y despues el menu, como
+        entre oleadas. No cuenta como oleada."""
+
+        mult = NO_ESCAPE_MULT if self.mode == "noescape" else 1
+        pos = self.last_death or self.cfg.room.center
+
+        self.mini_reward = True
+        self.reward = MINI_REWARD * mult
+        self.chest = RewardChest(pos[0], pos[1])
+        self.state = self.CLEAR
+
+        audio.play("wave_clear")
+        game.show_message("Stump King derrotado")
+        self._open_gate(game)
+
+    def _skugga_prize(self):
+
+        if self.mini_reward:
+            return BOSS_SKUGGAS
+
+        if self._is_boss_wave() and self.cfg.boss_kind != "golem":
+            return BOSS_SKUGGAS
+
+        return 0
+
     def _explode(self, game):
 
         cx, cy = self.chest.x, self.chest.y
@@ -6179,6 +6227,19 @@ class Arena:
 
         game.world_items.extend(self.reward_coins)
 
+        for n in range(self._skugga_prize()):
+
+            shadow = WorldItem("sombra", cx, cy)
+            shadow.value = 1
+
+            shadow.start_fly(
+                (cx, cy), self._coin_target(game, cx, cy),
+                delay=0.3 + n * 0.15, height=30, duration=0.6
+            )
+
+            self.reward_coins.append(shadow)
+            game.world_items.append(shadow)
+
         self.state = self.COLLECT
         self.collect_t = 0.0
         self.banner_t = BANNER_TIME
@@ -6222,7 +6283,11 @@ class Arena:
             self.completed = True
             self.banner_t = BANNER_TIME_FINAL
 
-        self.wave += 1
+        if self.mini_reward:
+            self.mini_reward = False     # no avanza de oleada
+            self.mini_collect = True
+        else:
+            self.wave += 1
 
     def _coin_target(self, game, cx, cy):
 
@@ -6253,6 +6318,8 @@ class Arena:
                 self._add_gem(
                     game, getattr(coin, "value", 1), coin.item_id
                 )
+            elif coin.item_id == "sombra":
+                game.sombras += getattr(coin, "value", 1)
             elif coin.item_id == "llave_oro":
                 game.add_gold_key(getattr(coin, "value", 1))
             else:
@@ -6300,6 +6367,8 @@ class Arena:
         self.enemies = []
         self.shots = []
         self.mini_done = False
+        self.mini_reward = False
+        self.mini_collect = False
         self.chest = None
         self.reward = 0
         self.mode = None
@@ -6449,6 +6518,7 @@ class Arena:
             elif self.state == self.CLEAR:
 
                 game.add_coins(self.reward)
+                game.sombras += self._skugga_prize()
 
                 game.show_message(f"+{self.reward} monedas")
 
@@ -6785,8 +6855,7 @@ class Arena:
 
             if mini_dead:
                 self.mini_done = True
-                self._spawn_wave(game)
-                game.show_message(f"Oleada {self.wave}")
+                self._mini_cleared(game)
             else:
                 self._wave_cleared(game)
 
@@ -7307,12 +7376,16 @@ class Arena:
 
         boss = self.cfg.boss and number == self.cfg.last_wave
 
-        if boss:
+        mini = self.mini_now()
+
+        if mini:
+            label = "Primer miniboss"
+        elif boss:
             label = self._boss_label()
         else:
             label = f"Oleada {number}"
 
-        if self.cfg.show_total and not boss:
+        if self.cfg.show_total and not boss and not mini:
             label += f"/{self.cfg.last_wave}"
 
         draw_text(
@@ -7324,7 +7397,8 @@ class Arena:
 
         if self.state == self.WAVE:
 
-            if is_hard_wave(self.wave, self.cfg.table, self.cfg.last_wave):
+            if not mini and is_hard_wave(
+                    self.wave, self.cfg.table, self.cfg.last_wave):
 
                 draw_text(
                     screen, "¡OLEADA DIFÍCIL!", 24, (255, 110, 90),
@@ -7631,6 +7705,9 @@ class Arena:
         if self._is_boss_wave():
             lines = [("¡JEFE! Prepara tus objetos y tu luz.", (255, 125, 100))]
             advice = self._rest_advice(game, True)
+        elif self.mini_now():
+            lines = [("¡MINIBOSS! Stump King te espera.", (255, 125, 100))]
+            advice = self._rest_advice(game, True)
         else:
             hard = is_hard_wave(self.wave, cfg.table, cfg.last_wave)
 
@@ -7693,11 +7770,15 @@ class Arena:
             center=(self.panel_rect.centerx, self.panel_rect.top + 26)
         )
 
-        reward = base_reward(self.wave, self.cfg.rewards)
+        if self.mini_now():
+            reward, label = MINI_REWARD, "Miniboss"
+        else:
+            reward = base_reward(self.wave, self.cfg.rewards)
+            label = "Boss" if self._is_boss_wave() else f"Oleada {self.wave}"
 
         draw_text(
             screen,
-            f"{self._boss_label() if self._is_boss_wave() else 'Oleada ' + str(self.wave)}   Premio: {reward}   "
+            f"{label}   Premio: {reward}   "
             f"(sin escape: {reward * NO_ESCAPE_MULT})",
             22, (255, 225, 120),
             center=(self.panel_rect.centerx, self.panel_rect.top + 54)

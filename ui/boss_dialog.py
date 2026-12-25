@@ -398,16 +398,16 @@ class PinaDialog(BossDialog):
 # ------------------------------------------------- Stump King (mini jefe)
 
 STUMP_PAGES = [
-    "Uuaaah... ¿Quién pisa mis raíces?",
-    "Soy el STUMP KING. Rey de los troncos. Y de las siestas.",
-    "Mis manos giran tan rápido que nadie pasa. ¡Ni yo!",
-    "Eso sí: no me devuelvas mis bolas contra las manos. Me frena.",
+    "¿Quién pisa mis raíces?",
+    "Soy el Stump King. Todo tronco caído de este bosque todavía me obedece.",
+    "Nadie ha cruzado mis manos. Tu llama no será la primera.",
+    "Puedes correr. Puedes golpear. Solo lo que es mío puede herir mi guardia.",
 ]
 
 STUMP_TAUNTS = [
-    "¿Otra vez tú? Estaba soñando tan bonito...",
-    "Shhh... aquí hay un rey durmiendo.",
-    "Uuaah... acércate. Mis manos quieren saludarte.",
+    "Has vuelto. La última vez no aprendiste nada.",
+    "Mis raíces recuerdan tus pasos.",
+    "Acércate, pequeña llama. Voy a apagarte.",
 ]
 
 # Corteza oscura con ambar
@@ -452,8 +452,14 @@ class StumpDialog(BossDialog):
         return STUMP_PAGES
 
     @classmethod
-    def for_visit(cls, screen_size, first):
+    def for_visit(cls, screen_size, visits):
+        """1ra vez: todo. 2da y 3ra: una frase. Despues: apenas dos palabras."""
 
-        pages = STUMP_PAGES if first else [random.choice(STUMP_TAUNTS)]
+        if visits <= 1:
+            pages = STUMP_PAGES
+        elif visits <= 3:
+            pages = [STUMP_TAUNTS[visits - 2]]
+        else:
+            pages = ["Otra vez tú."]
 
         return cls(screen_size, pages=pages)

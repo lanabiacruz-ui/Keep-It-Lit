@@ -2,10 +2,10 @@
     "player_name": "Tester",
     "mode": "normal",
     "created_at": "2026-11-21T05:00:00",
-    "last_played": "2026-12-24T20:39:03",
-    "x": 949,
-    "y": 144,
-    "coins": 99629,
+    "last_played": "2026-12-24T21:34:53",
+    "x": 1180,
+    "y": 520,
+    "coins": 98796,
     "gel_coins": 10000,
     "ganzua_uses": 0,
     "boss_intro_seen": false,
@@ -16,19 +16,31 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 18,
+    "shop_visits": 23,
     "gems": 0,
     "gems_green": 0,
     "has_match": true,
-    "light": "fosforo",
-    "vida": 1.0,
+    "light": "vela",
+    "vida": 0.6606999999999978,
     "escudo": 0.0,
     "finished": true,
     "inventory": [
-        null,
-        null,
-        null,
-        null,
+        [
+            "aceite",
+            15
+        ],
+        [
+            "aceite",
+            15
+        ],
+        [
+            "aceite",
+            3
+        ],
+        [
+            "aceite",
+            15
+        ],
         null,
         null
     ],
@@ -52,18 +64,18 @@
         null,
         null,
         [
-            "antorcha",
+            "vela",
             1
         ]
     ],
     "collected": [
-        "madera_05#0",
-        "madera_04#0",
-        "moneda_pasillo_cabana#1",
-        "moneda_pasillo_tienda#0",
+        "moneda_sala_central#0",
+        "moneda_pasillo_der#0",
         "moneda_pasillo_cabana#0",
         "madera_10#0",
-        "moneda_pasillo_tienda#1"
+        "moneda_pasillo_cabana#1",
+        "moneda_pasillo_tienda#1",
+        "moneda_pasillo_tienda#0"
     ],
     "item_seed": 950147820,
     "arena_wave": 5,
@@ -117,13 +129,15 @@
         "slime3",
         "tronco"
     ],
-    "enemies_claimed": [],
+    "enemies_claimed": [
+        "grimstump"
+    ],
     "stats": {
-        "items_used": 144,
+        "items_used": 198,
         "chests_opened": 3,
-        "purchases": 9,
+        "purchases": 14,
         "fireballs": 3,
-        "kills": 18,
+        "kills": 26,
         "slimes": 0
     },
     "zones_seen": [
@@ -345,251 +359,19 @@
     "death_drops": [
         {
             "k": "item",
-            "id": "aceite",
-            "x": 908,
-            "y": 172,
-            "map": "mapa1",
-            "ttl": 53.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 904,
-            "y": 164,
-            "map": "mapa1",
-            "ttl": 54.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 918,
-            "y": 162,
-            "map": "mapa1",
-            "ttl": 54.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 893,
-            "y": 167,
-            "map": "mapa1",
-            "ttl": 54.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 885,
-            "y": 151,
-            "map": "mapa1",
-            "ttl": 54.5
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 980,
-            "y": 147,
-            "map": "mapa1",
-            "ttl": 54.7
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 934,
-            "y": 166,
-            "map": "mapa1",
-            "ttl": 55.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 968,
-            "y": 155,
-            "map": "mapa1",
-            "ttl": 55.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 898,
-            "y": 175,
-            "map": "mapa1",
-            "ttl": 55.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 976,
-            "y": 146,
-            "map": "mapa1",
-            "ttl": 55.4
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 984,
-            "y": 153,
-            "map": "mapa1",
-            "ttl": 55.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 907,
-            "y": 170,
-            "map": "mapa1",
-            "ttl": 55.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 969,
-            "y": 151,
-            "map": "mapa1",
-            "ttl": 55.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 970,
-            "y": 176,
-            "map": "mapa1",
-            "ttl": 55.9
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 882,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 56.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 935,
-            "y": 166,
-            "map": "mapa1",
-            "ttl": 56.2
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1002,
-            "y": 149,
-            "map": "mapa1",
-            "ttl": 56.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 981,
-            "y": 148,
-            "map": "mapa1",
-            "ttl": 56.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 928,
-            "y": 169,
-            "map": "mapa1",
-            "ttl": 56.9
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1008,
-            "y": 162,
-            "map": "mapa1",
-            "ttl": 57.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 916,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 67.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 917,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 67.8
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 918,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 68.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 917,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 68.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 912,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 72.1
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 916,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 72.3
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 916,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 72.5
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 912,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 72.6
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 917,
-            "y": 174,
-            "map": "mapa1",
-            "ttl": 75.0
-        },
-        {
-            "k": "item",
-            "id": "aceite",
-            "x": 1022,
-            "y": 170,
-            "map": "mapa1",
-            "ttl": 79.3
-        },
-        {
-            "k": "item",
             "id": "madera",
-            "x": 1029,
-            "y": 173,
+            "x": 942,
+            "y": 612,
             "map": "mapa1",
-            "ttl": 85.8
+            "ttl": 77.5
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1375,
+            "y": 601,
+            "map": "mapa1",
+            "ttl": 273.3
         },
         {
             "k": "item",
@@ -1090,9 +872,9 @@
         "paginas_sueltas": false
     },
     "use_counts": {
-        "aceite": 33,
+        "aceite": 84,
         "cera": 2,
-        "madera": 3
+        "madera": 6
     },
     "quests_ostragar": {
         "index": 0,
@@ -1109,24 +891,99 @@
     "sombras_mundo": [
         {
             "map": "mapa1",
-            "x": 1295,
-            "y": 478,
+            "x": 1656,
+            "y": 482,
             "slots": [
                 [
                     "aceite",
-                    11
+                    15
                 ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "aceite",
+                    8
+                ],
+                [
+                    "aceite",
+                    13
+                ],
+                null,
+                null
+            ],
+            "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1318,
+            "y": 505,
+            "slots": [
                 [
                     "aceite",
                     6
                 ],
                 [
                     "aceite",
-                    6
+                    15
                 ],
                 [
                     "aceite",
-                    10
+                    15
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                null,
+                null
+            ],
+            "hits": 3
+        },
+        {
+            "map": "mapa1",
+            "x": 946,
+            "y": 315,
+            "slots": [
+                [
+                    "aceite",
+                    1
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                null,
+                null
+            ],
+            "hits": 4
+        },
+        {
+            "map": "mapa1",
+            "x": 1441,
+            "y": 447,
+            "slots": [
+                [
+                    "aceite",
+                    13
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                null,
+                [
+                    "aceite",
+                    15
                 ],
                 null,
                 null
@@ -1134,7 +991,8 @@
             "hits": 0
         }
     ],
-    "sombras": 9,
+    "sombras": 5,
     "mochila": null,
-    "map2_fight_cp": null
+    "map2_fight_cp": null,
+    "stump_visits": 4
 }

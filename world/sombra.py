@@ -30,9 +30,13 @@ PLAYER_CELL_H = 226
 
 # Luz fantasmal de la sombra: celeste azulado, suave y de poco alcance (pixeles
 # del MUNDO). Para que se note menos: baja GLOW_INTENSITY o LIGHT_RADIUS.
-LIGHT_RADIUS = 38
+LIGHT_RADIUS = 34
 GLOW_COLOR = (120, 185, 255)
-GLOW_INTENSITY = 0.34
+GLOW_INTENSITY = 0.22
+
+# halo azul con la forma del cuerpo entero, detras del dibujo
+AURA_PAD = 12            # cuanto sobresale (px de pantalla)
+AURA_ALPHA = 125         # que tanto se nota (0 a 255)
 
 _originals = None
 
@@ -167,7 +171,8 @@ class Sombra:
 
         return (
             self.rect.centerx,
-            self.rect.centery - 3,
+            # mitad del cuerpo (no la cabeza): pies - medio dibujo, zoom 4
+            self.rect.bottom - self.DRAW_H / 8,
             LIGHT_RADIUS * pulse,
         )
 
@@ -208,6 +213,28 @@ class Sombra:
 
         return self._cache[key]
 
+    def _aura(self, sprite):
+
+        key = ("aura", self.stage, sprite.get_size())
+
+        if key not in self._cache:
+
+            w = sprite.get_width() + AURA_PAD * 2
+            h = sprite.get_height() + AURA_PAD * 2
+
+            flat = pygame.Surface((w, h), pygame.SRCALPHA)
+            flat.fill((*GLOW_COLOR, 0))
+
+            shape = pygame.mask.from_surface(sprite).to_surface(
+                setcolor=(*GLOW_COLOR, 255), unsetcolor=(*GLOW_COLOR, 0))
+            flat.blit(shape, (AURA_PAD, AURA_PAD))
+
+            # achicar y agrandar difumina los bordes
+            small = pygame.transform.smoothscale(flat, (w // 7, h // 7))
+            self._cache[key] = pygame.transform.smoothscale(small, (w, h))
+
+        return self._cache[key]
+
     def draw(self, screen, camera):
 
         sprite = self._sprite(camera.zoom)
@@ -226,6 +253,11 @@ class Sombra:
                 * (self.shake / self.SHAKE_TIME)
                 * camera.zoom / 4
             )
+
+        aura = self._aura(sprite)
+        aura.set_alpha(int(AURA_ALPHA + 20 * math.sin(self.t * 2.5)))
+        screen.blit(aura, aura.get_rect(
+            midbottom=(dest.centerx + ox, dest.bottom + AURA_PAD)))
 
         # late despacio para que se note entre el piso oscuro
         img = sprite.copy()

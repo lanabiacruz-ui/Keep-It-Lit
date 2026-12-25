@@ -241,7 +241,7 @@ DEFAULT_DATA = {
     "grimstump": {
         "nombre": "Stump King",
         "imagen": "grimstump.png",
-        "descripcion": "Mini jefe de la Zona 1. Sale antes de la oleada 5. Sus manos giran como escudo: golpea una de sus bolas contra una mano para romperlo y pega mientras está cansado. Cada golpe suyo te quita un fueguito.",
+        "descripcion": "Mini jefe de la Zona 1. Sale antes de la oleada 5. Sus manos giran como escudo: golpea una de sus bolas contra sus manos para aturdirlo. Luego encadena palos, raíces y emboscadas: cada ataque avisa y deja un momento para pegarle. A media vida se vuelve más agresivo.",
     },
 
     "jefe_pina": {

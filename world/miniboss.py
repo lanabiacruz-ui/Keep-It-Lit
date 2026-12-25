@@ -2,12 +2,15 @@
 
 Sale entre la oleada 4 y la 5. Su bucle:
 
-  sale del piso -> te habla -> sus dos manos GIRAN tan rapido que no se
-  puede cruzar (si lo intentas te empujan) y tira 2 bolas -> se cansa (le puedes pegar) -> tira un palo que rebota -> se
-  esconde y sale en otro lugar -> otra vez.
+  sale del piso -> te habla -> GUARDIA: sus manos giran y tira 2 bolas. Si
+  le mandas una bola contra las manos queda aturdido (el gran premio).
 
-Las bolas y los palos no desaparecen hasta que lo derrotes. Para frenar las
-manos, golpea una bola y mandala contra ellas. No tiene fase 2.
+  Despues encadena ataques, cada uno con su aviso y un hueco para pegarle:
+    palo       junta hojas en la boca y lanza un palo que rebota
+    raices     el piso se marca bajo tus pies y salen puas: no te quedes
+    emboscada  se hunde, te sigue bajo tierra, frena y sale de golpe
+  Al terminar se esconde y vuelve a la guardia. A media vida encadena mas
+  ataques y mas rapido.
 """
 
 import math
@@ -85,18 +88,22 @@ SMALL = {"mano": 48, "bola": 40}
 DIE_TIME = 1.4
 EYES_TIME = 1.6          # lo que dura la animacion de tirar las bolas
 # puntos del dibujo (en el mundo, respecto del centro del jefe)
-EYES = ((-5.4, -17.4), (4.9, -16.9))
-MOUTH = (-1.5, -5.6)
+# medidos sobre los cuadros de grimstump_ojos / grimstump_escupir
+EYES = ((11.0, -23.6), (-7.2, 11.6))     # arriba derecha, abajo izquierda
+MOUTH = (4.1, -4.6)
+EYE_OPEN = 0.3           # se abren los ojos
+EYE_SHOOT = 0.75         # salen las bolas
+EYE_CLOSE = 0.95         # empiezan a cerrarse
+STICK_OUT = 0.22         # lo que tarda el palo en asomar de la boca
 
 # ---- numeros para ajustar ------------------------------------------------
-HP = 36                  # golpes (o daño de fuego) para vencerlo
+HP = 40                  # golpes (o daño de fuego) para vencerlo
 HEIGHT = 66              # alto del tronco en el mundo (px)
 
 RISE_TIME = 2.2          # sale del piso
 WARN_TIME = 1.2          # pausa despues de hablar, antes de empezar
-SHIELD_TIME = 14.0       # si no le frenas las manos, se cansa solo
-TIRED_TIME = 5.0         # le puedes pegar
-BROKEN_TIME = 7.0        # le puedes pegar (si le frenaste las manos)
+SHIELD_TIME = 9.0        # tiempo para romperle las manos
+BROKEN_TIME = 6.0        # le puedes pegar (si le frenaste las manos)
 WINDUP_TIME = 1.0        # prepara el palo
 AFTER_STICK = 1.5        # espera antes de esconderse
 HIDE_TIME = 1.4          # se hunde
@@ -115,14 +122,30 @@ BALL_SPEED = 70.0
 HOT_SPEED = 190.0        # bola despues de que le pegas
 HOT_TIME = 1.6
 BALLS_PER_CYCLE = 2
-MAX_BALLS = 10
+MAX_BALLS = 4
 
 STICK_LEN = 54
 STICK_SPEED = 95.0
-MAX_STICKS = 5           # los palos no desaparecen, como las bolas
+MAX_STICKS = 2           # sale uno nuevo y se va el mas viejo
+
+ROOT_R = 13              # radio de cada grupo de raices
+ROOT_WARN = 0.7          # marca en el piso antes de que salgan
+ROOT_UP = 0.45           # tiempo que quedan afuera
+ROOT_DAMAGE = 0.15
+
+DIVE_TIME = 0.35         # se hunde para emboscarte
+HUNT_TIME = 0.9          # te sigue bajo tierra
+HUNT_LOCK = 0.46         # frena este rato antes de salir: ahi te corres
+BURST_TIME = 0.4         # sale de golpe
+BURST_R = 22
+BURST_DAMAGE = 0.20
+
+# despues de cada ataque queda quieto un momento: ahi se le pega
+RECOVER = {"raices": 1.3, "emboscada": 1.6}
 
 # fraccion de la luz que quita cada cosa
 BODY_DAMAGE = 0.12
+HAND_DAMAGE = 0.10
 BALL_DAMAGE = 0.10
 STICK_DAMAGE = 0.20
 
@@ -219,7 +242,7 @@ class TreeMiniBoss(_Hittable):
     boss_name = NAME
     # textos de la entrada de jefe (world/boss_cinematic.py)
     tag = "MINI JEFE"
-    sub = "Devuélvele sus bolas y pega cuando se canse"
+    sub = "Rompe su guardia con sus propias armas"
     title = (NAME, "REY DE LOS TRONCOS")
     size = HEIGHT
 
@@ -238,7 +261,12 @@ class TreeMiniBoss(_Hittable):
         self.time = 0.0
         self.state = "rise"
         self.thrown = False
-        self.tired_for = TIRED_TIME
+        self.roots = []
+        self.queue = []              # ataques que faltan en la cadena
+        self.last_attack = None
+        self.recover_for = 1.0
+        self._roots_left = 0
+        self._root_cd = 0.0
         self.message = None
         self.spin_power = 0.0        # 0 quietas, 1 a toda velocidad
         self.push = None             # empujon de este cuadro
@@ -277,7 +305,7 @@ class TreeMiniBoss(_Hittable):
     @property
     def vulnerable(self):
 
-        return self.state in ("tired", "windup", "throw")
+        return self.state in ("tired", "windup", "throw", "recover")
 
     @property
     def shielded(self):
@@ -295,10 +323,17 @@ class TreeMiniBoss(_Hittable):
 
     def lights(self):
 
-        if self.state == "gone":
+        if self.state in ("gone", "hunt"):
             return []
 
         return [(self.pos.x, self.pos.y, 90)]
+
+    @property
+    def hands_hurt(self):
+        """Las manos lastiman salvo cuando esta aturdido, recuperandose o
+        presentandose (ahi se ven transparentes)."""
+
+        return self.state in ("shield", "windup", "throw", "raices")
 
     def hands(self):
 
@@ -331,6 +366,8 @@ class TreeMiniBoss(_Hittable):
             self.hp = 0
             self.balls = []
             self.sticks = []
+            self.roots = []
+            self.queue = []
             self._go("die")
             self.events.append(("death", pygame.Vector2(self.pos)))
 
@@ -344,6 +381,56 @@ class TreeMiniBoss(_Hittable):
         self.state = state
         self.t = 0.0
         self.thrown = False
+
+    def _windup_time(self):
+
+        return WINDUP_TIME * (0.7 if self.enraged else 1.0)
+
+    @property
+    def enraged(self):
+
+        return self.hp <= self.max_hp / 2
+
+    def _chain(self):
+        """Arma la proxima cadena de ataques, sin repetir dos seguidos."""
+
+        for _ in range(3 if self.enraged else 2):
+
+            attack = random.choice([
+                a for a in ("palo", "raices", "emboscada")
+                if a != self.last_attack
+            ])
+            self.last_attack = attack
+            self.queue.append(attack)
+
+        self._next_attack()
+
+    def _next_attack(self):
+
+        if not self.queue:
+            self._go("hide")
+            return
+
+        attack = self.queue.pop(0)
+
+        if attack == "palo":
+            self._go("windup")
+
+        elif attack == "raices":
+            self._roots_left = 6 if self.enraged else 4
+            self._root_cd = 0.35
+            self._go("raices")
+            self.events.append(("slam", pygame.Vector2(self.pos)))
+            audio.play("door_hit")
+
+        else:
+            self._go("dive")
+            audio.play("door_hit")
+
+    def _recover(self, attack):
+
+        self.recover_for = RECOVER[attack] * (0.75 if self.enraged else 1.0)
+        self._go("recover")
 
     def _spots_for(self, solid):
         """Lugares donde entra ENTERO (tronco incluido) sin pisar ninguna
@@ -445,58 +532,104 @@ class TreeMiniBoss(_Hittable):
 
         elif state == "shield":
 
-            if not self.thrown and self.t >= 1.2:
+            if not self.thrown and self.t >= EYE_SHOOT:
 
                 self.thrown = True
                 aim = player - self.pos
                 base = math.atan2(aim.y, aim.x)
 
-                for i, off in enumerate((0.7, -0.7)[:BALLS_PER_CYCLE]):
+                # el ojo de la derecha tira hacia la derecha: no se cruzan
+                offsets = sorted(
+                    (0.7, -0.7), key=lambda o: -math.cos(base + o))
 
-                    if len(self.balls) < MAX_BALLS:
+                for i, off in enumerate(offsets[:BALLS_PER_CYCLE]):
 
-                        d = (math.cos(base + off), math.sin(base + off))
-                        start = self.pos + EYES[i]
+                    d = (math.cos(base + off), math.sin(base + off))
+                    start = self.pos + EYES[i]
 
-                        if solid(start):
-                            start = pygame.Vector2(self.pos)
+                    if solid(start):
+                        start = pygame.Vector2(self.pos)
 
-                        self.balls.append(Ball(start, d))
-                        self.events.append(("throw", pygame.Vector2(start)))
+                    self.balls.append(Ball(start, d))
+                    del self.balls[:-MAX_BALLS]
+                    self.events.append(("throw", pygame.Vector2(start)))
 
                 audio.play("shot")
 
+            # no le rompiste las manos: sin descanso, ataca y se va
             if self.t >= SHIELD_TIME:
-                self.tired_for = TIRED_TIME
-                self._go("tired")
+                self._chain()
 
-        elif state == "tired" and self.t >= self.tired_for:
-            self._go("windup")
+        elif state == "tired" and self.t >= BROKEN_TIME:
+            self._chain()
 
-        elif state == "windup" and self.t >= WINDUP_TIME:
+        elif state == "windup" and self.t >= self._windup_time():
 
             aim = player - self.pos
 
             if aim.length_squared() < 0.01:
                 aim = pygame.Vector2(1, 0)
 
-            if len(self.sticks) < MAX_STICKS:
-
-                self.sticks.append({
-                    "pos": (
-                        pygame.Vector2(self.pos) if solid(self.pos + MOUTH)
-                        else self.pos + MOUTH
-                    ),
-                    "vel": aim.normalize() * STICK_SPEED,
-                    "angle": 0.0,
-                })
+            self.sticks.append({
+                "pos": (
+                    pygame.Vector2(self.pos) if solid(self.pos + MOUTH)
+                    else self.pos + MOUTH
+                ),
+                "vel": aim.normalize() * STICK_SPEED,
+                "angle": math.atan2(aim.y, aim.x),
+                "out": 0.0,
+            })
+            del self.sticks[:-MAX_STICKS]
 
             audio.play("shot")
             self._go("throw")
             self.events.append(("throw", self.pos + MOUTH))
 
         elif state == "throw" and self.t >= AFTER_STICK:
-            self._go("hide")
+            self._next_attack()
+
+        elif state == "raices":
+
+            self._root_cd -= dt
+
+            if self._roots_left > 0 and self._root_cd <= 0:
+                self._roots_left -= 1
+                self._root_cd = 0.3 if self.enraged else 0.42
+                self.roots.append({"pos": pygame.Vector2(player), "t": 0.0})
+
+            elif self._roots_left == 0 and not self.roots:
+                self._recover("raices")
+
+        elif state == "recover" and self.t >= self.recover_for:
+            self._next_attack()
+
+        elif state == "dive" and self.t >= DIVE_TIME:
+            self.next_pos = pygame.Vector2(self.pos)
+            self._go("hunt")
+
+        elif state == "hunt":
+
+            spots = self._spots_for(solid)
+
+            if self.t < HUNT_TIME - HUNT_LOCK:
+
+                if not solid(player):
+                    self.next_pos = pygame.Vector2(player)
+
+                elif spots:
+                    self.next_pos = pygame.Vector2(
+                        min(spots, key=lambda p: p.distance_to(player)))
+
+            if self.t >= HUNT_TIME:
+                self.pos = pygame.Vector2(self.next_pos)
+                self._sync()
+                self._go("burst")
+                audio.play("door_break")
+                self.events.append(
+                    ("emerge", self.pos + pygame.Vector2(0, 24)))
+
+        elif state == "burst" and self.t >= BURST_TIME:
+            self._recover("emboscada")
 
         elif state == "hide" and self.t >= HIDE_TIME:
             self.next_pos = self._new_spot(solid, player)
@@ -517,6 +650,23 @@ class TreeMiniBoss(_Hittable):
     def _attacks(self, dt, body, solid, player):
 
         hurt = None
+
+        for root in self.roots:
+
+            before = root["t"]
+            root["t"] += dt
+
+            if before < ROOT_WARN <= root["t"]:
+                self.events.append(("crumble", pygame.Vector2(root["pos"])))
+
+            if root["t"] >= ROOT_WARN and _touch(body, root["pos"], ROOT_R):
+                hurt = (ROOT_DAMAGE, root["pos"])
+
+        self.roots = [r for r in self.roots if r["t"] < ROOT_WARN + ROOT_UP]
+
+        if (self.state == "burst" and self.t < 0.3
+                and _touch(body, self.pos, BURST_R)):
+            hurt = (BURST_DAMAGE, self.pos)
 
         for ball in self.balls:
 
@@ -542,7 +692,6 @@ class TreeMiniBoss(_Hittable):
                     ball.hot = 0.0
                     ball.velocity.scale_to_length(BALL_SPEED)
                     ball.velocity *= -1
-                    self.tired_for = BROKEN_TIME
                     self._go("tired")
                     self.spin_power = 0.0
                     self.events.append(("break", pygame.Vector2(ball.pos)))
@@ -555,11 +704,20 @@ class TreeMiniBoss(_Hittable):
 
         for stick in self.sticks:
 
+            # todavia esta saliendo de la boca: no vuela ni gira
+            if stick["out"] < STICK_OUT:
+                stick["out"] += dt
+
+                if stick["out"] >= STICK_OUT:
+                    tip = stick["pos"] + pygame.Vector2(
+                        STICK_LEN / 2, 0).rotate_rad(stick["angle"])
+
+                    if not solid(tip):
+                        stick["pos"] += (tip - stick["pos"])
+
+                continue
+
             stick["angle"] += dt * 7.0
-            trail = stick.get("trail", [])
-            stick["trail"] = (
-                trail + [(pygame.Vector2(stick["pos"]), stick["angle"])]
-            )[-9:]
 
             if _bounce(stick["pos"], stick["vel"], 8, dt, solid):
                 self.events.append(("bounce", pygame.Vector2(stick["pos"])))
@@ -573,7 +731,8 @@ class TreeMiniBoss(_Hittable):
 
         under = self.state in ("rise", "rise_again") and self._emerge() <= 0
 
-        if not under and self.state not in ("gone", "hide"):
+        if not under and self.state not in (
+                "gone", "hide", "dive", "hunt", "burst"):
 
             if self.shielded and self.spin_power >= 0.6 and _touch(
                 body, self.pos, BARRIER_R
@@ -593,6 +752,11 @@ class TreeMiniBoss(_Hittable):
                     self.events.append(("push", pygame.Vector2(self.push_at)))
                     audio.play("stump_golpe")
 
+            if self.hands_hurt and any(
+                _touch(body, hand, HAND_R) for hand in self.hands()
+            ):
+                hurt = (HAND_DAMAGE, self.pos)
+
             if self.rect.colliderect(body):
                 hurt = (BODY_DAMAGE, self.pos)
 
@@ -610,6 +774,13 @@ class TreeMiniBoss(_Hittable):
 
         if self.state == "hide":
             return min(1.0, self.t / HIDE_TIME), True
+
+        if self.state == "dive":
+            return min(1.0, self.t / DIVE_TIME), True
+
+        if self.state == "burst":
+            # arranca con el piso ya abierto: el aviso fue la marca
+            return min(1.0, 0.34 + 0.66 * self.t / BURST_TIME), False
 
         return None, False
 
@@ -793,18 +964,35 @@ class TreeMiniBoss(_Hittable):
         if self.state == "hide":
             return once("salir", 1.0 - t / HIDE_TIME)
 
+        if self.state == "dive":
+            return once("salir", 1.0 - t / DIVE_TIME)
+
+        if self.state == "burst":
+            return once("salir", t / BURST_TIME)
+
+        if self.state == "raices":
+            return once("ojos", t / EYES_TIME)
+
         if self.state == "warn":
             return once("bostezo", t / WARN_TIME)
 
         if self.state == "shield":
 
+            # cuadros de "ojos": 0 entreabiertos, 1 abiertos, 2-3 cerrando
+            if t < EYE_OPEN:
+                return "ojos", 0
+
+            if t < EYE_CLOSE:
+                return "ojos", 1
+
             if t < EYES_TIME:
-                return once("ojos", t / EYES_TIME)
+                return once("ojos", (t - EYE_CLOSE) / (EYES_TIME - EYE_CLOSE),
+                            2, 2)
 
             return loop("escudo", 6)
 
         if self.state == "windup":
-            return once("escupir", t / WINDUP_TIME, 0, half)
+            return once("escupir", t / self._windup_time(), 0, half)
 
         if self.state == "throw" and t < 0.6:
             return once("escupir", t / 0.6, half, half)
@@ -832,7 +1020,9 @@ class TreeMiniBoss(_Hittable):
             for stick in self.sticks:
                 self._draw_stick(screen, stick, at, z)
 
-        if self.state == "gone":
+        self._draw_roots(screen, at, z)
+
+        if self.state in ("gone", "hunt"):
             self._dust(screen, at(self.next_pos), z, warn=True)
             things()
             return
@@ -884,12 +1074,53 @@ class TreeMiniBoss(_Hittable):
         if ground:
             self._floor(screen, (cx, bottom), z, True)
 
-        if self.state not in ("rise", "rise_again", "hide", "die"):
+        if self.state not in (
+                "rise", "rise_again", "hide", "die", "dive", "burst"):
             self._draw_hands(screen, at, z)
 
         things()
 
         self._draw_charge(screen, at, z)
+
+    # Imagenes en assets/maps/combate/ (se pueden reemplazar por otras; se
+    # respeta la proporcion del archivo):
+    #   grimstump_aviso_raices.png     marca antes de los pinchos
+    #   grimstump_pinchos.png          los pinchos (la base va abajo)
+    #   grimstump_aviso_emboscada.png  marca de donde va a salir
+    def _draw_roots(self, screen, at, z):
+        """Primero la marca en el piso, despues los pinchos."""
+
+        for root in self.roots:
+
+            x, y = at(root["pos"])
+            width = int(ROOT_R * 2 * z)
+
+            if root["t"] < ROOT_WARN:
+
+                k = root["t"] / ROOT_WARN
+
+                # entera y clarita, y encima una que crece hasta llenarla
+                for side, alpha in ((width, 110),
+                                    (int(width * k) // 4 * 4, 255)):
+
+                    if side < 4:
+                        continue
+
+                    img = self._fx_image("aviso_raices", side)
+                    img.set_alpha(alpha)
+                    screen.blit(img, img.get_rect(center=(x, y)))
+                    img.set_alpha(255)
+
+                continue
+
+            img = self._fx_image("pinchos", int(30 * z))
+            # salen del piso en un instante
+            rise = min(1.0, (root["t"] - ROOT_WARN) / 0.08)
+            seen = max(1, int(img.get_height() * rise))
+            bottom = y + int(4 * z)
+            screen.blit(
+                img, (x - img.get_width() // 2, bottom - seen),
+                (0, 0, img.get_width(), seen))
 
     def _dust(self, screen, center, z, warn=False):
 
@@ -897,24 +1128,20 @@ class TreeMiniBoss(_Hittable):
 
         if warn:
 
-            grow = min(1.0, self.t / GONE_TIME)
-            r = (10 + 17 * grow) * z
-            y += 26 * z
-            jig = math.sin(self.time * 30) * z
+            total = HUNT_TIME if self.state == "hunt" else GONE_TIME
+            grow = min(1.0, self.t / total)
+            side = int((20 + 34 * grow) * 1.3 * z) // 4 * 4
+            img = self._fx_image("aviso_emboscada", side)
 
-            pygame.draw.ellipse(
-                screen, (34, 46, 34),
-                (x - r, y - r * 0.32, r * 2, r * 0.8)
-            )
-            pygame.draw.ellipse(
-                screen, (78, 102, 74),
-                (x - r * 0.85 + jig, y - r * 0.45 * grow, r * 1.7, r * 0.55)
-            )
-            pygame.draw.ellipse(
-                screen, (230, 90, 60),
-                (x - r * 1.3, y - r * 0.55, r * 2.6, r * 1.1),
-                max(2, int(z))
-            )
+            # al frenar parpadea en blanco: ahi te corres
+            if (self.state == "hunt" and self.t >= HUNT_TIME - HUNT_LOCK
+                    and int(self.time * 16) % 2):
+                img = img.copy()
+                img.fill((150, 150, 150, 0),
+                         special_flags=pygame.BLEND_RGBA_ADD)
+
+            jig = math.sin(self.time * 30) * z
+            screen.blit(img, img.get_rect(center=(x + jig, y + 26 * z)))
 
         for i in range(7):
 
@@ -977,6 +1204,8 @@ class TreeMiniBoss(_Hittable):
         hand_side = int(HAND_R * z) * 2 + 2
         frame = int(self.time * (16 if power else 4)) % 4
 
+        self._draw_leaf_trail(screen, at, z)
+
         for i in range(2):
 
             # estela: copias de la mano cada vez mas transparentes
@@ -986,7 +1215,7 @@ class TreeMiniBoss(_Hittable):
                 p = self.pos + pygame.Vector2(HAND_ORBIT, 0).rotate_rad(a)
 
                 blit(self._sized("mano", frame, hand_side, hand_side),
-                     at(p), 255 - k * 32)
+                     at(p), (255 if self.hands_hurt else 110) - k * 32)
 
                 self._img["mano"][frame].set_alpha(255)
 
@@ -1012,14 +1241,65 @@ class TreeMiniBoss(_Hittable):
             blit(self._fx_image("impacto", int((12 + 22 * k) * z)),
                  at(self.push_at), int(255 * (1.0 - k)))
 
-    def _draw_charge(self, screen, at, z):
-        """Aviso antes de tirar: junta energia en los ojos o en la boca."""
+    def _draw_leaf_trail(self, screen, at, z):
+        """Lo que dejan las manos al moverse: una rafaga de viento y hojas
+        que dan vueltas, se abren y se apagan."""
 
-        if self.state == "shield" and not self.thrown and self.t >= 0.4:
-            k, spots = min(1.0, (self.t - 0.4) / 0.8), EYES
+        side = int((HAND_ORBIT + 16) * 2 * z)
+        wind = pygame.Surface((side, side), pygame.SRCALPHA)
+        mid = pygame.Vector2(side / 2, side / 2)
+        length = 1.3 + 0.6 * self.spin_power
+
+        for i in range(2):
+
+            head = self.hand_angle + math.pi * i
+
+            # dos cintas que se afinan hacia la cola
+            for offset, width, color in (
+                (0.0, 6.0, (170, 205, 120)), (6.0, 2.2, (232, 214, 160)),
+            ):
+                for k in range(14):
+
+                    fade = 1.0 - k / 14
+                    points = [
+                        mid + pygame.Vector2(
+                            (HAND_ORBIT + offset) * z, 0
+                        ).rotate_rad(head - length * (k + step) / 14)
+                        for step in (0, 1)
+                    ]
+                    pygame.draw.line(
+                        wind, (*color, int(120 * fade)), *points,
+                        max(1, int(width * fade * z)))
+
+        screen.blit(wind, wind.get_rect(center=at(self.pos)))
+
+        for i in range(2):
+
+            for k in range(7):
+
+                # cada hoja nace en la mano y se va quedando atras
+                life = (self.time * 1.5 + k / 7 + i * 0.07) % 1.0
+                a = self.hand_angle + math.pi * i - life * length * 1.3
+                r = HAND_ORBIT + math.sin(k * 2.3 + self.time * 3) * 5 \
+                    + life * 8
+                size = int((11 - 5 * life + (k % 3)) * z)
+                turn = int(-math.degrees(a) + self.time * 260 + k * 70) % 360
+
+                leaf = self._fx_image("hoja", size, turn // 15 * 15)
+                leaf.set_alpha(int(255 * min(1.0, (1.0 - life) * 1.6)))
+                screen.blit(leaf, leaf.get_rect(
+                    center=at(self.pos + pygame.Vector2(r, 0).rotate_rad(a))))
+                leaf.set_alpha(255)
+
+    def _draw_charge(self, screen, at, z):
+        """Antes de tirar: las hojas se juntan en los ojos o en la boca, y
+        las bolas crecen dentro de cada ojo hasta que salen."""
+
+        if self.state == "shield" and not self.thrown:
+            k, spots = min(1.0, self.t / EYE_SHOOT), EYES
 
         elif self.state == "windup":
-            k, spots = min(1.0, self.t / WINDUP_TIME), (MOUTH,)
+            k, spots = min(1.0, self.t / self._windup_time()), (MOUTH,)
 
         else:
             return
@@ -1027,16 +1307,25 @@ class TreeMiniBoss(_Hittable):
         for spot in spots:
 
             center = self.pos + spot
+
             # hojas que se meten hacia adentro
             for i in range(5):
 
                 a = i * math.tau / 5 + self.time * 4
-                r = 22 * (1.0 - (self.time * 1.8 + i / 5) % 1.0)
+                r = 14 * (1.0 - (self.time * 1.8 + i / 5) % 1.0)
                 leaf = self._fx_image("hoja", int(5 * z))
                 leaf.set_alpha(int(255 * k))
                 screen.blit(leaf, leaf.get_rect(
                     center=at(center + pygame.Vector2(r, 0).rotate_rad(a))
                 ))
+                leaf.set_alpha(255)
+
+            if self.state == "shield" and self.t >= EYE_OPEN:
+
+                grow = min(1.0, (self.t - EYE_OPEN) / (EYE_SHOOT - EYE_OPEN))
+                side = max(2, int((BALL_R * 2 * z + 2) * (0.3 + 0.7 * grow)))
+                img = self._sized("bola", int(self.time * 10) % 4, side, side)
+                screen.blit(img, img.get_rect(center=at(center)))
 
     def _draw_ball(self, screen, at, ball, z):
 
@@ -1065,11 +1354,19 @@ class TreeMiniBoss(_Hittable):
 
         width = int((STICK_LEN + 6) * z)
         img = self._sized("palo", 0, width, width * 48 // 216)
-        for i, (old, angle) in enumerate(stick.get("trail", [])[::3]):
 
-            ghost = pygame.transform.rotate(img, -math.degrees(angle))
-            ghost.set_alpha(45 + 40 * i)
-            screen.blit(ghost, ghost.get_rect(center=at(old)))
+        if stick["out"] < STICK_OUT:
+
+            # la cola queda en la boca y la punta avanza
+            k = max(0.15, stick["out"] / STICK_OUT)
+            img = pygame.transform.smoothscale(
+                img, (max(2, int(width * k)),
+                      max(2, int(img.get_height() * (0.5 + 0.5 * k)))))
+            tip = pygame.Vector2(STICK_LEN * k / 2, 0).rotate_rad(
+                stick["angle"])
+            img = pygame.transform.rotate(img, -math.degrees(stick["angle"]))
+            screen.blit(img, img.get_rect(center=at(stick["pos"] + tip)))
+            return
 
         img = pygame.transform.rotate(img, -math.degrees(stick["angle"]))
 
