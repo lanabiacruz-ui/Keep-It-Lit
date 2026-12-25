@@ -8,13 +8,14 @@
         "derribapuertas": "2026-11-24T18:59:31",
         "slime_brillante": "2026-11-28T20:32:20",
         "gelatinero": "2026-11-28T20:44:37",
-        "exterminador": "2026-12-24T13:47:51"
+        "exterminador": "2026-12-24T13:47:51",
+        "perder_50": "2026-12-25T16:32:31"
     },
     "counters": {
-        "defeats": 46,
-        "fireballs": 3984,
+        "defeats": 63,
+        "fireballs": 5903,
         "doors": 19,
         "slimes": 122,
-        "kills": 321
+        "kills": 323
     }
 }

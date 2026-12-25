@@ -7,6 +7,7 @@ import pygame
 from core.fonts import load_font
 from core.achievements import achievements
 from core.audio_manager import audio
+from core.music_manager import music
 from core.surface_cache import scaled, render_text
 from world.fireball import FIRE_SPEED
 from world import pathing
@@ -6229,6 +6230,16 @@ class Arena:
             "The Gloom Twins derrotados" if self.mini_kind == "duo"
             else "Stump King derrotado")
         self._open_gate(game)
+
+        # la fanfarria de victoria, como con el jefe
+        if self.mini_kind == "duo":
+            music.stinger("boss_victory")
+
+        # los gemelos no dejan cofre: las monedas y las Skugga saltan
+        # de donde cayeron
+        if self.mini_kind == "duo":
+            self._explode(game)
+            self.chest.done = True
 
     def _skugga_prize(self):
 
