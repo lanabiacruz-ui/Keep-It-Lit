@@ -38,11 +38,40 @@ def format_coins(amount):
     return text + suffix
 
 
+_badge_cache = {}
+
+
+def _badge_image(size):
+    """Tu dibujo del aviso (assets/maps/hud/aviso_circulo.png) al tamaño
+    pedido, o None si el archivo no esta."""
+
+    if size not in _badge_cache:
+
+        path = (
+            Path(__file__).resolve().parent.parent
+            / "assets" / "maps" / "hud" / "aviso_circulo.png"
+        )
+
+        _badge_cache[size] = (
+            pygame.transform.smoothscale(
+                pygame.image.load(str(path)).convert_alpha(), (size, size)
+            )
+            if path.exists() else None
+        )
+
+    return _badge_cache[size]
+
+
 def draw_badge(screen, center, radius, count):
     """Circulo amarillo con un numero (avisos del menu)."""
 
-    pygame.draw.circle(screen, (60, 40, 8), center, radius + 3)
-    pygame.draw.circle(screen, (255, 205, 70), center, radius)
+    image = _badge_image((radius + 3) * 2)
+
+    if image is not None:
+        screen.blit(image, image.get_rect(center=center))
+    else:
+        pygame.draw.circle(screen, (60, 40, 8), center, radius + 3)
+        pygame.draw.circle(screen, (255, 205, 70), center, radius)
 
     font = load_font(max(16, round(radius * 1.6)))
     text = font.render(str(min(99, count)), True, (60, 34, 4))

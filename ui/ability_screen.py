@@ -15,6 +15,7 @@ import pygame
 from core.audio_manager import audio
 from core.fonts import load_font
 from core.music_manager import music
+from player.charge import draw_wave
 from player.dash import GREEN, GREEN_CORE, draw_spark, green_silhouette
 from world.fireball import _load_base, _load_heavy_base
 from world.lights import light_stats
@@ -43,6 +44,19 @@ def _pages(kind, mode_key):
             "lineas": [
                 "La gema de Orkun te ha dado su poder.",
                 f"Presiona {mode_key} para impulsarte hacia donde te mueves.",
+            ],
+        }]
+
+    if kind == "carga":
+
+        return [{
+            "id": "carga",
+            "nombre": "GOLPE DE STONUN",
+            "color": GREEN,
+            "core": GREEN_CORE,
+            "lineas": [
+                "Mantén el click un segundo y suéltalo, en modo golpe.",
+                "Un tajo largo y ancho que empuja a quienes te atacan.",
             ],
         }]
 
@@ -132,26 +146,28 @@ class AbilityScreen:
         return pygame.image.load(str(path)).convert_alpha()
 
     def _hero_sprite(self):
-        """El personaje de frente (con la skin elegida), sin luz en la mano:
-        la unica vela es la del golpe."""
+        """El personaje de perfil (con la skin elegida), sin luz en la mano.
+        Las escenas se arman mirando a la derecha y despues se espejan, asi
+        se ve mirando a la izquierda."""
 
-        frames = self.player.frames
+        cycle = self.player.frames["right"]
+        idle = min(self.player.IDLE_FRAME, len(cycle) - 1)
 
-        keys = list(frames) if isinstance(frames, dict) else range(len(frames))
-        key = "down" if "down" in keys else list(keys)[0]
+        # una sola caja para todos los cuadros: asi no tiembla al caminar
+        box = cycle[idle].get_bounding_rect()
 
-        cycle = frames[key]
-        frame = cycle[min(self.player.IDLE_FRAME, len(cycle) - 1)]
-
-        box = frame.get_bounding_rect()
-
-        if box.width and box.height:
-            frame = frame.subsurface(box)
+        for frame in cycle:
+            box.union_ip(frame.get_bounding_rect())
 
         h = int(230 * self.scale)
-        w = max(1, round(frame.get_width() * h / frame.get_height()))
+        w = max(1, round(box.width * h / box.height))
 
-        return pygame.transform.smoothscale(frame, (w, h))
+        def fit(frame):
+            return pygame.transform.smoothscale(frame.subsurface(box), (w, h))
+
+        self.walk = [fit(f) for f in cycle]
+
+        return fit(cycle[idle])
 
     # ---------- control ----------
 
@@ -266,13 +282,49 @@ class AbilityScreen:
             layer.blit(img, img.get_rect(center=center))
             return
 
-        if page["id"] == "dash":
-            self._draw_dash(layer, center)
-            return
+        scene = {
+            "dash": self._draw_dash,
+            "fuego": self._draw_shooting,
+            "carga": self._draw_charge,
+        }.get(page["id"], self._draw_swing)
 
-        if page["id"] == "fuego":
-            self._draw_shooting(layer, center)
-            return
+        side = pygame.Surface(layer.get_size(), pygame.SRCALPHA)
+        scene(side, center) if scene != self._draw_swing else scene(
+            side, page, center
+        )
+        layer.blit(pygame.transform.flip(side, True, False), (0, 0))
+
+    def _draw_charge(self, layer, center):
+        """Junta energia y suelta el tajo verde."""
+
+        cx, cy = center
+        s = self.scale
+        t = self.t % 2.4
+        pos = (cx - 110 * s, cy)
+
+        if t < 1.3:
+            k = t / 1.3
+
+            for r in range(8, 0, -1):
+                pygame.draw.circle(
+                    layer, (*GREEN, int(14 * k)), pos, (60 + 70 * k) * s * r / 8
+                )
+
+            for i in range(22):
+                p = (self.t * 1.5 + i * 0.618) % 1.0
+                a = i * math.tau / 22 + self.t
+                r = (190 - 160 * p) * s
+                draw_spark(
+                    layer, pos[0] + math.cos(a) * r, cy + math.sin(a) * r,
+                    (4 + 8 * k) * s * p + 2, int(255 * p),
+                )
+
+        layer.blit(self.hero, self.hero.get_rect(center=pos))
+
+        if t >= 1.3:
+            draw_wave(layer, pos, 0.0, min(1.0, (t - 1.3) / 0.9), 205 * s)
+
+    def _draw_swing(self, layer, page, center):
 
         cx, cy = center
         color, core = page["color"], page["core"]
@@ -331,6 +383,8 @@ class AbilityScreen:
         cx, cy = center
         s = self.scale
 
+        step = self.walk[int(self.t * 12) % len(self.walk)]
+
         k = min(1.0, (self.t % 1.6) / 0.5)
         k = 1 - (1 - k) ** 3
         start = cx - 260 * s
@@ -344,7 +398,7 @@ class AbilityScreen:
             if gx < start:
                 continue
 
-            ghost = green_silhouette(self.hero, gem)
+            ghost = green_silhouette(step, gem)
             ghost.set_alpha(170 - i * 28)
             layer.blit(ghost, ghost.get_rect(center=(gx, cy)))
 
@@ -360,7 +414,19 @@ class AbilityScreen:
                 layer, sx, sy, (15 - 10 * p) * s, int(255 * (1 - p)),
             )
 
-        layer.blit(self.hero, self.hero.get_rect(center=(x, cy)))
+        # lineas de velocidad mientras va rapido
+        for i in range(9):
+            y = cy + (i - 4) * 24 * s
+            length = (60 + (i * 47) % 130) * s * (1 - k)
+
+            if length > 4:
+                pygame.draw.line(
+                    layer, (*GREEN_CORE, 170), (x - 60 * s - length, y),
+                    (x - 60 * s, y), max(1, int(3 * s)),
+                )
+
+        hero = step if k < 1.0 else self.hero
+        layer.blit(hero, hero.get_rect(center=(x, cy)))
 
     def _draw_shooting(self, layer, center):
         """El personaje apunta con la antorcha y dispara tres bolas; la

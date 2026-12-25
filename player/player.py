@@ -1,5 +1,7 @@
 import math
 import pygame
+
+from player import body_light
 from pathlib import Path
 
 from player.dash import Dash
@@ -40,6 +42,8 @@ class Player:
     SHEET_RECTS_ANTORCHA = _grid_rects()
 
     WALK_FRAMES = 4      # cuadros de caminata por direccion
+    charge_glow = None     # (fuerza, listo, destello) del golpe cargado
+
     IDLE_FRAME = 4       # indice del cuadro de pose quieta
 
     JUMP_TIME = 0.36       # segundos que dura el saltito
@@ -1157,6 +1161,18 @@ class Player:
             sprite.set_alpha(140)
 
         pos = (anchor[0] + ofs_x, anchor[1] + ofs_y - lift)
+
+        if self.death_black <= 0.0 and self.death_sink <= 0.0:
+
+            if self.has_torch and self.torch_kind in body_light.FLAMES:
+                sprite = body_light.flame_light(
+                    sprite, self.torch_kind, self.direction
+                )
+
+            if self.charge_glow is not None:
+                sprite = body_light.charge_light(
+                    screen, sprite, pos, *self.charge_glow
+                )
 
         if self.emote == "dab":
 

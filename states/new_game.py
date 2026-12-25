@@ -96,6 +96,7 @@ from ui.shop_plan import (
 from ui.tutorial import Tutorial
 from core.music_manager import music
 from ui.ability_screen import AbilityScreen
+from player.charge import ChargeAttack, DAMAGE_MULT
 from ui.map2_scene import Map2Scene, Map2Finale, EyeMonster
 from ui.map2_rescue import (
     Map2Rescue, FaroleroNPC, RescueDoor, ShopDecor, RescuerDialog
@@ -912,6 +913,11 @@ class NewGame:
         self.dash_unlocked = bool(
             self.save_data.get("dash_unlocked", False)
         )
+        # el golpe cargado lo da la gema de Stonun
+        self.charge_unlocked = bool(
+            self.save_data.get("charge_unlocked", False)
+        )
+        self.charge = ChargeAttack()
         music.duck = 1.0
         self.ability_screen = None
         self._ability_wait = None
@@ -4972,6 +4978,92 @@ class NewGame:
                 free=self.melee.fury
             )
 
+    def _update_charge(self, dt, pivot):
+
+        charge = self.charge
+        charge.update(dt, self.player.movement, self.collision_map)
+
+        if not charge.holding:
+            return
+
+        # disparando, mantener el click ya hace otra cosa
+        if (
+            self.state != "playing"
+            or not self.has_match
+            or self.player.grabbed
+            or self.player.trapped
+            or self.tutorial is not None
+            or self.inventory_panel is not None
+            or self._slot_drag is not None
+            or self.cinematic_lock()
+            or (self._fire_available() and self.attack_mode == "fuego")
+        ):
+            charge.cancel()
+            return
+
+        if pygame.mouse.get_pressed()[0]:
+
+            if charge.hold(dt):
+                audio.play("shield_up")
+
+            return
+
+        if charge.ready:
+            self._release_charge(pivot)
+        else:
+            charge.cancel()
+
+    def _release_charge(self, pivot):
+
+        charge = self.charge
+        aim = self.melee.aim
+
+        if self._npc_guard_target() is not None:
+            charge.cancel()
+            return
+
+        targets = [t for a in self.arenas for t in a.targets()]
+        targets += [d for d in self.dummies if not d.dead] if self._m1_here() else []
+        targets += self.slimes.targets()
+        targets += self.spiders.targets()
+        targets.extend(self._shadows_here())
+
+        self.melee.cancel()
+        charge.release(pivot, aim)
+        self._break_invis()
+
+        audio.play("swing")
+        audio.play("hit_heavy")
+
+        if self.ira_timer <= 0:
+            self.vida -= light_stats(
+                self.light_type
+            )["golpe_costo"] * self._first_match_mult()
+
+        damage = self.melee.damage * DAMAGE_MULT
+
+        for target in targets:
+
+            # cofres y puertas no se empujan ni se rompen con esto
+            if isinstance(target, Chest):
+                continue
+
+            zone = charge.zone(target, pivot, aim)
+
+            if zone is None:
+                continue
+
+            if zone == "tajo":
+                self.melee.add_impact(target.rect.center)
+                self._hit_target(target, damage, free=True)
+
+            # los jefes y los pesados reciben el golpe pero no se mueven
+            if not (
+                isinstance(target, (Golem, Hongun, TrainingDummy) + BOSS_TYPES)
+                or getattr(target, "is_boss", False)
+            ):
+                charge.push(target, pivot)
+
     def _update_fx(self, dt):
 
         for sh in self.shadows:
@@ -5576,17 +5668,6 @@ class NewGame:
             ):
 
                 # (_attack frena el disparo si apuntas a un NPC)
-                self._attack()
-
-            elif (
-                self.state == "playing"
-                and not self.player.grabbed
-                and self.melee.fury
-            ):
-
-                # furia: con el click mantenido pega solo, a toda velocidad
-                # (con el tope de Melee.FURY_MAX_HITS_PER_SEC). Asi no hace
-                # falta spamear ni usar autoclicker.
                 self._attack()
 
         for burst in self.fire_bursts:
@@ -6497,6 +6578,7 @@ class NewGame:
             "vela_skills_seen": self.vela_skills_seen,
             "torch_skills_seen": self.torch_skills_seen,
             "dash_unlocked": self.dash_unlocked,
+            "charge_unlocked": self.charge_unlocked,
             "shop_said": sorted(self.shop_said),
             "shop_visits": self.shop_visits,
             "gems": self.gems,
@@ -8251,6 +8333,9 @@ class NewGame:
 
                 self._attack(buffered=True)
 
+            # mantener este click carga el golpe verde
+            self.charge.holding = self.charge_unlocked
+
         return None
 
     def _aim_arrow_info(self):
@@ -8306,7 +8391,7 @@ class NewGame:
     def _click_allowed(self):
         """Anti-spam: apretar el boton de pegar sin parar (o con ritmo de
         autoclicker) cansa la mano y no deja pegar un rato. En furia no se
-        usa (ahi se mantiene apretado, ver _update_fireballs)."""
+        usa."""
 
         if self.melee.fury or self.state != "playing":
             return True
@@ -8329,6 +8414,8 @@ class NewGame:
             if self.ability_screen.done:
                 if self.ability_screen.kind == "dash":
                     self.dash_unlocked = True
+                elif self.ability_screen.kind == "carga":
+                    self.charge_unlocked = True
                 elif self.ability_screen.kind == "antorcha":
                     self.torch_skills_seen = True
                 else:
@@ -8356,6 +8443,22 @@ class NewGame:
             # tiene la gema de Orkun (o ya la habia ganado antes)
             self._ability_wait = 1.2
             self._ability_kind = "dash"
+
+        if (
+            self._ability_wait is None
+            and not self.charge_unlocked
+            and (
+                self.gems_green > 0
+                or (
+                    self.arena_left.completed
+                    and not any(
+                        i.item_id == "gema_verde" for i in self.world_items
+                    )
+                )
+            )
+        ):
+            self._ability_wait = 1.2
+            self._ability_kind = "carga"
 
         if (
             self._ability_wait is None
@@ -9041,6 +9144,8 @@ class NewGame:
         )
 
         self._melee_hits(pivot)
+
+        self._update_charge(dt, pivot)
 
         self._update_fx(dt)
 
@@ -9856,6 +9961,8 @@ class NewGame:
             self.screen, self.camera, self.player, held_id, behind=True
         )
 
+        self.player.charge_glow = self.charge.glow()
+
         self.player.draw(
             self.screen,
             self.camera
@@ -10139,6 +10246,8 @@ class NewGame:
             self.camera,
             self._attack_pivot()
         )
+
+        self.charge.draw(self.screen, self.camera, self._attack_pivot())
 
         for ball in self.fireballs:
             ball.draw(self.screen, self.camera)

@@ -75,22 +75,25 @@ OSTRAGAR_KEY = "guerrero"
 MAP2_NAME = "Umbralgar"
 MAP2_TITLE = "Umbralgar - El Abismo Eterno"
 
+# La sombra gigante que se llevo la Mecha: el jefe final. No es Umbralgar.
+FINAL_BOSS_NAME = "Vorum"
+
 # --- lo que Tumbaldo cuenta UNA vez (en la primera charla, despues de
 # --- presentarse, o en la proxima si la partida ya estaba empezada): la
 # --- Mecha (el "gato"), el monstruo que se la llevo, el objetivo y el camino.
 # --- Tono serio y en español neutro. Es corta a proposito para no aburrir.
 # --- En este mundo no hay humanos: nadie dice "gato", todos dicen "Mecha".
 # --- Los Céreos son humanoides de cera: su luz es la felicidad y la
-# --- oscuridad es el mal. Tumbaldo NO sabe por que Umbralgar se la llevo.
+# --- oscuridad es el mal. Tumbaldo NO sabe por que Vorum se la llevo.
 # --- Todos los que murieron murieron luchando por su Mecha o por
 # --- recuperarla. Tumbaldo es un habitante mas, NO la guia del juego: no le
 # --- dice al jugador cual es su objetivo; cuenta lo que vio y lo que sabe
-# --- (Umbralgar se fue por la puerta violeta, la puerta final) y cada uno
+# --- (Vorum se fue por la puerta violeta, la puerta final) y cada uno
 # --- decide si va por su Mecha.
 LORE = [
     "Escucha con atención. Tu Mecha daba luz y alegría a todo este lugar. "
     "Los Céreos somos de cera: nuestra luz es la felicidad y la oscuridad "
-    "es el mal. Un día se la llevó " + MAP2_NAME + ", el monstruo oscuro.",
+    "es el mal. Un día se la llevó " + FINAL_BOSS_NAME + ", la sombra gigante.",
 
     "No sé por qué lo hizo. Sin la Mecha perdimos la memoria y el lugar "
     "se embrujó: así nacieron los monstruos. Todos los que murieron, "
