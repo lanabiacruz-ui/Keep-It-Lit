@@ -1,5 +1,6 @@
 """Segundo mini jefe de la zona de Orkun: GEMELOS DE ORKUN.
-Sale despues de la oleada 8 (es la "8,5"). Vida compartida, dos fases.
+Sale despues de la oleada 8 (es la "8,5"). Vida compartida, una sola fase.
+Mas dificil que Stump King y mas facil que la Piña Colosal.
 
   GROM (el bajo) es el peso: embiste, aplasta y hace olas.
   VEX (el alto) es el filo: estocadas, abanicos, bumeran.
@@ -29,40 +30,39 @@ from world.miniboss import TreeMiniBoss, _touch
 
 DIR = Path(__file__).resolve().parent.parent / "assets" / "maps" / "combate"
 
-NAME = "GEMELOS DE ORKUN"
+NAME = "THE GLOOM TWINS"
 
 # ---- numeros para ajustar ------------------------------------------------
-HP = 110                 # vida compartida (Stump King tiene 40)
+HP = 90                  # vida compartida (Stump King tiene 40)
 HIT_GAP = 0.22           # minimo entre dos golpes al mismo slime
 DIE_TIME = 1.6
-PHASE_TIME = 1.8         # grito a media vida
 
 LOW_SIZE = (44, 31)      # ancho, alto en el mundo
 TALL_SIZE = (30, 52)
 LOW_R = 16
 TALL_R = 14
 
-TIRED = (1.25, 1.0)      # ventana para pegar: fase 1, fase 2
-STUN = (3.4, 2.9)        # despues del choque entre ellos
-REST = (0.55, 0.3)       # pausa entre combinaciones
+TIRED = 2.0        # cuanto descansan (y se les puede pegar)
+STUN = 3.2         # despues del choque entre ellos
+REST = 1.4         # pausa entre combinaciones
 
-CHARGE_WARN = (0.8, 0.62)
-CHARGE_SPEED = (225, 265)
-CHARGES = (2, 3)
+CHARGE_WARN = 0.72
+CHARGE_SPEED = 240
+CHARGES = 2
 
-DASH_WARN = (0.6, 0.45)
+DASH_WARN = 0.55
 DASH_SPEED = 330
-DASHES = (2, 3)
+DASHES = 2
 
-ARC_SPEED = (105, 125)
-VOLLEYS = (2, 3)
+ARC_SPEED = 115
+VOLLEYS = 2
 
-SLAM_AIR = (0.9, 0.75)
+SLAM_AIR = 0.82
 SLAM_R = 27
-SLAMS = (2, 3)
-WAVE_SPEED = (105, 125)
+SLAMS = 2
+WAVE_SPEED = 115
 # momento de cada ola (las pausas desparejas son a proposito)
-WAVE_TIMES = ((0.7, 1.45, 1.95), (0.6, 1.1, 1.65, 2.5))
+WAVE_TIMES = (0.7, 1.4, 1.95)
 
 PUDDLE_LIFE = 5.0
 PUDDLE_R = 14
@@ -86,15 +86,11 @@ COMBOS = {
     "marea":    ((0.0, "low", "olas"), (0.8, "tall", "abanico")),
     "resorte":  ((0.0, "tall", "resorte"), (1.5, "low", "embestida")),
     "tenaza":   ((0.0, "low", "aplaston"), (0.4, "tall", "bumeran")),
-    # solo en la segunda fase
     "furia":    ((0.0, "low", "embestida"), (0.35, "tall", "estocada")),
     "diluvio":  ((0.0, "low", "olas"), (0.3, "tall", "bumeran"),
                  (2.4, "tall", "abanico")),
 }
-PHASE2_ONLY = ("furia", "diluvio")
 
-ARROW_COLOR = {"low": (58, 104, 46), "tall": (38, 92, 90)}
-WARN_COLOR = (232, 92, 62)
 
 
 class _Body:
@@ -183,7 +179,6 @@ class SlimeDuo(TreeMiniBoss):
         self.state = "rise"
         self.t = 0.0
         self.time = 0.0
-        self.p2 = 0              # 0 primera fase, 1 segunda
         self.events = []
         self.message = None
         self.push = None
@@ -232,7 +227,16 @@ class SlimeDuo(TreeMiniBoss):
 
     def lights(self):
 
-        return [(b.pos.x, b.pos.y, 70) for b in (self.low, self.tall)]
+        # en el aire no alumbran: donde van a caer solo se ve la sombra
+        return [
+            (b.pos.x, b.pos.y, 70) for b in (self.low, self.tall)
+            if not self._jumping(b)
+        ]
+
+    def _jumping(self, b):
+
+        return (self.state == "fight" and b.moving
+                and b.act in ("aplaston", "resorte"))
 
     def damage(self, body, amount):
 
@@ -249,13 +253,6 @@ class SlimeDuo(TreeMiniBoss):
             self._clear()
             self._go("die")
             self.events.append(("death", pygame.Vector2(body.pos)))
-
-        elif not self.p2 and self.hp <= self.max_hp / 2:
-            self.p2 = 1
-            self._clear()
-            self._go("phase")
-            self.events.append(("crash", pygame.Vector2(self.low.pos)))
-            audio.play("boss_roar")
 
     def take_damage(self, amount):
         """El duo en si no recibe golpes: van a cada slime."""
@@ -351,11 +348,25 @@ class SlimeDuo(TreeMiniBoss):
 
         return pygame.Vector2(1, 0)
 
+    def _arc_hits(self, pos, way, solid):
+        """True si el centro o alguna punta del arco toca una pared."""
+
+        side = way.rotate(90) * 14
+
+        return solid(pos) or solid(pos + side) or solid(pos - side)
+
     def _arc(self, origin, direction):
+
+        # si entre Vex y el arco hay pared, no sale del otro lado
+        if self._solid and any(
+            self._arc_hits(origin + direction * d, direction, self._solid)
+            for d in (8, 16)
+        ):
+            return
 
         self.arcs.append({
             "pos": pygame.Vector2(origin) + direction * 16,
-            "vel": direction * ARC_SPEED[self.p2],
+            "vel": direction * ARC_SPEED,
             "age": 0.0,
         })
 
@@ -373,14 +384,12 @@ class SlimeDuo(TreeMiniBoss):
 
         names = [
             n for n in COMBOS
-            if (self.p2 or n not in PHASE2_ONLY) and n not in self.recent
+            if n not in self.recent
         ]
 
         # la primera siempre enseña la jugada del choque
         if not self.recent:
             name = "caceria"
-        elif self.p2 and "furia" not in self.recent and len(self.recent) < 9:
-            name = random.choice(names + ["furia"])
         else:
             name = random.choice(names)
 
@@ -404,7 +413,7 @@ class SlimeDuo(TreeMiniBoss):
                 body.left = {
                     "embestida": CHARGES, "estocada": DASHES,
                     "aplaston": SLAMS, "abanico": VOLLEYS,
-                }.get(act, (1, 1))[self.p2]
+                }.get(act, 1)
                 self.script.remove(step)
 
         if (not self.script and self.low.act is None
@@ -412,7 +421,7 @@ class SlimeDuo(TreeMiniBoss):
 
             self.rest_t += dt
 
-            if self.rest_t >= REST[self.p2]:
+            if self.rest_t >= REST:
                 self.rest_t = 0.0
                 self._next_combo()
 
@@ -444,12 +453,12 @@ class SlimeDuo(TreeMiniBoss):
         # lejos se apuran: la pelea no se sale de la pantalla
         speed = 82 if to.length() > 130 else 40
 
-        self._move(body, move * speed * (1.0 + 0.3 * self.p2) * dt, solid)
+        self._move(body, move * speed * 1.15 * dt, solid)
 
     # ---- ataques de Grom ---------------------------------------------------
     def _embestida(self, b, dt, player, solid):
 
-        warn = CHARGE_WARN[self.p2] * (1.0 if b.step == 0 else 0.75)
+        warn = CHARGE_WARN * (1.0 if b.step == 0 else 0.75)
 
         if not b.moving:
 
@@ -467,7 +476,7 @@ class SlimeDuo(TreeMiniBoss):
             return
 
         b.squash = -0.45
-        dist = CHARGE_SPEED[self.p2] * dt
+        dist = CHARGE_SPEED * dt
         steps = max(1, int(dist // 4) + 1)
         other = self.tall
 
@@ -511,7 +520,7 @@ class SlimeDuo(TreeMiniBoss):
 
     def _aplaston(self, b, dt, player, solid):
 
-        air = SLAM_AIR[self.p2]
+        air = SLAM_AIR
         crouch = 0.3
 
         if b.t < crouch:
@@ -555,7 +564,7 @@ class SlimeDuo(TreeMiniBoss):
 
     def _olas(self, b, dt, player, solid):
 
-        times = WAVE_TIMES[self.p2]
+        times = WAVE_TIMES
 
         if b.step < len(times):
 
@@ -584,7 +593,7 @@ class SlimeDuo(TreeMiniBoss):
         """Molesta con arcos sueltos mientras Grom rueda. Se queda quieto:
         es el momento de ponerlo en el camino."""
 
-        every = (0.9, 0.65)[self.p2]
+        every = 0.8
         b.dir = self._aim(b.pos, player)
         b.squash = -0.35 * min(1.0, (b.t % every) / every)
 
@@ -602,7 +611,7 @@ class SlimeDuo(TreeMiniBoss):
 
     def _estocada(self, b, dt, player, solid):
 
-        warn = DASH_WARN[self.p2] * (1.0 if b.step == 0 else 0.7)
+        warn = DASH_WARN * (1.0 if b.step == 0 else 0.7)
 
         if not b.moving:
 
@@ -636,11 +645,6 @@ class SlimeDuo(TreeMiniBoss):
             b.travel -= dist / steps
 
         if done:
-
-            # enojado: al frenar suelta un arco para cada lado
-            if self.p2:
-                for turn in (90, -90):
-                    self._arc(b.pos, b.dir.rotate(turn))
 
             b.left -= 1
 
@@ -691,7 +695,7 @@ class SlimeDuo(TreeMiniBoss):
                 b.moving = True
                 reach = max(90.0, min(230.0, b.pos.distance_to(player) + 50))
 
-                for side in ((1,) if not self.p2 else (1, -1)):
+                for side in (1,):
                     self.blades.append({
                         "from": pygame.Vector2(b.pos),
                         "pos": pygame.Vector2(b.pos),
@@ -742,7 +746,7 @@ class SlimeDuo(TreeMiniBoss):
         if b.step == 1 and k >= 0.45:
 
             b.step = 2
-            count = 8 + 2 * self.p2
+            count = 9
             turn = random.uniform(0, 45)
 
             for i in range(count):
@@ -798,14 +802,6 @@ class SlimeDuo(TreeMiniBoss):
                 self._go("fight")
                 self.rest_t = 0.0
 
-        elif self.state == "phase":
-
-            for b in (low, tall):
-                b.squash = 0.35 * math.sin(self.t * 24)
-
-            if self.t >= PHASE_TIME:
-                self._go("fight")
-
         elif self.state == "die":
 
             if self.t >= DIE_TIME:
@@ -829,7 +825,7 @@ class SlimeDuo(TreeMiniBoss):
                     b.squash = (0.45 + 0.12 * math.sin(self.time * 9))
                     limit = TIRED if b.act == "tired" else STUN
 
-                    if b.t >= limit[self.p2]:
+                    if b.t >= limit:
                         b.do(None)
 
                 else:
@@ -860,12 +856,13 @@ class SlimeDuo(TreeMiniBoss):
 
         self.arcs = [
             a for a in self.arcs
-            if not solid(a["pos"]) and a["age"] < 6.0
+            if a["age"] < 6.0 and not self._arc_hits(
+                a["pos"], a["vel"].normalize(), solid)
         ]
 
         for wave in self.waves:
 
-            wave["r"] += WAVE_SPEED[self.p2] * dt
+            wave["r"] += WAVE_SPEED * dt
 
             if (not self.airborne
                     and abs(wave["pos"].distance_to(feet) - wave["r"]) < 6):
@@ -959,7 +956,6 @@ class SlimeDuo(TreeMiniBoss):
 
         low, tall = self.low, self.tall
         thick = max(2, int(z))
-        blink = WARN_COLOR if int(self.time * 12) % 2 else (255, 170, 120)
 
         room = pygame.Rect(at(self.room.topleft),
                            (int(self.room.w * z), int(self.room.h * z)))
@@ -991,61 +987,16 @@ class SlimeDuo(TreeMiniBoss):
 
         screen.set_clip(clip)
 
-        # ---- avisos en el piso
+        # ---- donde va a caer un slime: su sombra
         for b in (low, tall):
 
-            charge = b.act == "embestida" and not b.moving
-            dash = b.act == "estocada" and not b.moving
+            if b.moving and (b.act == "aplaston"
+                             or (b.act == "resorte" and b.step)):
 
-            if charge or dash:
-
-                length, probe = 0.0, b.pos
-                limit = b.travel if dash else 420
-                walk = self._walk
-
-                while length < limit and walk(probe + b.dir * 8):
-                    probe = probe + b.dir * 8
-                    length += 8
-
-                half = b.radius if charge else 7
-                side = b.dir.rotate(90) * half
-                end = b.pos + b.dir * length
-                lane = [at(b.pos + side), at(end + side),
-                        at(end - side), at(b.pos - side)]
-                warn = CHARGE_WARN if charge else DASH_WARN
-                k = min(1.0, b.t / warn[self.p2])
-
-                for off in (side, -side):
-                    pygame.draw.line(screen, blink, at(b.pos + off),
-                                     at(end + off), thick)
-
-                pygame.draw.line(screen, WARN_COLOR, at(b.pos),
-                                 at(b.pos + b.dir * length * k),
-                                 max(2, int(half * z * 0.5)))
-                pygame.draw.lines(screen, blink, False, lane[1:3], thick)
-
-            mark = None
-
-            if b.act == "aplaston" and b.moving:
-                mark = b.goal
-            elif b.act == "resorte" and b.step:
-                mark = b.goal
-
-            if mark is not None:
-                img = self._image("marca", (int(SLAM_R * 2 * z),
-                                            int(SLAM_R * z)))
-                screen.blit(img, img.get_rect(center=at(mark)))
-
-            if b.act == "abanico" and b.step == 0:
-
-                for angle in (-50, -25, 0, 25, 50):
-                    d = b.dir.rotate(angle)
-                    pygame.draw.line(screen, blink, at(b.pos + d * 18),
-                                     at(b.pos + d * 40), thick)
-
-            if b.act == "bumeran" and not b.moving:
-                pygame.draw.line(screen, blink, at(b.pos + b.dir * 16),
-                                 at(b.pos + b.dir * 55), thick)
+                spot = pygame.Surface(
+                    (int(SLAM_R * 2 * z), int(SLAM_R * z)), pygame.SRCALPHA)
+                pygame.draw.ellipse(spot, (0, 0, 0, 80), spot.get_rect())
+                screen.blit(spot, spot.get_rect(center=at(b.goal + (0, 6))))
 
         # ---- los dos slimes (el de mas abajo, adelante)
         grow = 1.0
@@ -1066,7 +1017,10 @@ class SlimeDuo(TreeMiniBoss):
                 (max(4, int(b.size[0] * near * z)),
                  max(2, int(11 * near * z))), pygame.SRCALPHA)
             pygame.draw.ellipse(shadow, (0, 0, 0, 100), shadow.get_rect())
-            screen.blit(shadow, shadow.get_rect(center=at(b.pos + (0, 7))))
+            # saltando, la unica sombra es la del lugar donde cae
+            if not (self._jumping(b) and (b.act == "aplaston" or b.step)):
+                screen.blit(
+                    shadow, shadow.get_rect(center=at(b.pos + (0, 7))))
 
             if b.z > 300:
                 continue
@@ -1077,12 +1031,12 @@ class SlimeDuo(TreeMiniBoss):
             h = max(4, int(b.size[1] * (1 - 0.3 * s) * grow * z) // 4 * 4)
 
             rolling = b is low and b.act == "embestida" and b.moving
-            img = self._image(name, (w, h), bool(self.p2))
+            img = self._image(name, (w, h), False)
 
             if rolling:
                 side = int(b.size[0] * 0.95 * z) // 4 * 4
                 img = pygame.transform.rotate(
-                    self._image(name, (side, side), bool(self.p2)),
+                    self._image(name, (side, side), False),
                     -math.copysign(1, b.dir.x) * (self.time * 900 % 360))
 
             if b.flash > 0:
@@ -1091,6 +1045,11 @@ class SlimeDuo(TreeMiniBoss):
                          special_flags=pygame.BLEND_RGBA_ADD)
 
             foot = at((b.pos.x, b.pos.y + 8 - b.z))
+
+            if (not b.moving and b.act in (
+                    "embestida", "estocada", "abanico", "bumeran")):
+                foot = (foot[0] + int(math.sin(self.time * 55) * 1.5 * z),
+                        foot[1])
 
             # estela al lanzarse
             if b.moving and b.act in ("embestida", "estocada"):
@@ -1142,32 +1101,6 @@ class SlimeDuo(TreeMiniBoss):
                 self._image("daga", (int(36 * z), int(12 * z))),
                 -self.time * 1100 % 360)
             screen.blit(img, img.get_rect(center=at(blade["pos"])))
-
-        # ---- flecha hacia el que quedo fuera de la pantalla
-        view = screen.get_rect().inflate(-70, -70)
-
-        for b in (low, tall):
-
-            spot = pygame.Vector2(at((b.pos.x, b.pos.y - b.z)))
-
-            if view.collidepoint(spot) or self.state != "fight":
-                continue
-
-            edge = pygame.Vector2(
-                max(view.left, min(spot.x, view.right)),
-                max(view.top, min(spot.y, view.bottom)))
-            way = spot - edge
-
-            if not way.length_squared():
-                continue
-
-            way.normalize_ip()
-            points = [edge + way * 20, edge + way.rotate(140) * 17,
-                      edge + way.rotate(-140) * 17]
-            color = (blink if b.act in ("embestida", "estocada")
-                     else ARROW_COLOR[b.key])
-            pygame.draw.polygon(screen, color, points)
-            pygame.draw.polygon(screen, (240, 255, 230), points, 3)
 
     def _walk(self, point):
         """Para dibujar el carril de aviso hasta la pared."""

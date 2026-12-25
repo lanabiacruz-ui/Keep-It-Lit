@@ -405,7 +405,7 @@ KILLER_NAMES = {
     "Aurantula": "Aurantula",
     "PinaBoss": "Piña Colosal",
     "TreeMiniBoss": "Stump King",
-    "SlimeDuo": "Gemelos de Orkun",
+    "SlimeDuo": "The Gloom Twins",
     "GolemBoss": "Golem Colosal",
     "PinaBrava": "Piña Brava",
     "MiniPina": "Piña",

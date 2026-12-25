@@ -6226,7 +6226,7 @@ class Arena:
 
         audio.play("wave_clear")
         game.show_message(
-            "Gemelos de Orkun derrotados" if self.mini_kind == "duo"
+            "The Gloom Twins derrotados" if self.mini_kind == "duo"
             else "Stump King derrotado")
         self._open_gate(game)
 
@@ -7771,7 +7771,7 @@ class Arena:
             lines = [("¡JEFE! Prepara tus objetos y tu luz.", (255, 125, 100))]
             advice = self._rest_advice(game, True)
         elif self.mini_now():
-            who = ("Los Gemelos de Orkun te esperan."
+            who = ("The Gloom Twins te esperan."
                    if self._mini_key() == "duo" else "Stump King te espera.")
             lines = [(f"¡MINIBOSS! {who}", (255, 125, 100))]
             advice = self._rest_advice(game, True)
