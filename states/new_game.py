@@ -10208,6 +10208,10 @@ class NewGame:
         if self.farolero is not None:
             lit_rects.extend(self.farolero.lit_rects())
 
+        # luz verde y cuadrada de Ysmar y su cetro (world/ysmar.py)
+        if self._m1_here():
+            lit_rects.extend(self.ysmar.lit_rects())
+
         self.light.draw(
             self.screen,
             self.camera,
