@@ -204,6 +204,9 @@ class RelojCera:
         # el reloj solo existe en el mapa 1: en el mapa 2 no bloquea nada
         self.here = True
 
+        # 0 = afuera, 1 = hundido en el piso (escenas): no choca ni alumbra
+        self.sink = 0.0
+
         self._t = 0.0
         self._rng = random.Random()
 
@@ -250,7 +253,7 @@ class RelojCera:
             return
 
         obstacles = self._cmap.obstacles
-        present = self.visible and self.here
+        present = self.visible and self.here and self.sink <= 0
 
         if present and not self._block_added:
 
@@ -278,6 +281,19 @@ class RelojCera:
         if not here:
             self._reset_puzzle()
 
+        self._sync_block()
+
+    def set_sink(self, value):
+
+        value = max(0.0, min(1.0, value))
+
+        if value == self.sink:
+            return
+
+        if self.sink <= 0:
+            self._reset_puzzle()
+
+        self.sink = value
         self._sync_block()
 
     def cancel(self):
@@ -402,7 +418,7 @@ class RelojCera:
     def in_reach(self, player_rect):
         """Hay algo con lo que interactuar (para mostrar el icono F)."""
 
-        if not self.visible:
+        if not self.visible or self.sink > 0:
             return False
 
         if self.state == "reparado":
@@ -420,7 +436,7 @@ class RelojCera:
     def interact(self, player_rect):
         """True si la tecla de uso se gasto aca (no seguir con otras cosas)."""
 
-        if not self.visible:
+        if not self.visible or self.sink > 0:
             return False
 
         if self.state == "reparado":
@@ -623,7 +639,7 @@ class RelojCera:
 
         out = []
 
-        if not self.visible:
+        if not self.visible or self.sink > 0:
             return out
 
         flick = 1.0 + 0.05 * math.sin(self._t * 9.0)
@@ -731,14 +747,37 @@ class RelojCera:
 
             sprite = self._clock_stopped
 
-        screen.blit(sprite, camera.apply(self.rect).topleft)
+        self._blit_sinking(screen, sprite, camera.apply(self.rect))
 
     def _draw_candle(self, screen, camera, i):
 
         name = CANDLES[i][0]
         sprite = self._candle_frames[name][self._candle_frame(i)]
 
-        screen.blit(sprite, camera.apply(self.candle_rects[i]).topleft)
+        self._blit_sinking(
+            screen, sprite, camera.apply(self.candle_rects[i]))
+
+    def _blit_sinking(self, screen, sprite, dest):
+        """Hundiendose: baja temblando y lo que queda bajo el piso no se ve."""
+
+        if self.sink <= 0:
+            screen.blit(sprite, dest.topleft)
+            return
+
+        w, h = sprite.get_size()
+        down = int(h * self.sink)
+        shake = int(math.sin(self._t * 40.0) * 2) if self.sink < 1 else 0
+
+        if down < h:
+            screen.blit(
+                sprite, (dest.x + shake, dest.y + down), (0, 0, w, h - down))
+
+        if self.sink < 1:
+
+            # el piso se abre un poco donde se mete
+            hole = pygame.Rect(0, 0, int(w * 0.9), max(4, w // 5))
+            hole.center = (dest.x + w // 2, dest.y + h - 2)
+            pygame.draw.ellipse(screen, (32, 42, 32), hole, 3)
 
     def _draw_pages(self, screen, camera):
 

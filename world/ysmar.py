@@ -92,6 +92,7 @@ class Ysmar(_Hittable):
 
     boss_name = "YSMAR, EL CEREO VERDE"
     bar_color = (150, 235, 150)
+    bar_prefix = "ysmar_barra"      # ysmar_barra_{fondo,golpe,vida,marco}.png
     codex_key = None
     is_boss = True
     contact_damage = False
@@ -167,6 +168,7 @@ class Ysmar(_Hittable):
 
         self.hp = max(0, self.hp - amount)
         self.flash = 0.12
+        audio.play("ysmar_c")
 
         if self.hp <= 0:
             self.orbs = []
@@ -189,6 +191,7 @@ class Ysmar(_Hittable):
         self._sync()
         self._go("intro")
         audio.play("door_break")
+        audio.play("ysmar_a")
 
     def arms(self):
         """Puntas de los cuatro brazos de la cruz."""
@@ -248,6 +251,7 @@ class Ysmar(_Hittable):
                 direction.rotate(turn) * ORB_SPEED, dark))
 
         audio.play("shot")
+        audio.play("ysmar_b", 0.6)
 
     def update(self, dt, player, body, velocity):
         """Devuelve el punto que te golpeo, o None."""
@@ -330,6 +334,7 @@ class Ysmar(_Hittable):
         self.reflected = 0
         self._go("down")
         audio.play("door_hit")
+        audio.play("ysmar_a")
 
     def _fight(self, dt, player, body, velocity):
 

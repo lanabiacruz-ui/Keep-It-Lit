@@ -187,6 +187,14 @@ def desired_music():
         ):
             return "combate"
 
+        # contra Ysmar: la musica de combate de la zona de Orkun, desde que
+        # aparece hasta que cae
+        if (
+            getattr(game, "current_map", "mapa1") == "mapa1"
+            and game.ysmar.fighting
+        ):
+            return "combate"
+
         # la musica tranquila suena al estar en la ZONA de la tienda
         # (no depende de tener abierto el menu de compra)
         zone = getattr(game, "zone_tracker", None)

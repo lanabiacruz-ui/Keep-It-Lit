@@ -650,10 +650,25 @@ YSMAR_PAGES = [
 ]
 
 
+# los verdes de su capucha y su barra de vida
+YSMAR_THEME = dict(
+    DEFAULT_THEME, name="Ysmar", text=(220, 255, 224),
+    shadow=(6, 26, 14), hint=(140, 214, 158), name_bg=(38, 94, 58),
+    name_edge=(150, 235, 150), name_text=(232, 255, 234),
+    dot_on=(150, 235, 150), dot_on_edge=(14, 54, 30),
+    dot_done=(84, 150, 100), dot_next=(52, 86, 62), arrow=(150, 235, 150),
+    spark=(170, 250, 180), glow=(80, 210, 120),
+    frame_border=(96, 178, 116), frame_fill=(12, 32, 20),
+    frame_fill_alpha=242,
+)
+
+
 class YsmarDialog(StumpDialog):
     """El Cereo verde, antes de la pelea."""
 
+    THEME = YSMAR_THEME
     PORTRAITS = ("ysmar_retrato.png",)
+    BLIPS = ("ysmar_a", "ysmar_b", "ysmar_c")
 
     @classmethod
     def default_pages(cls):

@@ -132,13 +132,18 @@ class TalkNPC:
         self.stuck_t = 0.0
         self.trips = 0           # paseos desde la ultima vez que fue a casa
 
+        # escenas (world/ysmar_scene.py): scripted = lo mueve la escena;
+        # ghost = que tan visible es (0 nada, 1 normal)
+        self.scripted = False
+        self.ghost = 1.0
+
         self.guard_until = 0.0   # pose de defensa (ver defend)
 
     @property
     def inside(self):
         """True mientras esta adentro de su casita (no se ve ni choca)."""
 
-        return self.state == "inside"
+        return self.state == "inside" or self.ghost <= 0
 
     # ---- datos
 
@@ -152,7 +157,7 @@ class TalkNPC:
 
     def hitbox(self):
 
-        if self.inside:
+        if self.inside or self.scripted:
             return pygame.Rect(0, 0, 0, 0)
 
         r = pygame.Rect(0, 0, *self.HITBOX)
@@ -163,7 +168,7 @@ class TalkNPC:
     def body_rect(self, zoom):
         """El cuerpo que se ve (mundo): hasta donde llegaria un golpe."""
 
-        if self.inside:
+        if self.inside or self.scripted:
             return pygame.Rect(0, 0, 0, 0)
 
         zoom = max(0.1, float(zoom))
@@ -195,7 +200,7 @@ class TalkNPC:
         """El cuerpo contra el que rebotan los items (mundo): mas ancho y
         alto que la caja de los pies, que es solo para frenar al jugador."""
 
-        if self.inside:
+        if self.inside or self.scripted:
             return pygame.Rect(0, 0, 0, 0)
 
         w = max(12, int(self.screen_height * 0.19))
@@ -211,7 +216,7 @@ class TalkNPC:
 
     def can_talk(self, player):
 
-        if self.inside:
+        if self.inside or self.scripted:
             return False
 
         return player.rect.colliderect(self.talk_rect())
@@ -241,6 +246,9 @@ class TalkNPC:
     def update(self, dt, player=None, game=None):
 
         self._t += dt
+
+        if self.scripted:
+            return
 
         self.moving = False
 
@@ -621,14 +629,19 @@ class TalkNPC:
                 clip_old.clip(pygame.Rect(0, 0, max(0, edge), screen.get_height()))
             )
 
-        screen.blit(shadow, shadow.get_rect(center=(ax, ay - 2)))
+        if self.ghost < 1.0:
+            img = img.copy()
+            img.set_alpha(int(255 * self.ghost))
+
+        else:
+            screen.blit(shadow, shadow.get_rect(center=(ax, ay - 2)))
 
         screen.blit(img, img.get_rect(midbottom=(ax, ay - hop)))
 
         if clip_old is not None:
             screen.set_clip(clip_old)
 
-        if self.marker and self.state not in ("enter", "exit"):
+        if self.marker and not self.scripted and self.state not in ("enter", "exit"):
             self._draw_marker(screen, ax, ay - img.get_height() - 4)
 
     def _draw_marker(self, screen, x, y):

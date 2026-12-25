@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pygame
 
+from world.reloj_cera import CLOCK_CENTER
+
 from core.achievements import achievements
 from core.audio_manager import audio
 from world.items import WorldItem, coin_id_for, split_coins
@@ -1418,7 +1420,36 @@ class SlimeManager:
 
     def targets(self):
 
-        return [s for s in self.slimes if not s.dead]
+        return [
+            s for s in self.slimes
+            if not s.dead and not getattr(s, "scene_t", 0)
+        ]
+
+    def flee_scene(self, dt):
+
+        self.herds = []
+        middle = pygame.Vector2(CLOCK_CENTER)
+
+        for slime in self.slimes:
+
+            away = slime.pos - middle
+            far = away.length()
+
+            slime.scene_t = getattr(slime, "scene_t", 0) + dt
+
+            # los que no estan en la sala se van sin escena
+            if far > 260 or slime.scene_t > 2.5 or slime.dead:
+                slime.gone = True
+                continue
+
+            if not far:
+                away = pygame.Vector2(1, 0)
+
+            slime.age += dt
+            slime.pos += away.normalize() * 150 * dt
+            slime.rect.center = (round(slime.pos.x), round(slime.pos.y))
+
+        self.slimes = [s for s in self.slimes if not s.gone]
 
     def clear(self):
 
@@ -1935,6 +1966,10 @@ class SlimeManager:
                 self.check_t = random.uniform(*FIRST_CHECK)
 
         center = game.player.rect.center
+
+        # escena de Ysmar: huyen y no aparece ninguno hasta que termine
+        if getattr(game, "ysmar_clear", False):
+            return
 
         if map_name == MAP2_NAME:
             self._manage_map2(game)

@@ -67,6 +67,7 @@ from world.elastic import (
 )
 from world.spider import SpiderManager
 from world.tijeretas import TijeretaManager, RAZORWIG_NAME
+from world.ysmar_scene import YsmarScene
 from world.ysmar import Ysmar, CENTER as YSMAR_CENTER, TRIGGER_R as YSMAR_TRIGGER
 from ui.boss_dialog import YsmarDialog
 from world.reloj_cera import RelojCera
@@ -1221,6 +1222,8 @@ class NewGame:
 
         # mision "El Cereo verde" (world/ysmar.py)
         self.ysmar = Ysmar()
+        self.ysmar_scene = YsmarScene()
+        self.ysmar_clear = False
         self.ysmar_met = False
         self._ysmar_prev = None
 
@@ -8710,6 +8713,13 @@ class NewGame:
             if self.map2_rescue is not None:
                 self.map2_rescue.tick(dt)
 
+            # la escena de Ysmar corre mientras el habla
+            self.ysmar_scene.tick(dt, self)
+
+            if self.ysmar.fighting:
+                self.camera.update(
+                    self.player, focus=self._cinematic_focus())
+
             self.tutorial.update(
                 dt
             )
@@ -9260,6 +9270,7 @@ class NewGame:
 
         self.tijeretas.update(dt, self)
         self._update_ysmar(dt)
+        self.ysmar_scene.tick(dt, self)
 
         self._sync_reloj()
         self.reloj.update(
@@ -10288,6 +10299,7 @@ class NewGame:
 
         if self._m1_here():
             self.ysmar.draw(self.screen, self.camera)
+            self.ysmar_scene.draw(self.screen, self.camera)
 
         now = pygame.time.get_ticks() / 1000.0
 
