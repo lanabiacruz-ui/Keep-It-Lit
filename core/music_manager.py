@@ -45,6 +45,9 @@ class MusicManager:
         self.target = None
         self.fade = 0.0
 
+        # 1.0 = normal; menos mientras suena algo que tiene que oirse
+        self.duck = 1.0
+
         self._hold = 0.0
         self._stingers = {}
 
@@ -159,7 +162,7 @@ class MusicManager:
         gain = TRACKS[self.current]["gain"]
 
         pygame.mixer.music.set_volume(
-            max(0.0, min(1.0, self.volume * gain * self.fade))
+            max(0.0, min(1.0, self.volume * gain * self.fade * self.duck))
         )
 
     def update(self, dt):

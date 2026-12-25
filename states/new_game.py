@@ -94,6 +94,8 @@ from ui.shop_plan import (
     sanitize_draft,
 )
 from ui.tutorial import Tutorial
+from core.music_manager import music
+from ui.ability_screen import AbilityScreen
 from ui.map2_scene import Map2Scene, Map2Finale, EyeMonster
 from ui.map2_rescue import (
     Map2Rescue, FaroleroNPC, RescueDoor, ShopDecor, RescuerDialog
@@ -899,6 +901,22 @@ class NewGame:
 
         self.gems_green = int(self.save_data.get("gems_green", 0))
 
+        # pantallas de habilidad nueva (vela, antorcha y dash), una sola vez
+        self.vela_skills_seen = bool(
+            self.save_data.get("vela_skills_seen", False)
+        )
+        self.torch_skills_seen = bool(
+            self.save_data.get("torch_skills_seen", False)
+        )
+        # el dash lo da la primera gema de Orkun
+        self.dash_unlocked = bool(
+            self.save_data.get("dash_unlocked", False)
+        )
+        music.duck = 1.0
+        self.ability_screen = None
+        self._ability_wait = None
+        self._ability_kind = None
+
         self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
         self.stump_visits = int(self.save_data.get("stump_visits", 0))
         self.duo_visits = int(self.save_data.get("duo_charlas", 0))
@@ -1402,6 +1420,14 @@ class NewGame:
         )["consumo"]
 
         self.has_match = True
+
+        if (
+            (self.light_type == "vela" and not self.vela_skills_seen)
+            or (self.light_type == "antorcha" and not self.torch_skills_seen)
+        ):
+            # un instante para que se vea que la agarraste
+            self._ability_wait = 0.6
+            self._ability_kind = self.light_type
 
         # consejo en el momento justo: recien consiguio la antorcha
         if (
@@ -6468,6 +6494,9 @@ class NewGame:
             "boss2_intro_seen": self.boss2_intro_seen,
             "shop_intro_seen": self.shop_intro_seen,
             "shop_red_seen": self.shop_red_seen,
+            "vela_skills_seen": self.vela_skills_seen,
+            "torch_skills_seen": self.torch_skills_seen,
+            "dash_unlocked": self.dash_unlocked,
             "shop_said": sorted(self.shop_said),
             "shop_visits": self.shop_visits,
             "gems": self.gems,
@@ -7415,6 +7444,12 @@ class NewGame:
 
     def handle_event(self, event):
 
+        if self.ability_screen is not None:
+
+            self.ability_screen.handle_event(event)
+
+            return None
+
         # una vez que perdiste no se puede hacer nada (mover, atacar, usar
         # items, pausar...). El cierre de la ventana lo maneja main.py.
         if self.state in ("dying", "lost"):
@@ -8007,6 +8042,18 @@ class NewGame:
 
                 self.begin_map2_intro()
 
+            elif (
+                controls.matches("dash", event.key)
+                and self.state == "playing"
+            ):
+
+                if (
+                    self.dash_unlocked
+                    and not self.cinematic_lock()
+                    and self.player.dash.start(self.player)
+                ):
+                    audio.play("fireball")
+
             elif event.key == pygame.K_SPACE and self.state == "playing":
 
                 # atrapado en una trampa: el espacio llena la barra y no salta
@@ -8272,7 +8319,83 @@ class NewGame:
         return allowed
 
 
+    def _update_ability_screen(self, dt):
+        """True mientras la pantalla de habilidad tiene frenado el juego."""
+
+        if self.ability_screen is not None:
+
+            self.ability_screen.update(dt)
+
+            if self.ability_screen.done:
+                if self.ability_screen.kind == "dash":
+                    self.dash_unlocked = True
+                elif self.ability_screen.kind == "antorcha":
+                    self.torch_skills_seen = True
+                else:
+                    self.vela_skills_seen = True
+
+                self.ability_screen = None
+                self._save()
+
+            return True
+
+        if (
+            self._ability_wait is None
+            and not self.dash_unlocked
+            and (
+                self.gems > 0
+                # ya la habia ganado antes (y no esta tirada en el piso)
+                or (
+                    self.arena.completed
+                    and not any(
+                        i.item_id == "gema" for i in self.world_items
+                    )
+                )
+            )
+        ):
+            # tiene la gema de Orkun (o ya la habia ganado antes)
+            self._ability_wait = 1.2
+            self._ability_kind = "dash"
+
+        if (
+            self._ability_wait is None
+            or self.state != "playing"
+            or self.pause_view is not None
+            or self.tutorial is not None
+            or self.shop is not None
+            or self.minigame is not None
+            or self.map_switch.active
+            or self.cinematic_lock()
+            or self.map2_scene is not None
+            or self.map2_finale is not None
+            or self.map2_rescue is not None
+        ):
+            return False
+
+        self._ability_wait -= dt
+
+        if self._ability_wait > 0:
+            return False
+
+        self._ability_wait = None
+        self._fire_hold = False
+        self.attack_buffer.clear()
+        self.inventory_panel = None
+        # la ultima imagen del juego, para la transicion a negro
+        self.ability_screen = AbilityScreen(
+            (self.width, self.height), self.player, self.screen.copy(),
+            self._ability_kind,
+            controls.label(
+                "dash" if self._ability_kind == "dash" else "attack_mode"
+            )
+        )
+
+        return True
+
     def update(self, dt):
+
+        if self._update_ability_screen(dt):
+            return None
 
         # el inventario no pausa, pero se cierra solo si algo lo tapa
         if self.inventory_panel is not None:
@@ -9553,6 +9676,12 @@ class NewGame:
 
     def draw(self):
 
+        if self.ability_screen is not None:
+
+            self.ability_screen.draw(self.screen)
+
+            return
+
         shake_x, shake_y = self.fx.shake_offset()
 
         self.camera.x += shake_x
@@ -9928,6 +10057,9 @@ class NewGame:
 
         if self.farolero is not None:
             self.farolero.draw(self.screen, self.camera)
+
+        # estelas y destellos del dash (por encima de la oscuridad: brillan)
+        self.player.dash.draw(self.screen, self.camera)
 
         if self.cine_player_boost > 0.01:
             self._draw_player_boost()

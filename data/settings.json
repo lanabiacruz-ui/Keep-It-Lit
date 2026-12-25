@@ -1,5 +1,17 @@
 {
     "fullscreen": true,
     "music_volume": 0.295,
-    "sfx_volume": 0.442
+    "sfx_volume": 0.442,
+    "skins_seen": [
+        "derribapuertas",
+        "gelatinero",
+        "pirotecnico",
+        "dragon_monedas",
+        "zona_1",
+        "coctel",
+        "region_1",
+        "slime_brillante",
+        "exterminador",
+        "perder_50"
+    ]
 }

@@ -2,6 +2,7 @@ import math
 import pygame
 from pathlib import Path
 
+from player.dash import Dash
 from player.movement import PlayerMovement
 from player import walk_anim as wa
 from core import skins as skin_lib
@@ -121,6 +122,7 @@ class Player:
         self._kb_rest = pygame.Vector2()
 
         self.grabbed = False
+        self.dash = Dash()
         self.grab_lift = 0.0
 
         # atrapado en una trampa de la arena: no se mueve
@@ -780,11 +782,32 @@ class Player:
 
         return frames
 
+    def current_frame(self):
+        """El cuadro que se esta mostrando (lo usan las estelas del dash)."""
+
+        frames = self.frames
+
+        if self.has_torch:
+            frames = {
+                "antorcha": self.frames_antorcha,
+                "vela": self.frames_vela,
+            }.get(self.torch_kind, self.frames_torch) or self.frames
+
+        cycle = frames[self.direction]
+
+        return cycle[self.animation_frame % len(cycle)]
+
     def update(self, dt, collision_map):
 
         if self.grabbed or self.trapped:
 
+            self.dash.left = 0.0
             result = (False, None)
+
+        elif self.dash.active:
+
+            self.dash.move(dt, self, collision_map)
+            result = (True, None)
 
         else:
 
@@ -811,6 +834,8 @@ class Player:
             self.rect.centerx,
             self.rect.bottom + 3
         )
+
+        self.dash.update(dt, self)
 
         if self.jump_t > 0:
 

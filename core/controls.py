@@ -18,8 +18,8 @@ GROUPS = [
             ("down", "Abajo"),
             ("left", "Izquierda"),
             ("right", "Derecha"),
+            ("dash", "Dash"),
             ("emotes", "Baile"),
-            ("inventory", "Abrir inventario"),
         ],
     ),
     (
@@ -42,6 +42,7 @@ GROUPS = [
             ("slot4", "Casillero 4"),
             ("potion1", "Poción 1"),
             ("potion2", "Poción 2"),
+            ("inventory", "Abrir inventario"),
         ],
     ),
 ]
@@ -56,6 +57,7 @@ DEFAULTS = {
     "use": pygame.K_f,
     "magnet": pygame.K_o,
     "attack_mode": pygame.K_g,
+    "dash": pygame.K_LSHIFT,
     "emotes": pygame.K_b,
     "inventory": pygame.K_i,
     "slot1": pygame.K_1,
@@ -164,6 +166,20 @@ class Controls:
 
                 if value > 0 and value not in FIXED_KEYS:
                     loaded[action] = value
+
+        # ajustes de antes del dash: si su tecla ya la usas para otra cosa,
+        # el dash va a una libre (sin borrar tus teclas)
+        if "dash" not in saved:
+
+            used = {code for act, code in loaded.items() if act != "dash"}
+
+            for code in (
+                pygame.K_LSHIFT, pygame.K_RSHIFT, pygame.K_LCTRL,
+                pygame.K_c, pygame.K_v,
+            ):
+                if code not in used:
+                    loaded["dash"] = code
+                    break
 
         if len(set(loaded.values())) != len(loaded):
 

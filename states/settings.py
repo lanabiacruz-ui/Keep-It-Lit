@@ -1182,6 +1182,12 @@ class Settings:
                     "el imán)."
                 ),
                 (
+                    [key("dash")],
+                    "Dash",
+                    "Impulso corto hacia donde te mueves (se consigue con "
+                    "la gema de Orkun)."
+                ),
+                (
                     [key("attack_mode")],
                     "Cambiar golpe",
                     "Alterna entre golpe común y bola de fuego (solo "
