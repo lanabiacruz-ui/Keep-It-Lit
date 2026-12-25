@@ -24,7 +24,7 @@ import random
 import pygame
 
 from core.audio_manager import audio
-from ui.tutorial import DEFAULT_THEME, ROOT_DIR, Tutorial
+from ui.tutorial import DEFAULT_THEME, FRAME_IMAGE, ROOT_DIR, Tutorial, ghost_frame
 
 
 COMBAT_DIR = ROOT_DIR / "assets" / "maps" / "combate"
@@ -465,31 +465,179 @@ class StumpDialog(BossDialog):
         return cls(screen_size, pages=pages)
 
 
+# ------------------------------------------- Gemelos de Orkun (mini jefe)
+# Cada pagina es (quien habla, texto): "grom", "vex" o "dos"
+
 DUO_PAGES = [
-    "Orkun nos dejó una sola orden: nadie pasa.",
-    "Uno golpea. El otro remata.",
-    "Nunca peleamos solos. Tú sí.",
+    ("vex", "Otra llama. Todas llegan igual: despacio, en silencio... "
+            "creyendo que son la primera."),
+    ("grom", "La anterior sigue dentro de mí. Cuando me quedo quieto, "
+             "todavía brilla."),
+    ("vex", "Antes éramos uno solo. Un hachazo nos partió en dos. "
+            "Yo me quedé con el filo."),
+    ("grom", "Yo, con el hambre."),
+    ("dos", "Ninguno se quedó con la piedad."),
 ]
 
+# las siguientes veces: un intercambio corto
+DUO_TAUNTS = [
+    [("vex", "Ya conocemos tus pasos. Retrocedes siempre hacia el mismo lado."),
+     ("grom", "Allí te esperamos.")],
+    [("vex", "Dicen que quien insiste, aprende."),
+     ("grom", "Quien insiste, alimenta.")],
+    [("grom", "Guardé un lugar para tu luz. Junto a las otras."),
+     ("vex", "No lo hagas esperar.")],
+]
 
-class DuoDialog(StumpDialog):
-    """Los dos slimes de Orkun."""
+DUO_CAST = {
+    "grom": dict(
+        DEFAULT_THEME, name="Grom", text=(226, 255, 206),
+        shadow=(10, 30, 8), hint=(160, 214, 130), name_bg=(62, 112, 44),
+        name_edge=(166, 236, 90), name_text=(238, 255, 224),
+        dot_on=(166, 236, 90), dot_on_edge=(24, 56, 14),
+        dot_done=(96, 150, 70), dot_next=(62, 88, 52), arrow=(166, 236, 90),
+        spark=(150, 224, 96), glow=(100, 210, 60),
+        frame_border=(120, 190, 76), frame_fill=(20, 34, 16),
+        frame_fill_alpha=240,
+    ),
+    "vex": dict(
+        DEFAULT_THEME, name="Vex", text=(214, 255, 250),
+        shadow=(4, 26, 28), hint=(128, 210, 204), name_bg=(30, 98, 100),
+        name_edge=(110, 236, 222), name_text=(226, 255, 252),
+        dot_on=(110, 236, 222), dot_on_edge=(8, 52, 54),
+        dot_done=(60, 140, 136), dot_next=(46, 82, 84), arrow=(110, 236, 222),
+        spark=(130, 240, 226), glow=(50, 200, 190),
+        frame_border=(78, 186, 178), frame_fill=(10, 30, 34),
+        frame_fill_alpha=240,
+    ),
+    "dos": dict(
+        DEFAULT_THEME, name="Grom y Vex", text=(255, 226, 210),
+        shadow=(40, 6, 2), hint=(240, 150, 120), name_bg=(140, 40, 30),
+        name_edge=(255, 112, 80), name_text=(255, 238, 228),
+        dot_on=(255, 112, 80), dot_on_edge=(70, 14, 6),
+        dot_done=(160, 76, 60), dot_next=(94, 52, 44), arrow=(255, 112, 80),
+        spark=(190, 240, 110), glow=(255, 80, 50),
+        frame_border=(220, 82, 58), frame_fill=(36, 12, 10),
+        frame_fill_alpha=242,
+    ),
+}
 
-    PORTRAITS = ("orkun_slimes.png",)
 
-    @classmethod
-    def default_pages(cls):
-        return DUO_PAGES
+class DuoDialog(BossDialog):
+    """Grom y Vex se turnan: cada uno con su cara, sus colores y su voz."""
+
+    THEME = DUO_CAST["grom"]
+
+    CHAR_FRACTION = 0.46
+    TYPE_SPEED = 30.0
+    BLIP_EVERY = 3
+    PAUSE_END = 0.45
+    PAUSE_COMMA = 0.20
+    PAUSE_DOTS = 0.30
+    HOP_TIME = 0.3
+
+    VOICES = {
+        "grom": ("grom_a", "grom_b", "grom_c"),
+        "vex": ("vex_a", "vex_b", "vex_c"),
+        "dos": ("grom_a", "vex_a", "grom_b", "vex_b"),
+    }
+
+    def __init__(self, screen_size, pages, **kwargs):
+
+        self.speakers = [who for who, _ in pages]
+        self._cast = None
+        super().__init__(screen_size, pages=[t for _, t in pages], **kwargs)
 
     @classmethod
     def for_visit(cls, screen_size, visits):
 
         if visits <= 1:
-            pages = DUO_PAGES
-        elif visits <= 3:
-            pages = [("Volviste. Seguimos siendo dos.",
-                      "Orkun no olvida. Nosotros tampoco.")[visits - 2]]
-        else:
-            pages = ["Otra vez tú."]
+            return cls(screen_size, DUO_PAGES)
 
-        return cls(screen_size, pages=pages)
+        return cls(screen_size, random.choice(DUO_TAUNTS))
+
+    def _source_character(self):
+
+        def load(name):
+            img = pygame.image.load(
+                str(COMBAT_DIR / f"orkun_slime_{name}.png")).convert_alpha()
+            return img.subsurface(img.get_bounding_rect()).copy()
+
+        low, tall = load("bajo"), load("alto")
+        dagger = pygame.transform.rotate(load("daga"), 65)
+
+        # los tres retratos en lienzos iguales: el globo no se mueve
+        size = (290, 250)
+        cast = {k: pygame.Surface(size, pygame.SRCALPHA) for k in DUO_CAST}
+
+        def put(surf, img, height, x, bottom=250):
+            w = int(img.get_width() * height / img.get_height())
+            img = pygame.transform.smoothscale(img, (w, height))
+            surf.blit(img, img.get_rect(midbottom=(x, bottom)))
+
+        put(cast["grom"], low, 180, 145)
+        put(cast["vex"], tall, 240, 135)
+        put(cast["vex"], dagger, 110, 215, 190)
+        put(cast["dos"], tall, 236, 195)
+        put(cast["dos"], dagger, 96, 260, 180)
+        put(cast["dos"], low, 140, 105)
+
+        self._portraits = cast
+
+        return cast["grom"]
+
+    def _scale_character(self, char, char_height):
+
+        width = int(char.get_width() * char_height / char.get_height())
+
+        return pygame.transform.smoothscale(char, (width, char_height))
+
+    def _pop(self):
+        """Cambia de hablante: cara, colores, voz y un golpe de sonido."""
+
+        who = self.speakers[self.index]
+
+        if self._cast is None:
+
+            height = self.char_rect.height
+
+            # el globo sin pintar, para repintarlo con cada color
+            plain = self._load_cropped(FRAME_IMAGE, None)
+
+            if plain is None:
+                plain = self._fallback_frame(428, 152)
+
+            plain = pygame.transform.smoothscale(
+                self._solidify(plain, (255, 255, 255)), self.frame.get_size())
+
+            self._cast = {
+                key: (
+                    self._scale_character(self._portraits[key], height),
+                    ghost_frame(
+                        plain, theme["frame_border"], theme["frame_fill"],
+                        theme["frame_fill_alpha"]),
+                    self._make_glow(height, theme["glow"]),
+                )
+                for key, theme in DUO_CAST.items()
+            }
+
+        self.THEME = DUO_CAST[who]
+        self.character, self.frame, self.glow = self._cast[who]
+        self._char_orig = self.character
+        self.mouth_open = []
+        self.BLIPS = self.VOICES[who]
+
+        super()._pop()
+
+        audio.play("golem_thud" if who == "dos" else self.BLIPS[0])
+
+    def _draw_sparks(self, screen, dx):
+        """Gotas de baba en vez de chispas."""
+
+        for s in self.sparks:
+
+            k = s["age"] / s["life"]
+            pygame.draw.circle(
+                screen, self.THEME["spark"],
+                (int(s["x"]) + dx, int(s["y"] + 120 * k * k)),
+                max(1, int(s["size"] * (1 - k))))

@@ -44,13 +44,19 @@ _bar = {}
 
 def draw_bar(screen, boss):
 
-    if not _bar:
+    # cada mini jefe puede traer su propia barra (mismos 4 archivos)
+    prefix = getattr(boss, "bar_prefix", "grimstump_barra")
+    bar = _bar.get(prefix)
+
+    if bar is None:
+
+        bar = _bar[prefix] = {}
 
         for name in ("fondo", "golpe", "vida", "marco"):
             img = pygame.image.load(str(
-                IMAGE.parent / f"grimstump_barra_{name}.png"
+                IMAGE.parent / f"{prefix}_{name}.png"
             )).convert_alpha()
-            _bar[name] = pygame.transform.smoothscale(img, BAR_SIZE)
+            bar[name] = pygame.transform.smoothscale(img, BAR_SIZE)
 
     x = (screen.get_width() - BAR_SIZE[0]) // 2
     frac = max(0.0, min(1.0, boss.hp / boss.max_hp))
@@ -61,19 +67,19 @@ def draw_bar(screen, boss):
     boss._bar_time = now
     boss.shown_hp = max(frac, getattr(boss, "shown_hp", 1.0) - 0.35 * dt)
 
-    screen.blit(_bar["fondo"], (x, BAR_TOP))
+    screen.blit(bar["fondo"], (x, BAR_TOP))
 
     for name, amount in (("golpe", boss.shown_hp), ("vida", frac)):
 
         if amount > 0:
             cut = BAR_FILL_X + max(2, int(BAR_FILL_W * amount))
-            screen.blit(_bar[name], (x, BAR_TOP), (0, 0, cut, BAR_SIZE[1]))
+            screen.blit(bar[name], (x, BAR_TOP), (0, 0, cut, BAR_SIZE[1]))
 
-    screen.blit(_bar["marco"], (x, BAR_TOP))
+    screen.blit(bar["marco"], (x, BAR_TOP))
 
     font = pygame.font.Font(None, 34)
 
-    for color, off in (((0, 0, 0), 2), ((255, 224, 170), 0)):
+    for color, off in (((0, 0, 0), 2), (getattr(boss, "bar_color", (255, 224, 170)), 0)):
         text = font.render(boss.boss_name, True, color)
         screen.blit(text, text.get_rect(
             midtop=(screen.get_width() // 2 + off, BAR_TOP + 80 + off)

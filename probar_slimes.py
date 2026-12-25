@@ -34,7 +34,7 @@ for path in sorted(saves.glob("save_*.json")):
         shutil.copy2(path, backup)
 
     data.update(arena_wave=9, arena_completed=False,
-                stump_done=True, duo_done=False)
+                stump_done=True, duo_done=False, duo_charlas=0)
     path.write_text(json.dumps(data, indent=4, ensure_ascii=False),
                     encoding="utf-8")
     found += 1

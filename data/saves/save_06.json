@@ -2,55 +2,27 @@
     "player_name": "123",
     "mode": "normal",
     "created_at": "2026-10-25T03:00:00-03:00",
-    "last_played": "2026-12-25T07:34:05",
+    "last_played": "2026-12-25T08:10:42",
     "password_salt": "8f4b9bd1ff56836ef450965a72ea1153",
     "password_hash": "ac0b0c356e6b27993a95da65fbbc71a712023539db99969f90146cc3aab7dc98",
-    "x": 1263,
-    "y": 522,
-    "coins": 75882,
+    "x": 984,
+    "y": 944,
+    "coins": 73130,
     "gems": 6,
     "gems_green": 1,
     "has_match": true,
-    "light": "vela",
-    "vida": 0.7346000000000013,
+    "light": "fosforo",
+    "vida": 0.9614666666666649,
     "escudo": 0.0,
     "inventory": [
-        [
-            "aceite",
-            13
-        ],
-        [
-            "polvora",
-            15
-        ],
-        [
-            "hongo_azul",
-            15
-        ],
-        [
-            "aceite",
-            12
-        ],
-        [
-            "pocion_invisibilidad",
-            1
-        ],
-        [
-            "pocion_velocidad",
-            1
-        ]
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
     ],
-    "collected": [
-        "moneda_sala_central#1",
-        "moneda_pasillo_tienda#0",
-        "moneda_pasillo_tienda#1",
-        "moneda_sala_central#0",
-        "madera_10#0",
-        "moneda_pasillo_der#0",
-        "madera_05#0",
-        "moneda_pasillo_cabana#0",
-        "moneda_pasillo_cabana#1"
-    ],
+    "collected": [],
     "item_seed": 757481128,
     "arena_wave": 9,
     "arena_completed": false,
@@ -271,10 +243,10 @@
         "tronco"
     ],
     "stats": {
-        "items_used": 2658,
+        "items_used": 2697,
         "chests_opened": 95,
-        "purchases": 161,
-        "fireballs": 6337,
+        "purchases": 165,
+        "fireballs": 6747,
         "kills": 679,
         "slimes": 9
     },
@@ -322,60 +294,75 @@
     "death_drops": [
         {
             "k": "item",
-            "id": "madera",
-            "x": 950,
-            "y": 571,
-            "map": "mapa1",
-            "ttl": 61.3
-        },
-        {
-            "k": "item",
-            "id": "madera",
-            "x": 922,
-            "y": 156,
-            "map": "mapa1",
-            "ttl": 69.4
-        },
-        {
-            "k": "item",
             "id": "hongo_azul",
-            "x": 982,
+            "x": 884,
             "y": 154,
             "map": "mapa1",
-            "ttl": 157.2
+            "ttl": 118.0
         },
         {
             "k": "item",
             "id": "hongo_azul",
-            "x": 995,
-            "y": 158,
+            "x": 983,
+            "y": 160,
             "map": "mapa1",
-            "ttl": 157.4
+            "ttl": 118.1
         },
         {
             "k": "item",
             "id": "hongo_azul",
-            "x": 931,
-            "y": 156,
+            "x": 999,
+            "y": 169,
             "map": "mapa1",
-            "ttl": 157.5
+            "ttl": 118.2
         },
         {
             "k": "item",
             "id": "hongo_azul",
-            "x": 1018,
-            "y": 147,
+            "x": 966,
+            "y": 168,
             "map": "mapa1",
-            "ttl": 157.7
+            "ttl": 118.3
         },
         {
-            "k": "light",
-            "id": "antorcha",
-            "life": 1.0,
-            "x": 953,
-            "y": 164,
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 979,
+            "y": 176,
             "map": "mapa1",
-            "ttl": 5.4
+            "ttl": 203.8
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 898,
+            "y": 162,
+            "map": "mapa1",
+            "ttl": 203.9
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 880,
+            "y": 169,
+            "map": "mapa1",
+            "ttl": 204.1
+        },
+        {
+            "k": "item",
+            "id": "hongo_azul",
+            "x": 943,
+            "y": 154,
+            "map": "mapa1",
+            "ttl": 204.2
+        },
+        {
+            "k": "item",
+            "id": "aceite",
+            "x": 1600,
+            "y": 616,
+            "map": "mapa1",
+            "ttl": 257.0
         },
         {
             "k": "item",
@@ -701,7 +688,7 @@
         "rico",
         "visitas"
     ],
-    "shop_visits": 75,
+    "shop_visits": 79,
     "hero_name": "",
     "door_damage": {},
     "first_match": false,
@@ -729,7 +716,7 @@
         "spot": null
     },
     "sombra": null,
-    "sombras": 4,
+    "sombras": 0,
     "mochila": null,
     "sombras_mundo": [
         {
@@ -791,7 +778,7 @@
                     1
                 ]
             ],
-            "hits": 2
+            "hits": 3
         },
         {
             "map": "mapa1",
@@ -850,6 +837,131 @@
                 ]
             ],
             "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1548,
+            "y": 641,
+            "slots": [
+                [
+                    "aceite",
+                    11
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "hongo_azul",
+                    13
+                ],
+                [
+                    "aceite",
+                    11
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1557,
+            "y": 412,
+            "slots": [
+                [
+                    "aceite",
+                    10
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "hongo_azul",
+                    9
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                null
+            ],
+            "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1597,
+            "y": 482,
+            "slots": [
+                [
+                    "polvora",
+                    13
+                ],
+                [
+                    "aceite",
+                    13
+                ],
+                [
+                    "hongo_azul",
+                    11
+                ],
+                [
+                    "aceite",
+                    13
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 0
+        },
+        {
+            "map": "mapa1",
+            "x": 1556,
+            "y": 385,
+            "slots": [
+                [
+                    "aceite",
+                    7
+                ],
+                [
+                    "polvora",
+                    15
+                ],
+                [
+                    "hongo_azul",
+                    11
+                ],
+                [
+                    "aceite",
+                    15
+                ],
+                [
+                    "pocion_invisibilidad",
+                    1
+                ],
+                [
+                    "pocion_velocidad",
+                    1
+                ]
+            ],
+            "hits": 0
         }
     ],
     "quests_v2": {
@@ -868,11 +980,11 @@
         "gelea": 15,
         "madera": 5,
         "hongo_amarillo": 1,
-        "aceite": 206,
-        "hongo_azul": 161,
+        "aceite": 225,
+        "hongo_azul": 178,
         "cera": 3,
-        "polvora": 56,
-        "pocion_velocidad": 6,
+        "polvora": 58,
+        "pocion_velocidad": 7,
         "pocion_invisibilidad": 6
     },
     "caja_mago": {
@@ -887,5 +999,6 @@
     "stump_visits": 0,
     "stump_done": true,
     "duo_done": false,
-    "duo_visits": 1
+    "duo_visits": 1,
+    "duo_charlas": 6
 }

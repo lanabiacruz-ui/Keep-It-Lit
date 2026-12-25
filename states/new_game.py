@@ -893,7 +893,7 @@ class NewGame:
 
         self.sombras = int(self.save_data.get("sombras", SHADOWS_START))
         self.stump_visits = int(self.save_data.get("stump_visits", 0))
-        self.duo_visits = int(self.save_data.get("duo_visits", 0))
+        self.duo_visits = int(self.save_data.get("duo_charlas", 0))
 
         # mochila: UN casillero extra que solo se ve y se usa dentro de la
         # pantalla de inventario (ui/inventory_panel.py). [item_id, cantidad]
@@ -6478,7 +6478,7 @@ class NewGame:
             "arena_wave": self.arena.wave,
             "stump_done": self.arena.mini_done,
             "duo_done": self.arena.duo_done,
-            "duo_visits": self.duo_visits,
+            "duo_charlas": self.duo_visits,
             "arena_completed": self.arena.completed,
             "arena_left_wave": self.arena_left.wave,
             "arena_left_completed": self.arena_left.completed,

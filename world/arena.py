@@ -5525,7 +5525,8 @@ class Arena:
                 "death": (10.0, 0.8, 50), "crumble": (2.5, 0.15, 8),
                 "emerge": (4.0, 0.25, 18), "strike": (2.5, 0.12, 10),
                 "hit": (2.0, 0.10, 8), "throw": (0.0, 0.0, 7),
-                "bounce": (0.0, 0.0, 4),
+                "bounce": (0.0, 0.0, 4), "crash": (9.0, 0.40, 34),
+                "land": (5.0, 0.20, 16), "dash": (0.0, 0.0, 8),
             }[event]
 
             if amp:
@@ -5536,8 +5537,8 @@ class Arena:
                 game.fx._spark(
                     where.x, where.y, random.uniform(0, math.tau),
                     random.uniform(50, 170), random.uniform(0.25, 0.7),
-                    random.choice(((196, 148, 92), (240, 214, 160),
-                                   (108, 140, 70))),
+                    random.choice(getattr(boss, "spark_colors", (
+                        (196, 148, 92), (240, 214, 160), (108, 140, 70)))),
                     size=random.uniform(1.6, 2.8), drag=2.4, streak=True,
                 )
 
@@ -6736,6 +6737,8 @@ class Arena:
                 e_on, e_light = light_on, light_world
 
             if isinstance(enemy, TreeMiniBoss):
+                # las olas de los gemelos se saltan
+                enemy.airborne = p.jump_height > 1.5
                 hurt = enemy.update(
                     dt, target, body,
                     lambda q: (

@@ -90,6 +90,13 @@ SOUNDS = {
     "guerrero_saludo": (0.45, 0.30),
     "enano_saludo":   (0.40, 0.30),
     # Stump King (mini jefe)
+    # Gemelos de Orkun (tools/make_orkun_art.py)
+    "grom_a":         (0.55, 0.0),
+    "grom_b":         (0.55, 0.0),
+    "grom_c":         (0.55, 0.0),
+    "vex_a":          (0.40, 0.0),
+    "vex_b":          (0.40, 0.0),
+    "vex_c":          (0.40, 0.0),
     "stump_a":        (0.45, 0.0),
     "stump_b":        (0.45, 0.0),
     "stump_c":        (0.45, 0.0),
