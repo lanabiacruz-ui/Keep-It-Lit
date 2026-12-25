@@ -22,6 +22,8 @@ from world.miniboss import (
 from world.boss_cinematic import BossCinematic
 from ui.boss_dialog import GolemDialog, PinaDialog, StumpDialog, DuoDialog
 from world.slime_duo import SlimeDuo
+from world.slime_duo import DIE_TIME as DUO_DIE_TIME, FALL_TIME as DUO_FALL_TIME
+from world.death_fx import DeathFx
 from world.boss_golem import (
     GolemBoss, GolemBossArt, BOSS_NAME as GOLEM_BOSS_NAME
 )
@@ -5112,6 +5114,7 @@ class Arena:
         self.shots = []
         self.mini_done = False
         self.duo_done = False
+        self.death_fx = []       # muertes epicas en curso
         self.mini_kind = "stump"
         self.mini_reward = False
         self.art = EnemyArt()
@@ -5533,6 +5536,9 @@ class Arena:
             if amp:
                 game.fx.shake(amp, length)
 
+            if event == "death":
+                self._mini_death(boss, where)
+
             for _ in range(count):
 
                 game.fx._spark(
@@ -5676,6 +5682,23 @@ class Arena:
                     size=random.uniform(1.6, 2.8), drag=2.6, streak=True,
                 )
 
+    def _mini_death(self, boss, where):
+        """Arranca la muerte epica de Stump King o de uno de los gemelos."""
+
+        if not isinstance(boss, SlimeDuo):
+            self.death_fx.append(DeathFx(
+                "stump", lambda: boss.pos, 1.4, ready=lambda: boss.dead))
+            return
+
+        body = min((boss.low, boss.tall),
+                   key=lambda b: b.pos.distance_to(where))
+        last = boss.state == "die"
+
+        self.death_fx.append(DeathFx(
+            "grom" if body is boss.low else "vex",
+            lambda: body.pos + pygame.Vector2(0, -10),
+            DUO_DIE_TIME * 0.8 if last else DUO_FALL_TIME * 0.75))
+
     def _boss_event(self, game, boss, event):
 
         fx = game.fx
@@ -5697,6 +5720,11 @@ class Arena:
 
             # el golpe final: todo se congela un instante y arranca la caida
             self.cinematic.start_victory(game)
+
+            self.death_fx.append(DeathFx(
+                "golem" if boss.codex_key == "jefe_golem" else "pina",
+                lambda: boss.pos, 4.6, ready=lambda: boss.dead,
+                size=boss.size))
 
             fx.hitstop = max(fx.hitstop, 0.3)
             fx.shake(9.0, 0.7)
@@ -6523,6 +6551,11 @@ class Arena:
 
         self._update_fx(dt)
 
+        for death in self.death_fx:
+            death.update(dt, game)
+
+        self.death_fx = [d for d in self.death_fx if not d.done]
+
         if self.state != self.WAVE:
             self.mosquito_alert = False
 
@@ -6706,6 +6739,11 @@ class Arena:
 
             if key and not e.spawning:
                 game.discover_enemy(key)
+
+            # los gemelos: cada hermano tiene su propia ficha
+            if isinstance(e, SlimeDuo) and not e.spawning:
+                game.discover_enemy("grom")
+                game.discover_enemy("vex")
 
         # partidas donde ya se habia vencido: que igual aparezca la ficha
         if getattr(self, "mini_done", False):
@@ -7240,6 +7278,10 @@ class Arena:
         # las trampas van en el piso, debajo de todo lo demas
         self.traps.draw_world(screen, camera)
 
+        # restos de jefes que ya cayeron al piso
+        for death in self.death_fx:
+            death.draw_floor(screen, camera)
+
         view = screen.get_rect().inflate(320, 320)
 
         for enemy in self.enemies:
@@ -7404,6 +7446,9 @@ class Arena:
             size = max(2, int(3 * camera.zoom * alpha))
 
             pygame.draw.circle(screen, part["color"], (sx, sy), size)
+
+        for death in self.death_fx:
+            death.draw(screen, camera)
 
     def _draw_hongun_glow(self, screen, camera, enemy):
 

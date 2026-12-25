@@ -91,6 +91,9 @@ class SkinsMenu:
             else self.PANEL_MONITOR
         )
 
+        # al abrir el menu ya se vieron las skins nuevas
+        skin_lib.mark_seen()
+
         self.skins = list(skin_lib.SKINS)
 
         self.equipped = skin_lib.get_skin()

@@ -38,6 +38,18 @@ def format_coins(amount):
     return text + suffix
 
 
+def draw_badge(screen, center, radius, count):
+    """Circulo amarillo con un numero (avisos del menu)."""
+
+    pygame.draw.circle(screen, (60, 40, 8), center, radius + 3)
+    pygame.draw.circle(screen, (255, 205, 70), center, radius)
+
+    font = load_font(max(16, round(radius * 1.6)))
+    text = font.render(str(min(99, count)), True, (60, 34, 4))
+
+    screen.blit(text, text.get_rect(center=center))
+
+
 class Hud:
 
     SLOTS = 4
@@ -627,7 +639,8 @@ class Hud:
         coin_gain=0,
         coin_gain_alpha=1.0,
         attack_mode=None,
-        gel_coins=0
+        gel_coins=0,
+        menu_badge=0
     ):
 
         self._draw_bar(
@@ -654,6 +667,20 @@ class Hud:
             self.menu_icon_hover if hover else self.menu_icon,
             self.menu_rect
         )
+
+        if menu_badge > 0:
+
+            radius = max(8, self.menu_rect.width // 5)
+            icon = self.menu_icon.get_bounding_rect().move(
+                self.menu_rect.topleft)
+
+            draw_badge(
+                screen,
+                (min(icon.right, screen.get_width() - radius - 4),
+                 max(icon.top, radius + 4)),
+                radius,
+                menu_badge
+            )
 
         screen.blit(self.coin_icon, self.coin_rect)
 

@@ -317,16 +317,8 @@ class ContinueGame:
 
     def _request(self, action, index):
 
-        slot = self.slots[index]
-
-        if not slot.get("has_password"):
-
-            return self._run_action(action, index)
-
-        self.password_menu = PasswordMenu(self.screen, mode="ask")
-        self.pending_action = (action, index)
-
-        return None
+        # ya no se pide contraseña (tampoco en partidas viejas que tenian)
+        return self._run_action(action, index)
 
     def _handle_password_event(self, event):
 

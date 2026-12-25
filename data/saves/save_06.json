@@ -2239,7 +2239,7 @@
     },
     "stump_visits": 0,
     "stump_done": true,
-    "duo_done": true,
+    "duo_done": false,
     "duo_visits": 1,
-    "duo_charlas": 8
+    "duo_charlas": 0
 }

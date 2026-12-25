@@ -336,9 +336,10 @@ while running:
 
                 player_name = result[1]
 
-                password_menu = PasswordMenu(screen, mode="set")
+                # sin contraseña: del nombre se pasa directo al modo
+                mode_menu = ModeSelect(screen)
 
-                current_state = "password_set"
+                current_state = "mode_select"
 
         elif current_state == "password_set":
 
@@ -372,7 +373,7 @@ while running:
 
                 pygame.key.start_text_input()
 
-                current_state = "password_set"
+                current_state = "name_input"
 
             elif result is not None:
 

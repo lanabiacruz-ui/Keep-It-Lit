@@ -6,6 +6,7 @@ import pygame
 
 
 from core.fonts import load_font
+from ui.hud import draw_badge
 class PauseMenu:
 
     IMG_W = 1637
@@ -35,6 +36,9 @@ class PauseMenu:
 
         # cantidad de recompensas de la enciclopedia sin cobrar
         self.pending_enemies = 0
+
+        # skins conseguidas sin ver
+        self.new_skins = 0
 
         image_path = (
             Path(__file__).resolve().parent.parent
@@ -106,7 +110,10 @@ class PauseMenu:
         self._draw_labels()
 
         if self.pending_enemies > 0:
-            self._draw_pending_badge()
+            self._draw_pending_badge("enemies", self.pending_enemies)
+
+        if self.new_skins > 0:
+            self._draw_pending_badge("skins", self.new_skins)
 
     def _draw_labels(self):
         for key, text in self.LABELS.items():
@@ -128,8 +135,8 @@ class PauseMenu:
 
             self.screen.blit(surf, surf.get_rect(center=rect.center))
 
-    def _draw_pending_badge(self):
-        rect = self.button_rects["enemies"]
+    def _draw_pending_badge(self, key, count):
+        rect = self.button_rects[key]
 
         beat = 0.5 + 0.5 * math.sin(time.monotonic() * 6.0)
 
@@ -137,10 +144,4 @@ class PauseMenu:
 
         center = (rect.right - round(26 * self.sx), rect.top + round(4 * self.sy))
 
-        pygame.draw.circle(self.screen, (60, 40, 8), center, radius + 3)
-        pygame.draw.circle(self.screen, (255, 205, 70), center, radius)
-
-        font = load_font(max(16, round(radius * 1.6)))
-        text = font.render(str(min(99, self.pending_enemies)), True, (60, 34, 4))
-
-        self.screen.blit(text, text.get_rect(center=center))
+        draw_badge(self.screen, center, radius, count)

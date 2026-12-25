@@ -145,6 +145,27 @@ DEFAULT_DATA = {
         ),
     },
 
+    "grom": {
+        "nombre": "Grom",
+        "imagen": "orkun_slime_bajo.png",
+        "descripcion": (
+            "El bajo de los Gemelos de Orkun: es el peso. Embiste, aplasta "
+            "y hace olas en el piso que hay que saltar. Solo se le puede "
+            "pegar cuando está cansado o aturdido. Si su embestida atropella "
+            "a Vex, los dos quedan aturdidos un buen rato."
+        ),
+    },
+
+    "vex": {
+        "nombre": "Vex",
+        "imagen": "orkun_slime_alto.png",
+        "descripcion": (
+            "El alto de los Gemelos de Orkun: es el filo. Tira arcos que "
+            "atraviesan paredes y usa una espada. Apunta a donde vas a "
+            "estar, así que cambia de dirección cuando marca el tiro."
+        ),
+    },
+
     "slime": {
         "nombre": "Slime",
         "imagen": "slime.png",
@@ -290,6 +311,8 @@ class EnemyEncyclopedia:
         "mosquito",          # zona 1, oleada 6
         "tijereta",          # mision 10: la caja del mago
         "hongun",            # zona 1, oleada 8
+        "grom",              # zona 1, gemelos (despues de la oleada 8)
+        "vex",
         "jefe_pina",         # zona 1, oleada 11 (jefe)
         "guardian",          # zona 2, oleada 1
         "trampa",            # zona 2, oleada 1 (al pisarla)
@@ -347,6 +370,8 @@ class EnemyEncyclopedia:
         "grimstump": 800,
         "jefe_pina": 1500,
         "jefe_golem": 2500,
+        "grom": 900,
+        "vex": 900,
         "arana": 400,
         "aurantula": 700,
     }
@@ -712,12 +737,20 @@ class EnemyEncyclopedia:
         self.coin_22 = self._fit_icon(coin, round(22 * self.sy))
         self.coin_30 = self._fit_icon(coin, round(30 * self.sy))
 
+        try:
+            skugga = pygame.image.load(
+                HUD_DIR / "icon_sombra.png").convert_alpha()
+        except (OSError, pygame.error):
+            skugga = None
+
+        self.skugga_22 = self._fit_icon(skugga, round(26 * self.sy))
+
         self.strip_h = round(42 * self.sy)
 
         btn_h = round(32 * self.sy)
 
         self.claim_rect = pygame.Rect(
-            0, 0, round(300 * self.sx), btn_h
+            0, 0, round(360 * self.sx), btn_h
         )
 
         self.claim_rect.midbottom = (
@@ -897,7 +930,7 @@ class EnemyEncyclopedia:
 
         self.claimed.add(key)
 
-        self.pops.append([f"+{amount}", 0.0])
+        self.pops.append([f"+1 Skugga  +{amount}", 0.0])
 
         self._burst(amount)
 
@@ -1804,7 +1837,7 @@ class EnemyEncyclopedia:
             font = self._font(max(18, round(28 * self.sy)))
 
             label = font.render(
-                f"COBRAR  +{amount}", True, (74, 40, 4)
+                f"COBRAR  +{amount}  +1", True, (74, 40, 4)
             )
 
             coin = self.coin_22
@@ -1814,6 +1847,11 @@ class EnemyEncyclopedia:
             group_w = label.get_width() + (
                 coin.get_width() + gap if coin is not None else 0
             )
+
+            skugga = self.skugga_22
+
+            if skugga is not None:
+                group_w += skugga.get_width() + gap
 
             x = btn.centerx - group_w // 2
 
@@ -1828,6 +1866,15 @@ class EnemyEncyclopedia:
             self.screen.blit(
                 label, label.get_rect(midleft=(x, btn.centery))
             )
+
+            if skugga is not None:
+
+                self.screen.blit(
+                    skugga,
+                    skugga.get_rect(
+                        midleft=(x + label.get_width() + gap, btn.centery)
+                    ),
+                )
 
         elif found and key in self.claimed:
 
@@ -1859,7 +1906,7 @@ class EnemyEncyclopedia:
             font = self._font(max(12, round(22 * self.sy)))
 
             surf = font.render(
-                f"Descúbrela y gana +{amount}", True, self.MUTED_COLOR
+                f"Descúbrela y gana 1 Skugga y +{amount}", True, self.MUTED_COLOR
             )
 
             coin = self.coin_16

@@ -182,6 +182,7 @@ class SlimeDuo(TreeMiniBoss):
     (barra, camara, luces), pero toda la pelea es propia."""
 
     codex_key = None
+    always_draw = True        # la baba se dibuja aunque el centro no se vea
     boss_name = NAME
     tag = "MINI JEFE"
     sub = "Haz que choquen entre ellos"
@@ -275,6 +276,9 @@ class SlimeDuo(TreeMiniBoss):
         return [
             (b.pos.x, b.pos.y, 70) for b in (self.low, self.tall)
             if not self._jumping(b) and b.down is None
+        ] + [
+            # los charcos alumbran un poco: estan debajo de la oscuridad
+            (p["pos"].x, p["pos"].y, PUDDLE_R * 2) for p in self.puddles
         ]
 
     def _jumping(self, b):
@@ -1416,6 +1420,46 @@ class SlimeDuo(TreeMiniBoss):
             c = at(pos)
             pygame.draw.circle(screen, color, c, max(1, int(radius * k * z)))
 
+    def draw(self, screen, camera):
+        """La baba va pegada al piso: se dibuja antes que el jugador (el
+        resto de la pelea sigue en draw_fx)."""
+
+        z = camera.zoom
+
+        def at(p):
+            return (int(p[0] * z - camera.x), int(p[1] * z - camera.y))
+
+        clip = screen.get_clip()
+        screen.set_clip(pygame.Rect(
+            at(self.room.topleft),
+            (int(self.room.w * z), int(self.room.h * z))))
+
+        # ---- charcos
+        for puddle in self.puddles:
+
+            grow = min(1.0, puddle["t"] / 0.25)
+            fade = min(1.0, (PUDDLE_LIFE - puddle["t"]) / 0.6)
+            img = self._image("baba", (
+                max(4, int(PUDDLE_R * 2.6 * grow * z) // 4 * 4),
+                max(2, int(PUDDLE_R * 1.3 * grow * z) // 2 * 2))).copy()
+            img.set_alpha(int(235 * max(0.0, fade)))
+            screen.blit(img, img.get_rect(center=at(puddle["pos"])))
+
+        # el rastro de baba que dejan al deslizarse
+        for pos, age, b in self.slime_trail:
+
+            k = 1.0 - age / 0.8
+            blot = pygame.Surface(
+                (max(2, int(20 * k * z)), max(2, int(8 * k * z))),
+                pygame.SRCALPHA)
+            # cada uno deja baba de su color
+            color = (110, 200, 95) if b is self.low else VEX_GOO
+            pygame.draw.ellipse(
+                blot, (*color, int(150 * k)), blot.get_rect())
+            screen.blit(blot, blot.get_rect(center=at(pos)))
+
+        screen.set_clip(clip)
+
     def draw_fx(self, screen, camera):
 
         z = camera.zoom
@@ -1430,17 +1474,6 @@ class SlimeDuo(TreeMiniBoss):
                            (int(self.room.w * z), int(self.room.h * z)))
         clip = screen.get_clip()
         screen.set_clip(room)
-
-        # ---- charcos
-        for puddle in self.puddles:
-
-            grow = min(1.0, puddle["t"] / 0.25)
-            fade = min(1.0, (PUDDLE_LIFE - puddle["t"]) / 0.6)
-            img = self._image("baba", (
-                max(4, int(PUDDLE_R * 2.6 * grow * z) // 4 * 4),
-                max(2, int(PUDDLE_R * 1.3 * grow * z) // 2 * 2))).copy()
-            img.set_alpha(int(235 * max(0.0, fade)))
-            screen.blit(img, img.get_rect(center=at(puddle["pos"])))
 
         # ---- olas: hay que saltarlas
         for wave in self.waves:
@@ -1470,19 +1503,6 @@ class SlimeDuo(TreeMiniBoss):
                 screen.blit(spot, spot.get_rect(center=at(b.goal + (0, 6))))
 
         # ---- los dos slimes (el de mas abajo, adelante)
-        # el rastro de baba que dejan al deslizarse
-        for pos, age, b in self.slime_trail:
-
-            k = 1.0 - age / 0.8
-            blot = pygame.Surface(
-                (max(2, int(20 * k * z)), max(2, int(8 * k * z))),
-                pygame.SRCALPHA)
-            # cada uno deja baba de su color
-            color = (110, 200, 95) if b is self.low else VEX_GOO
-            pygame.draw.ellipse(
-                blot, (*color, int(150 * k)), blot.get_rect())
-            screen.blit(blot, blot.get_rect(center=at(pos)))
-
         for b in sorted((low, tall), key=lambda b: b.pos.y):
 
             name = "bajo" if b is low else "alto"

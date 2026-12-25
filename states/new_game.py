@@ -132,6 +132,10 @@ from states.achievements import AchievementsMenu
 MATCH_POS = (897, 998)
 
 
+# dano del truco instakill (F6)
+INSTAKILL_DAMAGE = 10 ** 9
+
+
 class StartBox(LightItem):
 
     # Antes 46: era menor que la distancia a la que te frenaba la mesa por
@@ -537,6 +541,10 @@ class NewGame:
             self.save_data.get("duo_done", False)
             or self.arena.wave > 9
             or self.save_data.get("arena_completed", False))
+
+        # gemelos ya vencidos: que igual aparezcan sus fichas
+        if self.arena.duo_done:
+            self.discovered_enemies.update(("grom", "vex"))
 
         self.minigame = None
         self.minigame_chest = None
@@ -3816,7 +3824,10 @@ class NewGame:
                 if id(enemy) in cd or not touching(enemy):
                     continue
 
-                enemy.hp -= ELASTIC_ARENA_DAMAGE
+                enemy.hp -= (
+                    INSTAKILL_DAMAGE if self.debug_dano
+                    else ELASTIC_ARENA_DAMAGE
+                )
                 enemy.flash = max(enemy.flash, 0.15)
 
                 cd[id(enemy)] = ELASTIC_COOLDOWN
@@ -3826,7 +3837,9 @@ class NewGame:
             if id(slime) in cd or not touching(slime):
                 continue
 
-            slime.take_damage(ELASTIC_ENEMY_DAMAGE)
+            slime.take_damage(
+                INSTAKILL_DAMAGE if self.debug_dano else ELASTIC_ENEMY_DAMAGE
+            )
 
             cd[id(slime)] = ELASTIC_COOLDOWN
 
@@ -3835,7 +3848,9 @@ class NewGame:
             if id(spider) in cd or not touching(spider):
                 continue
 
-            spider.take_damage(ELASTIC_ENEMY_DAMAGE)
+            spider.take_damage(
+                INSTAKILL_DAMAGE if self.debug_dano else ELASTIC_ENEMY_DAMAGE
+            )
 
             cd[id(spider)] = ELASTIC_COOLDOWN
 
@@ -3857,6 +3872,9 @@ class NewGame:
         self.elastic_shots = alive
 
     def _polvora_hit(self, damage):
+
+        if self.debug_dano:
+            damage = INSTAKILL_DAMAGE
 
         center = self.player.rect.center
         radius = self._light_radius_px / max(1, self.camera.zoom)
@@ -4585,6 +4603,12 @@ class NewGame:
 
         audio.play("door_hit")
 
+        if self.debug_dano:
+            while not shadow.take_damage():
+                pass
+            self._release_shadow(shadow)
+            return
+
         if not shadow.take_damage():
 
             # cada golpe tira particulas negras: un par al principio y mas
@@ -5298,7 +5322,7 @@ class NewGame:
             )
 
             if self.debug_dano:
-                damage = 1000
+                damage = INSTAKILL_DAMAGE
 
             target.take_damage(damage)
 
@@ -6559,6 +6583,26 @@ class NewGame:
         if set(EnemyEncyclopedia.ORDER) <= self.discovered_enemies:
             achievements.unlock("entomologo")
 
+    def _pending_enemies(self):
+        """Criaturas encontradas sin cobrar en la enciclopedia."""
+
+        return len(
+            (self.discovered_enemies & set(EnemyEncyclopedia.ORDER))
+            - self.claimed_enemies
+        )
+
+    def _menu_badge(self):
+        """Numero del simbolo de menu: criaturas + skins nuevas."""
+
+        now = time.monotonic()
+
+        # las skins se leen del disco: no hace falta en cada cuadro
+        if now >= getattr(self, "_skin_check_at", 0.0):
+            self._skin_check_at = now + 0.5
+            self._new_skins = skin_lib.new_count()
+
+        return self._pending_enemies() + self._new_skins
+
     def claim_enemy_reward(self, key, amount):
 
         """La enciclopedia avisa acá cuando el jugador cobra una criatura."""
@@ -6569,6 +6613,9 @@ class NewGame:
         self.claimed_enemies.add(key)
 
         self.add_coins(amount)
+
+        # cada criatura cobrada da tambien una Skugga
+        self.sombras += 1
 
         self._save()
 
@@ -7882,11 +7929,11 @@ class NewGame:
 
             elif event.key == pygame.K_F6 and trucos:
 
-                # PRUEBA: dano x1000 (mata al jefe de un golpe)
+                # TRUCO: instakill (se prende y se apaga con F6)
                 self.debug_dano = not self.debug_dano
 
                 self.show_message(
-                    "PRUEBA: dano x1000 " + ("ACTIVADO" if self.debug_dano else "desactivado")
+                    "TRUCO: instakill " + ("ACTIVADO" if self.debug_dano else "desactivado")
                 )
 
             elif event.key == pygame.K_F7 and trucos:
@@ -10061,6 +10108,7 @@ class NewGame:
             escudo=self.escudo,
             countdown=self.no_light_timer,
             coins=self.coins,
+            menu_badge=self._menu_badge(),
             gel_coins=getattr(self, "gel_coins", 0),
             equipped_selected=self.selected_slot == "equipped",
             coin_gain=self.coin_gain if self.coin_gain_timer > 0 else 0,
@@ -10160,10 +10208,8 @@ class NewGame:
             self.inventory_panel.draw()
 
         if self.pause_view == "pause":
-            self.pause_menu.pending_enemies = len(
-                (self.discovered_enemies & set(EnemyEncyclopedia.ORDER))
-                - self.claimed_enemies
-            )
+            self.pause_menu.pending_enemies = self._pending_enemies()
+            self.pause_menu.new_skins = skin_lib.new_count()
             self.pause_menu.draw()
 
         elif self.pause_view == "settings":

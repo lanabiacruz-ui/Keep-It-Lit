@@ -276,6 +276,44 @@ def status_text(skin_id):
     return progress if progress else "Bloqueada"
 
 
+# ---------- aviso de skins nuevas ----------
+
+def _new_ids(data):
+
+    """Skins conseguidas que todavia no se vieron en el menu Skins."""
+
+    if todo_desbloqueado():
+        return []
+
+    seen = data.get("skins_seen", [])
+    seen = set(seen) if isinstance(seen, list) else set()
+
+    return [
+        s["id"] for s in SKINS
+        if not s["gratis"] and s["id"] != DEFAULT_SKIN
+        and s["id"] not in seen and is_unlocked(s["id"])
+    ]
+
+
+def new_count():
+
+    return len(_new_ids(_read_settings()))
+
+
+def mark_seen():
+
+    data = _read_settings()
+    new = _new_ids(data)
+
+    if not new:
+        return
+
+    seen = data.get("skins_seen", [])
+    data["skins_seen"] = (seen if isinstance(seen, list) else []) + new
+
+    _write_settings(data)
+
+
 # ---------- skin elegida ----------
 
 def get_skin():
