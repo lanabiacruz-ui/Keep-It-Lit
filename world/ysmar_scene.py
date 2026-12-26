@@ -1,20 +1,16 @@
 """Escena de la pelea contra Ysmar (sala central).
 
-Mientras Ysmar habla (y durante toda la pelea): Tumbaldo se esconde en su
-casita, Ostragar dice que no se mete y se va atravesando la pared (todavia no
+Mientras Ysmar esta en la sala (hasta que lo venzas): Tumbaldo se esconde en su
+casita, Ostragar se va atravesando la pared (todavia no
 tiene casa), el reloj y las velas se hunden y los slimes huyen. Al terminar
-la pelea (ganes o pierdas) todo vuelve.
+la pelea (cuando lo vences) todo vuelve.
 """
 
 import math
 
-import pygame
-
-from world.arena import draw_text
 from world.npcs import NPC_SPOTS, DOOR_DEPTH, DOOR_SPEED
 
-LINE = "No me voy a meter en tus asuntos, niño."
-LINE_TIME = 3.0          # lo que Ostragar se queda hablando
+LINE_TIME = 0.6          # lo que Ostragar tarda en irse
 SINK_TIME = 2.2          # reloj y velas: cuanto tardan en hundirse
 LEAVE_SPEED = 30.0       # paso de Ostragar
 LEAVE_X = 765            # donde termina de atravesar la pared izquierda
@@ -33,9 +29,10 @@ class YsmarScene:
 
     def tick(self, dt, game):
 
-        want = game.ysmar.fighting and game._m1_here()
+        want = game.ysmar.present and game._m1_here()
 
-        game.ysmar_clear = want
+        fighting = want and game.ysmar.fighting
+        game.ysmar_clear = fighting
 
         npcs = {npc.key: npc for npc in game.npcs}
         elder, self.ostragar = npcs["enano"], npcs["guerrero"]
@@ -53,8 +50,14 @@ class YsmarScene:
             game.reloj.sink + (dt if want else -dt) / SINK_TIME)
 
         if want:
-            game.slimes.flee_scene(dt)
+            if fighting:
+                game.slimes.flee_scene(dt)
+
             self._hide_elder(dt, elder)
+            # se va recien cuando terminan de hablar
+            if game.ysmar.state in ("intro", "ready"):
+                self.t = min(self.t, ELDER_WAIT + 0.5)
+
             self._leave(dt, self.ostragar)
 
         elif self.ostragar.ghost < 1.0:
@@ -164,20 +167,3 @@ class YsmarScene:
         else:
             elder.state = "idle"
             elder.timer = 1.0
-
-    def draw(self, screen, camera):
-
-        npc = self.ostragar
-
-        if not self.active or npc is None or self.t > LINE_TIME + 0.5:
-            return
-
-        x, y = camera.apply(pygame.Rect(int(npc.x), int(npc.y), 1, 1)).topleft
-
-        box = pygame.Rect(0, 0, 440, 40)
-        box.midbottom = (x, y - npc.screen_height - 8)
-        box.clamp_ip(screen.get_rect().inflate(-16, -16))
-
-        pygame.draw.rect(screen, (28, 22, 20), box, border_radius=10)
-        pygame.draw.rect(screen, (170, 140, 100), box, 3, border_radius=10)
-        draw_text(screen, LINE, 26, (240, 230, 210), center=box.center)

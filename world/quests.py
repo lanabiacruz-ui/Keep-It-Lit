@@ -693,7 +693,7 @@ QUESTS = [
         "requiere": {"mision": "reloj_cera"},
         "al_aceptar": "start_ysmar",
         "monedas": 1500,
-        "sombras": 3,
+        "sombras": 0,      # las 3 Skugga las suelta Ysmar al morir
         "oferta": [
             "Ysmar era un Céreo que entró a las cuevas a buscar su Mecha. "
             "Tardó tanto que todos lo dieron por derretido.",
@@ -709,8 +709,7 @@ QUESTS = [
             "luz.",
         ],
         "gracias": [
-            "Así que ya descansa. Era de los nuestros. Toma tus monedas y "
-            "tres Skuggas.",
+            "Así que ya descansa. Era de los nuestros. Toma tus monedas.",
         ],
     },
 

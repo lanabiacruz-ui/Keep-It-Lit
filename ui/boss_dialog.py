@@ -644,9 +644,20 @@ class DuoDialog(BossDialog):
 
 
 YSMAR_PAGES = [
-    "Entré a buscar mi Mecha.",
-    "Encontré otra cosa. Umbralgar me dio esta luz.",
-    "Quédate dentro. Nadie vuelve a salir de la oscuridad.",
+    "Así que fuiste tú. Entré a buscar mi Mecha y Umbralgar me dio algo "
+    "mejor.",
+    "Mis Razorwigs. Meses criándolas en la oscuridad. Eran los "
+    "ingredientes de mi conjuro, y las aplastaste una por una.",
+    "No pienso empezar de nuevo. Te usaré a ti como ingrediente. Tu cera "
+    "servirá, y tu llama también.",
+]
+
+
+# cuando vuelves a enfrentarlo
+YSMAR_TAUNTS = [
+    "Has vuelto. Bien: la cera derretida por miedo no me sirve.",
+    "Mi conjuro sigue incompleto. Acércate.",
+    "Cada intento te ablanda un poco más. Así se trabaja mejor la cera.",
 ]
 
 

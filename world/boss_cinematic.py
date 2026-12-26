@@ -112,6 +112,7 @@ class BossCinematic:
 
         self._fonts = {}
         self._glow = {}
+        self.glow_color = (255, 170, 60)   # resplandor detras del titulo
 
         # jefe que se esta presentando (para encuadrarlo e iluminarlo)
         self.boss_ref = None
@@ -540,7 +541,7 @@ class BossCinematic:
 
     def _glow_for(self, text, size):
 
-        key = (text, size)
+        key = (text, size, self.glow_color)
 
         glow = self._glow.get(key)
 
@@ -551,7 +552,7 @@ class BossCinematic:
 
             font = self._font(size)
 
-            raw = font.render(text, True, (255, 170, 60))
+            raw = font.render(text, True, self.glow_color)
 
             # sobre fondo negro: se suma a la escena sin dejar un recuadro
             base = pygame.Surface(raw.get_size())

@@ -69,7 +69,8 @@ from world.spider import SpiderManager
 from world.tijeretas import TijeretaManager, RAZORWIG_NAME
 from world.ysmar_scene import YsmarScene
 from world.ysmar import Ysmar, CENTER as YSMAR_CENTER, TRIGGER_R as YSMAR_TRIGGER
-from ui.boss_dialog import YsmarDialog
+from ui.boss_dialog import YsmarDialog, YSMAR_TAUNTS
+from world.boss_cinematic import BossCinematic
 from world.reloj_cera import RelojCera
 from ui.debug_quest_menu import DebugQuestMenu
 from world.shop import (
@@ -1224,7 +1225,9 @@ class NewGame:
         self.ysmar = Ysmar()
         self.ysmar_scene = YsmarScene()
         self.ysmar_clear = False
-        self.ysmar_met = False
+        self.ysmar_met = bool(self.save_data.get("ysmar_met", False))
+        self.ysmar_cine = BossCinematic()
+        self.ysmar_cine.glow_color = (60, 220, 110)
         self._ysmar_prev = None
 
         # mision 11 "El reloj de cera": reloj + 4 velas en la sala central
@@ -4261,7 +4264,7 @@ class NewGame:
     def cinematic_lock(self):
 
         # mientras entra o cae el jefe, el jugador mira (no se mueve ni pega)
-        return any(
+        return self.ysmar_cine.active or any(
             getattr(a, "cinematic", None) is not None and a.cinematic.active
             for a in self.arenas
         )
@@ -4572,25 +4575,50 @@ class NewGame:
         center = pygame.Vector2(self.player.rect.center)
         last, self._ysmar_prev = self._ysmar_prev, pygame.Vector2(center)
 
+        cine = self.ysmar_cine
+
         if not wanted:
             if boss.state != "idle":
                 boss.reset()
+                cine.cancel()
             return
 
-        if not boss.fighting:
+        if boss.state == "idle":
 
-            if (boss.state == "idle" and self.has_match
+            # ya lo viste: te espera en el medio hasta que aprietes F
+            if self.ysmar_met:
+                boss.wait()
+
+            elif (self.has_match
                     and center.distance_to(YSMAR_CENTER) <= YSMAR_TRIGGER):
+                self._present_ysmar(True)
 
-                boss.start()
-
-                if not self.ysmar_met:
-                    self.ysmar_met = True
-                    self.tutorial = YsmarDialog((self.width, self.height))
-
+        if boss.state == "waiting":
+            boss.near = center.distance_to(YSMAR_CENTER) <= YSMAR_TRIGGER
             return
 
-        boss.keep_inside(self.player)
+        if not boss.present:
+            return
+
+        if cine.active:
+            cine.update(dt, self, boss)
+
+            # termino de aparecer: el titulo
+            if cine.active and boss.state == "ready" and cine.title is None \
+                    and cine.closing is None:
+                self._ysmar_title()
+
+            if cine.dialog_pending and self.tutorial is None:
+                self._ysmar_talk(cine.take_dialog())
+
+        elif boss.state == "ready":
+            boss.begin_fight()
+
+        edge = None
+
+        if boss.state not in ("intro", "ready"):
+            edge = boss.keep_inside(self.player)
+
         center = pygame.Vector2(self.player.rect.center)
 
         velocity = pygame.Vector2()
@@ -4604,12 +4632,73 @@ class NewGame:
 
         hit = boss.update(dt, center, self.player.rect, velocity)
 
+        # querer salir del circulo tambien cuesta una flame
+        if hit is None and boss.fighting:
+            hit = edge
+
         if hit is not None and self.player.hurt(hit):
             self.take_damage(0.10, source=boss)
 
+        while boss.events:
+            boss.events.pop()
+            self.fx.shake(9.0, 0.6)
+            self.fx.flash(0.35, (120, 255, 160), 0.3)
+
         if boss.dead:
+            self._drop_ysmar_skuggas(boss.pos)
             book.complete_event(self, "ysmar")
             self.show_message("Ysmar descansa. Vuelve con Tumbaldo")
+
+    def _present_ysmar(self, first):
+        """Modo cine: aparece en el medio, titulo y despues habla."""
+
+        cine = self.ysmar_cine
+        cine.start_intro(self, first, self.ysmar)
+        cine.label = self.ysmar.title[0]     # sin repetir "El Cereo verde"
+        self.ysmar.start(cine.intro_time(first), walk=first)
+
+    def _ysmar_title(self):
+
+        cine = self.ysmar_cine
+        x, y = self.ysmar.pos
+
+        cine.title = (*self.ysmar.title, (150, 245, 160))
+        cine.title_t = 0.0
+
+        self.fx.shake(10.0, 0.8)
+        self.fx.flash(0.5, (120, 255, 160), 0.3)
+        self.fx._ring(x, y, 8, 200, 1.4, (120, 255, 160), 6)
+        audio.play("boss_roar")
+
+    def _ysmar_talk(self, first):
+
+        size = (self.width, self.height)
+
+        if not first:
+            self.tutorial = YsmarDialog(
+                size, pages=[random.choice(YSMAR_TAUNTS)])
+            return
+
+        def ostragar():
+            # Ostragar contesta en su panel, con su cara (una sola vez)
+            self.ysmar_met = True
+            self.tutorial = NPCDialog(
+                size, OSTRAGAR_KEY,
+                pages=["No me voy a meter en tus asuntos, niño."])
+
+        self.tutorial = YsmarDialog(size)
+        self.tutorial.on_close = ostragar
+
+    def _drop_ysmar_skuggas(self, pos):
+        """Las 3 Skugga saltan de donde cayo (las monedas las da Tumbaldo)."""
+
+        for n in range(3):
+            shadow = WorldItem("sombra", pos.x, pos.y)
+            shadow.value = 1
+            shadow.start_fly(
+                (pos.x, pos.y), self._death_landing(pos.x, pos.y),
+                delay=n * 0.15, height=30, duration=0.6)
+            self.world_items.append(shadow)
 
     def start_reloj_cera(self):
         """Al aceptar la mision 11 (gancho `al_aceptar`): el reloj de cera
@@ -6693,6 +6782,7 @@ class NewGame:
             "stump_done": self.arena.mini_done,
             "duo_done": self.arena.duo_done,
             "duo_charlas": self.duo_visits,
+            "ysmar_met": self.ysmar_met,
             "arena_completed": self.arena.completed,
             "arena_left_wave": self.arena_left.wave,
             "arena_left_completed": self.arena_left.completed,
@@ -7048,7 +7138,12 @@ class NewGame:
 
         # mision 10: las Razorwigs desaparecen y la caja vuelve a cerrada
         self.tijeretas.reset_fight(self)
-        self.ysmar.reset()
+        self.ysmar_cine.cancel()
+
+        if self.ysmar.present and self.ysmar.state != "die":
+            # ya se presento: se queda en el medio esperandote
+            self.ysmar_met = True
+            self.ysmar.wait()
 
         # el puzzle del reloj se cancela (arranca de nuevo la ronda 1)
         self.reloj.cancel()
@@ -8340,6 +8435,17 @@ class NewGame:
                     )
 
             elif controls.matches("use", event.key):
+
+                # revancha contra Ysmar
+                if self.ysmar.state == "waiting" and self.ysmar.near \
+                        and self._m1_here() and self.tutorial is None:
+
+                    if self.has_match:
+                        self._present_ysmar(False)
+                    else:
+                        self.show_message("Necesitas una luz encendida")
+
+                    return None
 
                 fd = self.doors.final_door
 
@@ -10299,7 +10405,6 @@ class NewGame:
 
         if self._m1_here():
             self.ysmar.draw(self.screen, self.camera)
-            self.ysmar_scene.draw(self.screen, self.camera)
 
         now = pygame.time.get_ticks() / 1000.0
 
@@ -10458,7 +10563,10 @@ class NewGame:
         )
 
         # fueguitos arriba de la vida
-        self.ysmar.draw_bar(self.screen)
+        if self._m1_here():
+            self.ysmar.draw_bar(self.screen)
+            self.ysmar_cine.draw(self.screen)
+
         flames.draw(self.screen, self.hud.vida_pos, self)
 
         self._draw_gems()
