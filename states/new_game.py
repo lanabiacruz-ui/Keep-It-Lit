@@ -2741,6 +2741,15 @@ class NewGame:
 
         self.world_items.append(it)
 
+    def drop_reward_item(self, item_id):
+        """Premio que no entro en la hotbar: cae al piso cerca tuyo."""
+
+        px, py = self.player.rect.center
+        it = WorldItem(item_id, px, py)
+        it.start_fly((px, py), self._death_landing(px, py),
+                     delay=0.2, height=32, duration=0.6)
+        self.world_items.append(it)
+
     def add_gold_key(self, amount=1):
         """Entrega la llave dorada como item; si no hay lugar, cae al piso."""
 
@@ -4577,6 +4586,11 @@ class NewGame:
 
         cine = self.ysmar_cine
 
+        # si ya lo habias vencido antes, su ficha aparece igual
+        if book is not None and any(
+                q["id"] == "ysmar" for q in book.quests[:book.index]):
+            self.discover_enemy("ysmar")
+
         if not wanted:
             if boss.state != "idle":
                 boss.reset()
@@ -4592,6 +4606,12 @@ class NewGame:
             elif (self.has_match
                     and center.distance_to(YSMAR_CENTER) <= YSMAR_TRIGGER):
                 self._present_ysmar(True)
+
+        if boss.present:
+            boss.push_out(self.player.rect)
+
+        if boss.fighting and boss.state not in ("intro", "ready"):
+            self.discover_enemy("ysmar")
 
         if boss.state == "waiting":
             boss.near = center.distance_to(YSMAR_CENTER) <= YSMAR_TRIGGER
@@ -4647,7 +4667,7 @@ class NewGame:
         if boss.dead:
             self._drop_ysmar_skuggas(boss.pos)
             book.complete_event(self, "ysmar")
-            self.show_message("Ysmar descansa. Vuelve con Tumbaldo")
+            self.show_message("Ysmar descansa")
 
     def _present_ysmar(self, first):
         """Modo cine: aparece en el medio, titulo y despues habla."""
@@ -9239,6 +9259,13 @@ class NewGame:
 
         if self.farolero is not None and self.farolero.visible:
             self.collision_map.dynamic_blockers.append(self.farolero.hitbox())
+
+        # Ysmar es solido: no se lo puede atravesar
+        if self._m1_here():
+            box = self.ysmar.solid_rect()
+
+            if box is not None and not box.colliderect(self.player.rect):
+                self.collision_map.dynamic_blockers.append(box)
 
         # tu sombra congelada tambien es solida: no se la puede atravesar
         for sh in self._shadows_here():

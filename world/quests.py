@@ -692,8 +692,11 @@ QUESTS = [
         "cantidad": 1,
         "requiere": {"mision": "reloj_cera"},
         "al_aceptar": "start_ysmar",
-        "monedas": 1500,
-        "sombras": 0,      # las 3 Skugga las suelta Ysmar al morir
+        "monedas": 2400,
+        "sombras": 2,
+        "items": {"pocion_ira": 1, "hongo_amarillo": 1},
+        # si no hay lugar, el objeto cae al piso (no se cambia por monedas)
+        "al_piso": True,
         "oferta": [
             "Ysmar era un Céreo que entró a las cuevas a buscar su Mecha. "
             "Tardó tanto que todos lo dieron por derretido.",
@@ -709,7 +712,13 @@ QUESTS = [
             "luz.",
         ],
         "gracias": [
-            "Así que ya descansa. Era de los nuestros. Toma tus monedas.",
+            "¡Lo lograste! El reloj volvió a subir y todos pudimos salir. "
+            "Gracias, de verdad.",
+
+            "Así que Ysmar ya descansa. Era de los nuestros.",
+
+            "Toma: 2.400 monedas, una poción de ira, un hongo amarillo y "
+            "dos Skuggas. Te lo ganaste.",
         ],
     },
 
@@ -1136,7 +1145,11 @@ class QuestBook:
 
             given = self._give_item(game, item_id, int(count))
 
-            if given < count:
+            if given < count and quest.get("al_piso"):
+                for _ in range(count - given):
+                    game.drop_reward_item(item_id)
+
+            elif given < count:
                 # sin lugar en el inventario: se compensa con monedas
                 game.add_coins(8 * (count - given))
                 extra = " (inventario lleno: parte en monedas)"

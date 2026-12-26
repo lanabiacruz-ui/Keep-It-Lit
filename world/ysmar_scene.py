@@ -8,6 +8,11 @@ la pelea (cuando lo vences) todo vuelve.
 
 import math
 
+import pygame
+
+from core.audio_manager import audio
+from ui.npc_dialog import NPCDialog, NPC_DIALOGS
+from world.reloj_cera import CLOCK_BLOCK, CLOCK_CENTER
 from world.npcs import NPC_SPOTS, DOOR_DEPTH, DOOR_SPEED
 
 LINE_TIME = 0.6          # lo que Ostragar tarda en irse
@@ -26,6 +31,9 @@ class YsmarScene:
         self.active = False
         self.t = 0.0
         self.ostragar = None
+        self.reward = None       # None, "wait", "walk" o "talk"
+        self.path = []
+        self.dialog = None
 
     def tick(self, dt, game):
 
@@ -42,6 +50,9 @@ class YsmarScene:
 
         elif not want and self.active:
             self._finish(elder)
+
+            if game.ysmar.dead:      # ganaste: Tumbaldo viene a pagarte
+                self.reward = "wait"
 
         self.active = want
         self.t += dt
@@ -64,6 +75,100 @@ class YsmarScene:
             # reaparece en su puesto
             self.ostragar.ghost = min(1.0, self.ostragar.ghost + dt / 1.5)
             self.ostragar.alpha = 255 * self.ostragar.ghost
+
+        if self.reward:
+            self._reward(dt, game, elder)
+
+    def _reward(self, dt, game, npc):
+        """Con el reloj arriba, Tumbaldo sale, camina hasta ti y te paga."""
+
+        if not game._m1_here():
+            self._release(npc)
+            return
+
+        if self.reward == "talk":
+            if game.tutorial is not self.dialog or not self.dialog.active:
+                self._release(npc)
+            return
+
+        px, py = game.player.rect.center
+
+        if self.reward == "wait":
+            if (game.reloj.sink > 0 or self.ostragar.ghost < 1.0
+                    or npc.state in ("inside", "enter", "exit")):
+                return
+
+            # que el reloj no te deje trabado al subir
+            if game.player.rect.colliderect(CLOCK_BLOCK):
+                game.player.rect.top = CLOCK_BLOCK.bottom
+                px, py = game.player.rect.center
+
+            side = 28 if npc.x >= px else -28
+            goal = (px + side, py + 6)
+            clock = pygame.Rect(0, 0, 60, 56)
+            clock.center = CLOCK_CENTER
+            self.path = [goal]
+
+            # rodea el reloj por abajo en vez de atravesarlo
+            if clock.clipline((npc.x, npc.y), goal):
+                self.path.insert(0, (clock.centerx, clock.bottom + 12))
+
+            npc.scripted = True
+            self.reward = "walk"
+
+        tx, ty = self.path[0]
+        dx, dy = tx - npc.x, ty - npc.y
+        dist = math.hypot(dx, dy)
+
+        if dist > 1.5:
+            step = min(dist, 42.0 * dt)
+            npc.x += dx / dist * step
+            npc.y += dy / dist * step
+            npc.moving = True
+            npc.walk_t += dt
+        else:
+            self.path.pop(0)
+
+        if self.path:
+            if abs(dx) > abs(dy):
+                npc.facing = "left" if dx < 0 else "right"
+            else:
+                npc.facing = "up" if dy < 0 else "down"
+            npc.last_facing = npc.facing
+            return
+
+        npc.moving = False
+        npc.facing = npc.last_facing = "left" if px < npc.x else "right"
+
+        # si justo hay otro panel abierto, espera a que se cierre
+        if game.tutorial is not None and game.tutorial.active:
+            return
+
+        book = game.quests
+        quest = book.current()
+
+        if quest is None or quest["id"] != "ysmar" or not book.is_ready(game):
+            self._release(npc)
+            return
+
+        pages, on_close = book.talk(game)
+        audio.play(NPC_DIALOGS["enano"]["greet"])
+        self.dialog = NPCDialog(
+            (game.width, game.height), "enano", pages=pages)
+        self.dialog.on_close = on_close
+        game.tutorial = self.dialog
+        self.reward = "talk"
+
+    def _release(self, npc):
+
+        if self.reward in ("walk", "talk"):
+            npc.scripted = False
+            npc.moving = False
+            npc.state = "idle"
+            npc.timer = 3.0
+
+        self.reward = None
+        self.dialog = None
 
     def _start(self, elder):
 

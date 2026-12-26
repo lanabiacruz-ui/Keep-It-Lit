@@ -277,6 +277,17 @@ DEFAULT_DATA = {
         ),
     },
 
+    "ysmar": {
+        "nombre": "Ysmar, el Céreo verde",
+        "imagen": "ysmar_retrato.png",
+        "descripcion": (
+            "Mini jefe de misión, en la sala del reloj. Devuélvele los orbes "
+            "verdes (los oscuros se esquivan): al tercero cae y ahí le puedes "
+            "pegar. Cuidado con la cruz que gira y con los \"+\" que rebotan. "
+            "Cuando abre el círculo, sal y vuelve a entrar."
+        ),
+    },
+
     "jefe_golem": {
         "nombre": "Golem Colosal",
         "imagen": "jefe_golem.png",
@@ -314,6 +325,7 @@ class EnemyEncyclopedia:
         "grom",              # zona 1, gemelos (despues de la oleada 8)
         "vex",
         "jefe_pina",         # zona 1, oleada 11 (jefe)
+        "ysmar",             # mision: El Cereo verde (sala central)
         "guardian",          # zona 2, oleada 1
         "trampa",            # zona 2, oleada 1 (al pisarla)
         "guardian_tirador",  # zona 2, oleada 3
@@ -370,6 +382,7 @@ class EnemyEncyclopedia:
         "grimstump": 800,
         "jefe_pina": 1500,
         "jefe_golem": 2500,
+        "ysmar": 900,
         "grom": 900,
         "vex": 900,
         "arana": 400,

@@ -29,6 +29,7 @@ import pygame
 from core.controls import controls, SLOT_ACTIONS
 from core.audio_manager import audio
 from core.fonts import load_font
+from world import ysmar_fx as fx
 from world.miniboss import _Hittable, _touch, draw_bar
 from world.reloj_cera import CLOCK_CENTER
 
@@ -68,6 +69,9 @@ LIGHT_ROUND = 0.42             # esquinas: 0 = cuadrado, 0.5 = redondo
 
 HEIGHT = 34                    # alto del dibujo de Ysmar en el mundo
 DOWN_TILT = 80                 # cuanto se acuesta al caer
+FALL_TIME = 0.55               # vuela por el golpe hasta el piso
+FALL_HEIGHT = 30               # alto del vuelo
+GETUP_TIME = 0.35              # cuanto tarda en pararse
 
 # el "+" que tira
 PLUS_FIRST = 2.5         # segundos de pelea antes de tirar el primero
@@ -87,6 +91,8 @@ ANGRY_WARN = 0.8         # con media vida los avisos duran esto (x)
 
 TRIGGER_R = 55           # acercarte al reloj empieza la pelea
 INTRO_TIME = 2.0
+DIE_TIME = 0.7           # tiembla antes de explotar
+DEATH_FX_TIME = 1.5
 WALK_FROM = 110          # desde que distancia (izquierda) entra caminando
 HIDE_WALK = 0.8          # cuanto tarda en meterse cuando explota lo de afuera
 WALK_OUT = 0.9           # cuanto tarda en caminar del medio a su lugar
@@ -175,6 +181,7 @@ class Ysmar(_Hittable):
 
     def __init__(self):
 
+        self._death = None       # (inicio, punto, particulas)
         self.pos = pygame.Vector2(CENTER.x, CENTER.y - ORBIT)
         self.rect = pygame.Rect(0, 0, 20, 30)
         self._img = {}
@@ -200,6 +207,8 @@ class Ysmar(_Hittable):
         self.hide_from = None    # se mete al circulo: explota lo de afuera
         self.hide_t = 0.0
         self.down_left = DOWN_CAP
+        self.fall_from = self.fall_to = None
+        self.die_tilt = 0.0
         self.near = False        # puedes apretar F para pelear
         self.grace = 0.0
         self.cast_anim = 0.0
@@ -258,7 +267,31 @@ class Ysmar(_Hittable):
     @property
     def vulnerable(self):
 
-        return self.state == "down"
+        return self.state == "down" and self.fall_from is None
+
+    def tilt(self):
+        """Cuanto esta acostado: se inclina al volar y se para al final."""
+
+        if self.state == "die":
+            return self.die_tilt
+
+        if self.state != "down":
+            return 0.0
+
+        falling = self.t / FALL_TIME
+        getting_up = (FALL_TIME + DOWN_TIME - self.t) / GETUP_TIME
+
+        return DOWN_TILT * max(0.0, min(1.0, falling, getting_up))
+
+    def height(self):
+        """Cuanto esta en el aire mientras vuela."""
+
+        if self.fall_from is None:
+            return 0.0
+
+        k = min(1.0, self.t / FALL_TIME)
+
+        return math.sin(math.pi * k) * FALL_HEIGHT
 
     def targets(self):
 
@@ -287,7 +320,7 @@ class Ysmar(_Hittable):
 
             # ya aguanto lo suficiente: se levanta enseguida
             if self.down_left <= 0:
-                self.t = max(self.t, DOWN_TIME - 0.35)
+                self.t = max(self.t, FALL_TIME + DOWN_TIME - GETUP_TIME)
 
         self._hurt(amount)
 
@@ -304,6 +337,7 @@ class Ysmar(_Hittable):
             self.orbs = []
             self.pluses = []
             self.steps = []
+            self.die_tilt = self.tilt()     # explota como este
             self._go("die")
             audio.play("door_break")
 
@@ -319,6 +353,7 @@ class Ysmar(_Hittable):
     def start(self, intro_len=INTRO_TIME, walk=True):
 
         self.reset()
+        self._death = None
         self.intro_len = intro_len
         self.walking_in = walk   # en la revancha ya esta parado en el medio
         self.pos = CENTER - (WALK_FROM if walk else 0, 0)
@@ -337,6 +372,34 @@ class Ysmar(_Hittable):
         ]
 
     # ---- logica ------------------------------------------------------------
+    def solid_rect(self):
+        """Su cuerpo: no se puede atravesar. None si no esta o va volando."""
+
+        if not self.present or self.fall_from is not None:
+            return None
+
+        box = pygame.Rect(0, 0, 30, 14) if self.tilt() > 40 \
+            else pygame.Rect(0, 0, 18, 16)
+        box.midbottom = (round(self.pos.x), round(self.pos.y + 9))
+
+        return box
+
+    def push_out(self, rect):
+        """Si el se mueve encima tuyo, te corre por el lado mas corto."""
+
+        box = self.solid_rect()
+
+        if box is None or not rect.colliderect(box):
+            return
+
+        dx = min(box.left - rect.right, box.right - rect.left, key=abs)
+        dy = min(box.top - rect.bottom, box.bottom - rect.top, key=abs)
+
+        if abs(dx) < abs(dy):
+            rect.x += dx
+        else:
+            rect.y += dy
+
     def keep_inside(self, player):
         """El circulo no te deja salir (salvo cuando se abre). Si lo
         intentas te golpea: devuelve desde donde, o None."""
@@ -441,18 +504,33 @@ class Ysmar(_Hittable):
 
         if self.state == "die":
 
-            if self.t >= 1.2:
+            if self.t >= DIE_TIME:
                 self.dead = True
+                self._death = (pygame.time.get_ticks(),
+                               self.pos - pygame.Vector2(0, 8),
+                               fx.make_boom())
+                self.events.append("boom")
+                audio.play("explosion")
                 self._go("done")
 
             return None
 
         hurt = None
 
+        if self.state == "down" and self.fall_from is not None:
+            k = min(1.0, self.t / FALL_TIME)
+            self.pos = self.fall_from.lerp(self.fall_to, 1 - (1 - k) ** 2)
+
+            if k >= 1.0:            # golpea el piso: ya le puedes pegar
+                self.fall_from = None
+                self._burst(self.pos, 45)
+                self.events.append("boom")
+                audio.play("door_hit")
+
         if self.state == "fight":
             hurt = self._fight(dt, player, body, velocity)
 
-        elif self.state == "down" and self.t >= DOWN_TIME:
+        elif self.state == "down" and self.t >= FALL_TIME + DOWN_TIME:
             # vuelve a salir del circulo
             self._burst(self.pos, 40)
             self._walk_out()
@@ -501,14 +579,17 @@ class Ysmar(_Hittable):
         return hurt
 
     def _fall(self, player):
-        """Cae adentro, del lado contrario a ti."""
+        """El golpe lo lanza hacia adentro, desde el lado donde estaba."""
 
-        away = CENTER - player
+        away = self.pos - CENTER
 
         if not away.length_squared():
             away = pygame.Vector2(1, 0)
 
-        self.pos = CENTER + away.normalize() * RADIUS * 0.55
+        self.fall_from = pygame.Vector2(self.pos)
+        self.fall_to = CENTER + away.normalize() * RADIUS * 0.55
+        self.out_from = self.hide_from = None
+        self._burst(self.pos, 30)
         self.orbs = []
         self.reflected = 0
         self.down_left = DOWN_CAP
@@ -756,42 +837,29 @@ class Ysmar(_Hittable):
         if phase and phase.startswith("boom"):
             k = max(0.0, 1.0 - self.step_t / BOOM_TIME)
 
+            inside = phase == "boom_adentro"
+            fx.embers(screen, at(CENTER), z, self.time * 2, RADIUS, inside, k)
+
             for spot in self.pillars:
-                x, y = at(spot)
-                for width, color, alpha in (
-                        (13, (60, 230, 110), 90), (7, (130, 255, 165), 160),
-                        (2, (235, 255, 240), 230)):
-                    w = max(1, int(width * z * k))
-                    h = int(75 * z * min(1.0, self.step_t * 7))
-                    pygame.draw.rect(layer, (*color, int(alpha * k)),
-                                     (x - w // 2, y - h, w, h),
-                                     border_radius=w // 2)
-                pygame.draw.ellipse(
-                    layer, (170, 255, 190, int(180 * k)),
-                    (x - 9 * z, y - 4 * z, 18 * z, 8 * z))
+                fx.flame(screen, at(spot), z, self.step_t, k)
 
             # los rayos tiemblan
             for points in self.bolts:
-                path = [at(p + (random.uniform(-2, 2), random.uniform(-2, 2)))
-                        for p in points]
-                pygame.draw.lines(layer, (90, 255, 140, int(230 * k)),
-                                  False, path, max(1, int(3 * z * k)))
-                pygame.draw.lines(layer, (240, 255, 245, int(255 * k)),
-                                  False, path, max(1, int(z * k)))
+                fx.bolt(screen, [
+                    at(p + (random.uniform(-2, 2), random.uniform(-2, 2)))
+                    for p in points], z, k)
 
         elif phase:
             # aviso: runas girando en el borde y chispas que se juntan
             k = self.step_t / self.steps[0][1]
 
+            fx.embers(screen, at(CENTER), z, self.time, RADIUS,
+                      phase == "salir", 0.3 + 0.6 * k)
+
             for i in range(12):
                 a = self.time * (2 + 3 * k) + i * math.tau / 12
                 p = CENTER + pygame.Vector2(RADIUS, 0).rotate_rad(a)
-                tip = [p + pygame.Vector2(r, 0).rotate_rad(a + turn)
-                       for r, turn in ((5 + 4 * k, 0), (3, math.pi / 2),
-                                       (5 + 4 * k, math.pi),
-                                       (3, -math.pi / 2))]
-                pygame.draw.polygon(layer, (170, 255, 190, 230),
-                                    [at(q) for q in tip])
+                fx.orb(screen, at(p), None, z, self.time, size=0.35 + 0.25 * k)
 
             if random.random() < 0.7:
                 self._spark(self._danger_point(phase == "salir"),
@@ -1007,13 +1075,14 @@ class Ysmar(_Hittable):
         offset = pygame.Vector2((fx - 0.5) * width, (fy - 0.5) * HEIGHT)
         height = HEIGHT
 
-        if self.state == "down":
-            turn = math.radians(DOWN_TILT)
+        if self.tilt() > 0:
+            turn = math.radians(self.tilt())
             height = (width * abs(math.sin(turn))
                       + HEIGHT * abs(math.cos(turn)))
-            offset = offset.rotate(-DOWN_TILT)
+            offset = offset.rotate(-self.tilt())
 
-        return self.pos + pygame.Vector2(0, 9 - height / 2) + offset
+        return (self.pos + pygame.Vector2(0, 9 - height / 2 - self.height())
+                + offset)
 
     def _glow_power(self):
         """Aparece en la entrada y se apaga al morir."""
@@ -1021,13 +1090,30 @@ class Ysmar(_Hittable):
         if self.state == "intro":
             return min(1.0, self.t / 0.6) if self.walking_in else 1.0
 
-        if self.state == "die":
-            return max(0.0, 1.0 - self.t / 1.2)
-
         return 1.0
+
+    def _death_age(self):
+
+        if self._death is None:
+            return None
+
+        age = (pygame.time.get_ticks() - self._death[0]) / 1000.0
+
+        if age >= DEATH_FX_TIME:
+            self._death = None
+            return None
+
+        return age
 
     def lit_rects(self):
         """Cuadrados que le sacan la oscuridad (ver PlayerLight.draw)."""
+
+        age = self._death_age()
+
+        if age is not None:
+            rect = pygame.Rect(0, 0, 50, 50)
+            rect.center = (round(self._death[1].x), round(self._death[1].y))
+            return [(rect, 1.0 - age / DEATH_FX_TIME, 70)]
 
         if not self.present:
             return []
@@ -1092,13 +1178,18 @@ class Ysmar(_Hittable):
 
     def draw(self, screen, camera):
 
-        if not self.present:
-            return
-
         z = camera.zoom
 
         def at(p):
             return (int(p[0] * z - camera.x), int(p[1] * z - camera.y))
+
+        age = self._death_age()
+
+        if age is not None:
+            fx.boom(screen, at(self._death[1]), self._death[2], z, age)
+
+        if not self.present:
+            return
 
         power = self._glow_power()
         beat = 1.0 + 0.04 * math.sin(self.time * 2.4)
@@ -1142,8 +1233,8 @@ class Ysmar(_Hittable):
         img = pygame.transform.smoothscale(
             frame, (int(h * 190 / 214), int(h)))
 
-        if self.state == "down":
-            img = pygame.transform.rotate(img, DOWN_TILT)
+        if self.tilt() > 0:
+            img = pygame.transform.rotate(img, self.tilt())
 
         if self.flash > 0:
             img = img.copy()
@@ -1154,11 +1245,22 @@ class Ysmar(_Hittable):
         if self.state == "intro":
             grow = self.t / 0.4 if self.walking_in else 1.0
 
-        elif self.state == "die":
-            grow = 1.0 - self.t / 1.2
-
         img.set_alpha(int(255 * max(0.0, min(1.0, grow))))
-        foot = at(self.pos + pygame.Vector2(0, 9))
+        shake = 0
+
+        if self.state == "die":
+            shake = math.sin(self.t * 80) * 3 * self.t / DIE_TIME
+
+            if int(self.t * 16) % 2:
+                img = img.copy()
+                img.fill((60, 200, 90, 0), special_flags=pygame.BLEND_RGBA_ADD)
+
+        if self.fall_from is not None:       # sombra mientras vuela
+            x, y = at(self.pos + pygame.Vector2(0, 9))
+            pygame.draw.ellipse(screen, (10, 16, 12),
+                                (x - 8 * z, y - 2 * z, 16 * z, 5 * z))
+
+        foot = at(self.pos + pygame.Vector2(shake, 9 - self.height()))
         screen.blit(img, img.get_rect(midbottom=foot))
 
         # el cetro brilla encima del dibujo (late mas al disparar)
@@ -1179,7 +1281,7 @@ class Ysmar(_Hittable):
                 screen, (170, 255, 170), at(self.pos - (0, 28)),
                 int((2 + 4 * k) * z), max(2, int(z)))
 
-        if self.state == "down":
+        if self.vulnerable:
             for i in range(3):
                 a = self.time * 5 + i * math.tau / 3
                 p = self.pos + (math.cos(a) * 12, -26 + math.sin(a) * 4)
@@ -1228,7 +1330,7 @@ class Ysmar(_Hittable):
         boom = phase.startswith("boom")
 
         if boom:
-            alpha = 170
+            alpha = 105
         else:
             # se va llenando y parpadea cada vez mas rapido
             k = self.step_t / self.steps[0][1]
@@ -1267,13 +1369,3 @@ class Ysmar(_Hittable):
             return
 
         draw_bar(screen, self)
-
-        if self.phase in ("salir", "entrar"):
-            word = "¡SAL!" if self.phase == "salir" else "¡ENTRA!"
-            font = load_font(56)
-            spot = (screen.get_width() // 2, int(screen.get_height() * 0.92))
-
-            for color, shift in (((8, 40, 18), 4), ((200, 255, 215), 0)):
-                img = font.render(word, True, color)
-                screen.blit(img, img.get_rect(
-                    center=(spot[0] + shift, spot[1] + shift)))
