@@ -17,6 +17,48 @@ NPC_DIR = ROOT_DIR / "assets" / "maps" / "npcs"
 
 
 NPC_DIALOGS = {
+    "phosk": {
+        "name": "Phosk",
+        "greet": "enano_saludo",
+        "char_height": 160,
+        "type_speed": 40.0,
+        "blips": ("enano_a", "enano_b", "enano_c"),
+        "intro": [
+            "Eh, tú. Espera un momento. No es común ver una luz nueva por aquí.",
+            "Soy Phosk. ¿Cómo te llamas?",
+            "{nombre}... Tu cara me suena. Juraría que ya te vi, hace mucho.",
+            "Si te preguntas por qué hay tantos muros: nos protegen de los "
+            "monstruos que vienen de fuera del bosque.",
+            "Somos Céreos, cera viva. Casi inmortales, gracias a lo que "
+            "descubrió nuestro rey: los Crisoles.",
+            "Son esos cuencos de cera violeta. Allí es donde volvemos cuando "
+            "caemos.",
+            "Pero nadie vuelve solo. Otro Céreo tiene que invocarte junto al "
+            "Crisol y decir el conjuro.",
+            "IGNA VEL, CERU MASTAAR. Con esas palabras, un caído vuelve a "
+            "arder.",
+            "Solo hay una muerte sin regreso: la que te da uno de los "
+            "nuestros. Recuérdalo.",
+            "Toma, 40 monedas, por ser uno más. Y si caes, yo te invocaré.",
+        ],
+        "repeat": [
+            "Si caes, yo te invoco. No lo olvides.",
+            "Los muros aguantan. Mientras sigan en pie, dormimos tranquilos.",
+            "IGNA VEL, CERU MASTAAR. No lo digas en vano.",
+            "Sigo pensando de dónde me suena tu cara, {nombre}.",
+        ],
+        "theme": dict(
+            text=(52, 34, 66), shadow=(240, 230, 246), hint=(112, 84, 136),
+            name_bg=(104, 76, 130), name_edge=(46, 28, 62),
+            name_text=(248, 240, 255), dot_on=(140, 100, 172),
+            dot_on_edge=(52, 34, 66), dot_done=(190, 164, 212),
+            dot_next=(164, 138, 188), arrow=(132, 94, 164),
+            spark=(230, 200, 255), glow=(150, 100, 190),
+            frame_border=(52, 32, 70), frame_fill=(214, 198, 228),
+            frame_fill_alpha=215,
+        ),
+    },
+
 
     "guerrero": {
         "name": "Ostragar",
@@ -109,6 +151,11 @@ NPC_DIALOGS = {
 # La primera linea es la primera vez; si insistes, pasa a la siguiente (la
 # ultima se repite). Cada uno con su caracter.
 NPC_GUARD_LINES = {
+
+    "phosk": [
+        "Baja eso. Entre nosotros, un golpe así no se deshace.",
+        "Te lo dije: de uno de los nuestros no se vuelve.",
+    ],
 
     # Ostragar: orgulloso y seco
     "guerrero": [

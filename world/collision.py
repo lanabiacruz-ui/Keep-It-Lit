@@ -231,7 +231,7 @@ class CollisionMap:
 
             "player_start": (944, 510),
 
-            "cabana": (984, 944),
+            "cabana": (995, 1028),     # sobre el Crisol de la cabaña
 
             "habitacion_central": (944, 510),
 

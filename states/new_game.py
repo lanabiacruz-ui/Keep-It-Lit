@@ -68,6 +68,7 @@ from world.elastic import (
 from world.spider import SpiderManager
 from world.tijeretas import TijeretaManager, RAZORWIG_NAME
 from world.ysmar_scene import YsmarScene
+from world import crisol
 from world.ysmar import Ysmar, CENTER as YSMAR_CENTER, TRIGGER_R as YSMAR_TRIGGER
 from ui.boss_dialog import YsmarDialog, YSMAR_TAUNTS
 from world.boss_cinematic import BossCinematic
@@ -769,6 +770,7 @@ class NewGame:
         )
 
         hero_name.set_name(self.save_data.get("hero_name", ""))
+        self.phosk_met = bool(self.save_data.get("phosk_met"))
 
         objective_list = self._build_objectives()
 
@@ -6206,6 +6208,10 @@ class NewGame:
         """La primera vez cuentan un poquito; despues una frase suelta.
         Tumbaldo (el viejo) y Ostragar (el guerrero) dan misiones."""
 
+        if npc.key == "phosk" and not self.phosk_met:
+            self._phosk_intro(npc)
+            return
+
         book = self.quest_books.get(npc.key)
 
         # la carta de Emberbeard (mision 4): Ostragar responde y listo
@@ -6275,6 +6281,69 @@ class NewGame:
             npc.key,
             pages=pages
         )
+
+    def _phosk_intro(self, npc):
+        """Primera vez: Phosk te frena, se presenta y te da 40 monedas."""
+
+        audio.play(NPC_DIALOGS["phosk"]["greet"])
+
+        dialog = NPCDialog((self.width, self.height), "phosk")
+
+        # te pregunta el nombre aunque ya tengas uno (viene escrito)
+        dialog.ask_pages = {1}
+        dialog.name_text = hero_name.get_name()
+
+        def done():
+            self.phosk_met = npc.met = True
+            self.add_coins(40)
+            self.show_message("Phosk te dio 40 monedas")
+            npc.scripted = False
+            npc.state, npc.timer = "idle", 4.0
+
+        dialog.on_close = done
+        self.tutorial = dialog
+        npc.scripted = True
+
+    def _phosk_tick(self, dt):
+        """Te ve llegar y te interrumpe; mientras habla se te acerca."""
+
+        npc = next((n for n in self.npcs if n.key == "phosk"), None)
+
+        if npc is None or self.phosk_met or not self._m1_here():
+            return
+
+        px, py = self.player.rect.center
+
+        if not npc.scripted:
+
+            if (
+                (self.tutorial is None or not self.tutorial.active)
+                and not self.ysmar.present
+                and py < 650
+                and math.hypot(px - npc.x, py - npc.y) < 110
+            ):
+                self._phosk_intro(npc)
+
+            return
+
+        # camina hacia ti sin salir de su recuadro
+        side = 22 if px < npc.x else -22
+        tx = max(npc.area.left, min(npc.area.right, px + side))
+        ty = max(npc.area.top, min(npc.area.bottom, py))
+        dx, dy = tx - npc.x, ty - npc.y
+        dist = math.hypot(dx, dy)
+        npc.moving = dist > 1.0
+
+        if npc.moving:
+            step = min(dist, 40.0 * dt)
+            npc.x += dx / dist * step
+            npc.y += dy / dist * step
+            npc.walk_t += dt
+            npc.facing = "left" if dx < 0 else "right"
+        else:
+            npc.facing = "left" if px < npc.x else "right"
+
+        npc.last_facing = npc.facing
 
     def _after_dialog(self, closed):
         """Cuando termina la charla del vendedor, se abre la tienda."""
@@ -6826,6 +6895,7 @@ class NewGame:
             "yunque": self.anvil.save(),
 
             "quests_v2": self.quests.save_data(),
+            "phosk_met": self.phosk_met,
             "caja_mago": self.tijeretas.save_data(),
             "reloj_cera": self.reloj.save_data(),
             "use_counts": dict(self.use_counts),
@@ -8841,6 +8911,7 @@ class NewGame:
 
             # la escena de Ysmar corre mientras el habla
             self.ysmar_scene.tick(dt, self)
+            self._phosk_tick(dt)
 
             if self.ysmar.fighting:
                 self.camera.update(
@@ -9404,6 +9475,7 @@ class NewGame:
         self.tijeretas.update(dt, self)
         self._update_ysmar(dt)
         self.ysmar_scene.tick(dt, self)
+        self._phosk_tick(dt)
 
         self._sync_reloj()
         self.reloj.update(
@@ -10088,6 +10160,10 @@ class NewGame:
             self.screen,
             self.camera
         )
+
+        if self._m1_here():
+            crisol.draw(self.screen, self.camera,
+                        pygame.time.get_ticks() / 1000.0)
 
         if getattr(self, "current_map", "mapa1") == "mapa2":
 

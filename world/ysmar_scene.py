@@ -1,8 +1,8 @@
 """Escena de la pelea contra Ysmar (sala central).
 
 Mientras Ysmar esta en la sala (hasta que lo venzas): Tumbaldo se esconde en su
-casita, Ostragar se va atravesando la pared (todavia no
-tiene casa), el reloj y las velas se hunden y los slimes huyen. Al terminar
+casita, Ostragar se mete en la suya (la cueva de arriba
+a la izquierda), el reloj y las velas se hunden y los slimes huyen. Al terminar
 la pelea (cuando lo vences) todo vuelve.
 """
 
@@ -12,16 +12,15 @@ import pygame
 
 from core.audio_manager import audio
 from ui.npc_dialog import NPCDialog, NPC_DIALOGS
-from world.reloj_cera import CLOCK_BLOCK, CLOCK_CENTER
+from world.reloj_cera import CLOCK_BLOCK
 from world.npcs import NPC_SPOTS, DOOR_DEPTH, DOOR_SPEED
 
 LINE_TIME = 0.6          # lo que Ostragar tarda en irse
+CAVE_DOOR = (857, 429)   # frente al agujero de su cueva
+CAVE_IN = (835, 407)     # bien adentro
 SINK_TIME = 2.2          # reloj y velas: cuanto tardan en hundirse
-LEAVE_SPEED = 30.0       # paso de Ostragar
-LEAVE_X = 765            # donde termina de atravesar la pared izquierda
-WALL_X = 828             # donde empieza la pared
+LEAVE_SPEED = 34.0       # paso de Ostragar
 ELDER_WAIT = 0.9         # Tumbaldo tarda un momento en reaccionar
-ELDER_FROM = (985, 462)  # desde donde corre si estaba en la puerta
 
 
 class YsmarScene:
@@ -31,6 +30,7 @@ class YsmarScene:
         self.active = False
         self.t = 0.0
         self.ostragar = None
+        self.returning = False   # Ostragar saliendo de su cueva
         self.reward = None       # None, "wait", "walk" o "talk"
         self.path = []
         self.dialog = None
@@ -71,10 +71,8 @@ class YsmarScene:
 
             self._leave(dt, self.ostragar)
 
-        elif self.ostragar.ghost < 1.0:
-            # reaparece en su puesto
-            self.ostragar.ghost = min(1.0, self.ostragar.ghost + dt / 1.5)
-            self.ostragar.alpha = 255 * self.ostragar.ghost
+        elif self.returning:
+            self._return(dt, game, self.ostragar)
 
         if self.reward:
             self._reward(dt, game, elder)
@@ -94,7 +92,7 @@ class YsmarScene:
         px, py = game.player.rect.center
 
         if self.reward == "wait":
-            if (game.reloj.sink > 0 or self.ostragar.ghost < 1.0
+            if (game.reloj.sink > 0
                     or npc.state in ("inside", "enter", "exit")):
                 return
 
@@ -103,15 +101,15 @@ class YsmarScene:
                 game.player.rect.top = CLOCK_BLOCK.bottom
                 px, py = game.player.rect.center
 
-            side = 28 if npc.x >= px else -28
-            goal = (px + side, py + 6)
-            clock = pygame.Rect(0, 0, 60, 56)
-            clock.center = CLOCK_CENTER
-            self.path = [goal]
+            # se acerca todo lo que puede sin salir de su zona
+            area = npc.area
+            gx, gy = px, py + 6
 
-            # rodea el reloj por abajo en vez de atravesarlo
-            if clock.clipline((npc.x, npc.y), goal):
-                self.path.insert(0, (clock.centerx, clock.bottom + 12))
+            if area.inflate(24, 24).collidepoint(px, py):
+                gx = px + (22 if px < area.centerx else -22)
+
+            self.path = [(max(area.left, min(area.right, gx)),
+                          max(area.top, min(area.bottom, gy)))]
 
             npc.scripted = True
             self.reward = "walk"
@@ -173,18 +171,14 @@ class YsmarScene:
     def _start(self, elder):
 
         self.t = 0.0
+        self.returning = False
         self.ostragar.scripted = True
         self.ostragar.facing = self.ostragar.last_facing = "right"
 
         elder.scripted = True
 
-        # para que SE VEA como se esconde: si estaba adentro o pegado a la
-        # puerta, arranca unos pasos afuera
-        if elder.state in ("inside", "enter", "exit") \
-                or elder.x > elder.home[0] - 45:
-            elder.x, elder.y = ELDER_FROM
-            elder.alpha = 255.0
-            elder.state = "idle"
+        if elder.state == "exit":        # justo salia: vuelve a entrar
+            elder.state = "enter"
 
         if elder.state in ("idle", "walk", "to_home"):
             elder.state = "to_home"
@@ -234,31 +228,92 @@ class YsmarScene:
         if npc.moving:
             npc.walk_t += dt
 
+    @staticmethod
+    def _walk(dt, npc, goal):
+        """Un paso de Ostragar hacia `goal`; True si ya llego."""
+
+        dx, dy = goal[0] - npc.x, goal[1] - npc.y
+        dist = math.hypot(dx, dy)
+        step = LEAVE_SPEED * dt
+
+        if dist <= step:
+            npc.x, npc.y = goal
+            return True
+
+        npc.x += dx / dist * step
+        npc.y += dy / dist * step
+        npc.moving = True
+        npc.walk_t += dt
+
+        if abs(dx) > abs(dy) * 0.8:
+            npc.facing = "left" if dx < 0 else "right"
+        else:
+            npc.facing = "up" if dy < 0 else "down"
+
+        npc.last_facing = npc.facing
+
+        return False
+
+    @staticmethod
+    def _depth(npc):
+        """Cuanto se metio en la cueva (0 en la entrada, 1 adentro)."""
+
+        left = math.hypot(npc.x - CAVE_IN[0], npc.y - CAVE_IN[1])
+
+        return max(0.0, min(1.0, 1.0 - left / math.dist(CAVE_DOOR, CAVE_IN)))
+
     def _leave(self, dt, npc):
+        """Camina hasta su cueva y entra por el agujero."""
 
         npc.moving = False
 
         if self.t < LINE_TIME or npc.ghost <= 0:
             return
 
-        npc.x -= LEAVE_SPEED * dt
-        npc.facing = npc.last_facing = "left"
-        npc.moving = True
-        npc.walk_t += dt
+        at_door = npc.cave > 0 or (npc.x, npc.y) == CAVE_DOOR
 
-        # se desvanece mientras atraviesa la pared
-        npc.ghost = max(0.0, min(1.0, (npc.x - LEAVE_X) / (WALL_X - LEAVE_X)))
-        npc.alpha = 255 * npc.ghost
+        if not at_door:
+            self._walk(dt, npc, CAVE_DOOR)
+            return
+
+        arrived = self._walk(dt, npc, CAVE_IN)
+        npc.cave = self._depth(npc)
+        npc.alpha = 255 * (1.0 - npc.cave)
+
+        if arrived:
+            npc.ghost = npc.alpha = 0.0      # ya esta adentro
+
+    def _return(self, dt, game, npc):
+        """Sale de la cueva y vuelve a su puesto."""
+
+        npc.moving = False
+        post = NPC_SPOTS["guerrero"]["feet"]
+
+        if not game._m1_here():
+            npc.x, npc.y = post
+            npc.cave = 0.0
+
+        npc.ghost = 1.0
+
+        if npc.cave > 0:
+            arrived = self._walk(dt, npc, CAVE_DOOR)
+            npc.cave = 0.0 if arrived else max(0.001, self._depth(npc))
+            npc.alpha = 255 * (1.0 - npc.cave)
+            return
+
+        npc.alpha = 255.0
+
+        if self._walk(dt, npc, post):
+            self.returning = False
+            npc.scripted = False
+            npc.moving = False
+            npc.state = "idle"
+            npc.timer = 8.0
 
     def _finish(self, elder):
 
-        # Ostragar vuelve a su puesto, todavia invisible
-        npc = self.ostragar
-        npc.x, npc.y = NPC_SPOTS["guerrero"]["feet"]
-        npc.scripted = False
-        npc.moving = False
-        npc.state = "idle"
-        npc.timer = 8.0
+        # Ostragar sale de su cueva y vuelve caminando (ver _return)
+        self.returning = True
 
         # Tumbaldo sale otra vez de su casita
         elder.scripted = False

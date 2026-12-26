@@ -62,7 +62,15 @@ NPC_SPOTS = {
         "sprite": "enano", "light": 80,
         # camina por el centro y entra a su casita (la puerta oscura de la
         # derecha de la sala central). `home` es donde pisa frente a la puerta
-        "wander": True, "home": (1050, 441),
+        "wander": True, "home": (1046, 423),
+        # no sale de este recuadro (delante de su casita)
+        "area": (1020, 412, 32, 86),
+    },
+    # Phosk: simpatico, no da misiones. Pasea en su rincon, abajo a la izquierda
+    "phosk": {
+        "feet": (904, 616), "scale": 0.95, "facing": "down",
+        "sprite": "phosk", "light": 85,
+        "wander": True, "area": (858, 606, 52, 18),
     },
 }
 
@@ -70,7 +78,7 @@ NPC_SPOTS = {
 WANDER_AREA = pygame.Rect(955, 415, 95, 110)    # cerca de su casita (mundo)
 WANDER_FAR_AREA = pygame.Rect(880, 425, 160, 175)   # paseos largos, a veces
 WANDER_FAR_CHANCE = 0.12     # probabilidad de un paseo largo
-DOOR_EDGE_X = 1068           # borde del agujero oscuro de su casita (mundo)
+DOOR_EDGE_X = 1070           # borde del agujero oscuro de su casita (mundo)
 DOOR_DEPTH = 30              # cuanto camina hacia adentro del agujero
 DOOR_SPEED = 24.0            # velocidad al entrar o salir (px por segundo)
 WANDER_SPEED = 26.0          # px por segundo (es un viejo: va despacio)
@@ -126,6 +134,7 @@ class TalkNPC:
         self.timer = random.uniform(*self.idle)
         self.target = None
         self.alpha = 255.0       # se desvanece al entrar a su casita
+        self.cave = 0.0          # cuanto esta metido en su cueva (0..1)
         self.moving = False
         self.walk_t = 0.0
         self.last_facing = facing
@@ -319,11 +328,7 @@ class TalkNPC:
 
         for _ in range(14):
 
-            area = (
-                WANDER_FAR_AREA
-                if self.home is not None and random.random() < WANDER_FAR_CHANCE
-                else self.area
-            )
+            area = self.area
 
             x = random.randint(area.left, area.right)
             y = random.randint(area.top, area.bottom)
@@ -420,8 +425,13 @@ class TalkNPC:
 
             arrived = self._step_toward(dt, player, game)
 
+            if self.home is not None or self.key == "phosk":     # ni para esquivar sale de su zona
+                self.x = max(self.area.left, min(self.area.right, self.x))
+                self.y = max(self.area.top, min(self.area.bottom, self.y))
+
             if arrived and st == "to_home":
                 self.state = "enter"
+                self.y = self.home[1]      # justo por el agujero
                 self.facing = self.last_facing = "right"    # hacia el agujero
 
             elif arrived or self.stuck_t > 1.2:
@@ -629,11 +639,22 @@ class TalkNPC:
                 clip_old.clip(pygame.Rect(0, 0, max(0, edge), screen.get_height()))
             )
 
+        if self.cave > 0:
+            # se mete en el agujero en diagonal: desaparece primero lo de
+            # arriba a la izquierda y se va oscureciendo
+            img = img.copy()
+            shade = int(255 * (1.0 - 0.75 * self.cave))
+            img.fill((shade, shade, shade, 255),
+                     special_flags=pygame.BLEND_RGBA_MULT)
+            cut = (max(0.0, self.cave - 0.3) / 0.7
+                   * (img.get_width() + img.get_height()))
+            pygame.draw.polygon(img, (0, 0, 0, 0), [(0, 0), (cut, 0), (0, cut)])
+
         if self.ghost < 1.0:
             img = img.copy()
             img.set_alpha(int(255 * self.ghost))
 
-        else:
+        elif self.cave < 0.4:
             screen.blit(shadow, shadow.get_rect(center=(ax, ay - 2)))
 
         screen.blit(img, img.get_rect(midbottom=(ax, ay - hop)))

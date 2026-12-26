@@ -4979,6 +4979,14 @@ class RewardChest:
 
 class ArenaConfig:
 
+    @property
+    def entry(self):
+        """La sala dibujada, puerta incluida: el piso llega unos pixeles
+        mas alla de `room`."""
+
+        return self.room.inflate(24, 24)
+
+
     def __init__(self, key, title, room, trigger, exit_pos, gate,
                  table, rewards, last_wave, save_wave, save_done,
                  show_total=False,
@@ -6581,10 +6589,18 @@ class Arena:
 
             center = p.rect.center
 
-            if self.armed and self.cfg.trigger.collidepoint(center):
+            # con solo tocar la sala ya empieza: no queda ningun borde
+            # donde pararse sin que se active
+            touching = p.rect.colliderect(self.cfg.entry)
+
+            if self.armed and touching:
+
+                # te mete entero, para no quedar parado en la puerta
+                p.rect.clamp_ip(self.cfg.room.inflate(-12, -12))
+                p.image_rect.midbottom = (p.rect.centerx, p.rect.bottom + 3)
                 self._open_menu(game)
 
-            elif not self.armed and not self.cfg.room.collidepoint(center):
+            elif not self.armed and not touching:
                 self.armed = True
 
             return

@@ -1544,7 +1544,22 @@ class PlaceableManager:
 
         return zones
 
+    @staticmethod
+    def _arena_closed(game, rect):
+        """True si `rect` cae en una sala de oleadas que todavia no empezo:
+        desde afuera no se puede meter nada."""
+
+        return any(
+            arena.state == arena.IDLE
+            and not arena.completed
+            and arena.cfg.entry.colliderect(rect)
+            for arena in game.arenas
+        )
+
     def _spot_free(self, game, rect):
+
+        if self._arena_closed(game, rect):
+            return False
 
         pts = [
             rect.center, rect.topleft, rect.topright,
@@ -3045,6 +3060,11 @@ class PlaceableManager:
 
         r = pygame.Rect(0, 0, *obj.rect.size)
         r.center = (int(round(x)), int(round(y)))
+
+        # lo que ya estaba adentro si se puede mover (o sacar)
+        if (self._arena_closed(game, r)
+                and not self._arena_closed(game, obj.rect)):
+            return False
 
         return (
             self._footprint_ok(game, r)
