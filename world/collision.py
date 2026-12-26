@@ -64,6 +64,11 @@ class CollisionMap:
 
             # nicho de la caja del mago (se abre con tools/abrir_nicho.py)
             pygame.Rect(1086, 460, 52, 45),
+
+            # zonita nueva: pasillo y cuartito abajo a la derecha
+            pygame.Rect(1036, 612, 24, 166),
+            pygame.Rect(1036, 754, 228, 24),
+            pygame.Rect(1142, 754, 120, 106),
         ]
 
         self.obstacles = [
